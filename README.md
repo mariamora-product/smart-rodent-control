@@ -5,6 +5,13 @@ Set in **Antwerp**, it combines a **simulated** smart bait-station network with 
 from the Flanders Environment Agency (VMM, CC0, via GBIF). It is not a City of Antwerp service and makes no
 claims about real deployments.
 
+## Live
+
+- Supervisor console: https://smart-rodent-control.netlify.app
+- Field app (mobile): https://smart-rodent-control.netlify.app/field.html
+
+Deployed on Netlify from `main` (build settings in `netlify.toml`).
+
 ## Run
 
 ```bash
