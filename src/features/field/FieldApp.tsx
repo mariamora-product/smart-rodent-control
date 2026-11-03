@@ -1,0 +1,464 @@
+import clsx from 'clsx';
+import { useRef, useState } from 'react';
+import { ALERT_LABEL } from '../../domain/labels';
+import { isOpenWorkOrder } from '../../domain/rules';
+import { defaultChecklist } from '../../domain/checklists';
+import { isDayOff, nextWorkingStart } from '../../domain/workdays';
+import { downscaleImage } from '../../lib/image';
+import type { Priority } from '../../domain/types';
+import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
+import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
+import { actions, useOps } from '../../state/ops';
+import { useNow, useStationView } from '../../state/selectors';
+import { IconArrowLeft, IconBattery, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconExternal, IconPin, IconPlus, IconX } from '../../ui/icons';
+import { EmptyState, PriorityBadge, Segmented, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
+import { toast } from '../../ui/toast';
+import { AnimatedRat } from '../../ui/AnimatedRat';
+import type { WorkOrder } from '../../domain/types';
+import { WorkOrderActions } from '../interventions/WorkOrderActions';
+
+const PRI_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+const SESSION_KEY = 'src-field-session';
+/** The field app is personal: one signed-in operator. No real auth in the MVP. */
+const FIELD_OPERATOR_ID = 'op-1';
+
+function readSession(): string | null {
+  try { return localStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+
+/** Mobile-first operator view. Lives outside the desktop shell on purpose. */
+export function FieldApp() {
+  const { segments } = useRoute();
+  const operators = useOps((s) => s.operators);
+  const [session, setSession] = useState<string | null>(readSession);
+  const signIn = () => { try { localStorage.setItem(SESSION_KEY, FIELD_OPERATOR_ID); } catch { /* in-memory only */ } setSession(FIELD_OPERATOR_ID); navigate('/field'); };
+  const signOut = () => { try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ } setSession(null); navigate('/field'); };
+  const op = operators.find((o) => o.id === session);
+  const sub = segments[1];
+
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:my-6 md:min-h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-[28px] md:shadow-[var(--shadow-pop)]">
+        {!op ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
+          : sub === 'profile' ? <Profile opId={op.id} onSignOut={signOut} />
+          : sub ? <TaskDetail id={sub} actor={op.name} />
+          : <TaskList opId={op.id} opName={op.name} initials={op.initials} />}
+      </div>
+      {!IS_FIELD_APP && (
+        <p className="pb-6 pt-3 text-center text-[12px] text-ink-3">
+          <Link to="/overview" className="font-medium text-brand-strong hover:underline">← Supervisor console</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
+  return (
+    <div className="flex flex-1 flex-col bg-navy px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-16 text-white">
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <span className="flex size-24 items-center justify-center rounded-[26px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
+        <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.02em]">SRC Field</h1>
+        <p className="mt-1.5 max-w-[260px] text-[14px] text-white/60">Your stations, tasks and checklists for today.</p>
+      </div>
+      <div className="flex flex-col gap-3">
+        <button type="button" onClick={onSignIn}
+          className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3.5 text-left ring-1 ring-white/10 active:bg-white/10">
+          <span className="flex size-11 items-center justify-center rounded-full bg-teal text-[14px] font-semibold">{name.split(' ').map((p) => p[0]).join('')}</span>
+          <span className="flex-1 leading-tight">
+            <span className="block text-[15px] font-medium">{name}</span>
+            <span className="text-[12.5px] text-white/55">Field operator · Antwerpen</span>
+          </span>
+          <IconChevronRight className="text-white/40" size={18} />
+        </button>
+        <button type="button" onClick={onSignIn} className="h-12 rounded-xl bg-mint text-[15px] font-semibold text-navy active:bg-mint/90">
+          Sign in with work account
+        </button>
+        <p className="text-center text-[11.5px] text-white/40">Single sign-on through your organisation.</p>
+      </div>
+    </div>
+  );
+}
+
+interface WeekStats {
+  completed: number;
+  stations: number;
+  onTimePct: number | null;
+  avgMinutes: number | null;
+  perDay: { label: string; date: string; value: number; isToday: boolean }[];
+}
+
+/** Monday of the week containing `ms` (on a Sunday: the Mon–Sat just finished). */
+function weekStartKey(ms: number) {
+  const idx = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'short' }).format(new Date(ms)));
+  return ms - idx * 24 * 3_600_000;
+}
+
+function weekStats(done: WorkOrder[], mondayMs: number, now: number): WeekStats {
+  const days = Array.from({ length: 6 }, (_, i) => mondayMs + i * 24 * 3_600_000);
+  const keys = days.map((d) => dayKey(new Date(d).toISOString()));
+  const inWeek = done.filter((w) => w.completedAt && keys.includes(dayKey(w.completedAt)));
+  const withDue = inWeek.filter((w) => w.dueAt);
+  const timed = inWeek.filter((w) => w.startedAt && w.completedAt);
+  const today = dayKey(new Date(now).toISOString());
+  return {
+    completed: inWeek.length,
+    stations: new Set(inWeek.map((w) => w.stationId)).size,
+    onTimePct: withDue.length ? Math.round((withDue.filter((w) => w.completedAt! <= w.dueAt!).length / withDue.length) * 100) : null,
+    avgMinutes: timed.length ? Math.round(timed.reduce((a, w) => a + (Date.parse(w.completedAt!) - Date.parse(w.startedAt!)) / 60_000, 0) / timed.length) : null,
+    perDay: days.map((d, i) => ({
+      label: new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'narrow' }).format(new Date(d)),
+      date: keys[i],
+      value: inWeek.filter((w) => dayKey(w.completedAt!) === keys[i]).length,
+      isToday: keys[i] === today,
+    })),
+  };
+}
+
+function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
+  const op = useOps((s) => s.operators.find((o) => o.id === opId))!;
+  const wos = useOps((s) => s.workOrders);
+  const now = useNow();
+  const mine = wos.filter((w) => w.assignedTo === opId);
+  const done = mine.filter((w) => w.status === 'completed');
+  const open = mine.filter(isOpenWorkOrder).length;
+  const monday = weekStartKey(now);
+  const week = weekStats(done, monday, now);
+  const last = weekStats(done, monday - 7 * 24 * 3_600_000, now);
+  const max = Math.max(1, ...week.perDay.map((d) => d.value));
+  const delta = week.completed - last.completed;
+  const range = `${new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, day: 'numeric', month: 'short' }).format(new Date(monday))} – ${new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, day: 'numeric', month: 'short' }).format(new Date(monday + 5 * 24 * 3_600_000))}`;
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
+        <Link to="/field" className="inline-flex h-10 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
+      </header>
+      <main className="flex flex-1 flex-col gap-3 px-3 py-4">
+        <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-teal text-[18px] font-semibold text-white">{op.initials}</span>
+          <div className="min-w-0">
+            <p className="text-[17px] font-semibold">{op.name}</p>
+            <p className="text-[13px] text-ink-3">Field operator · {open} open task{open === 1 ? '' : 's'}</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {op.zone.map((z) => <span key={z} className="rounded-md bg-teal-soft px-2 py-0.5 text-[12px] font-medium text-[#06606a]">{z}</span>)}
+            </div>
+          </div>
+        </section>
+
+        {/* This week — for the operator, not a ranking */}
+        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-baseline justify-between">
+            <p className="text-[15px] font-semibold">This week</p>
+            <span className="text-[12.5px] text-ink-3">{range}</span>
+          </div>
+          {week.completed === 0 ? (
+            <p className="mt-3 text-[13.5px] text-ink-3">No completed tasks yet this week. They’ll show up here as you close them.</p>
+          ) : (
+            <>
+              <div className="mt-3 flex items-end gap-3">
+                <p className="tabular text-[34px] font-semibold leading-none tracking-[-0.02em] text-navy">{week.completed}</p>
+                <p className="pb-1 text-[13px] text-ink-2">
+                  tasks completed
+                  {last.completed > 0 && (
+                    <span className={clsx('ml-1.5 font-medium', delta >= 0 ? 'text-healthy' : 'text-ink-3')}>
+                      {delta >= 0 ? '+' : '−'}{Math.abs(delta)} vs last week
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div className="mt-4 flex items-end gap-2" role="img"
+                aria-label={`Tasks completed per day: ${week.perDay.map((d) => `${d.date} ${d.value}`).join(', ')}`}>
+                {week.perDay.map((d) => (
+                  <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
+                    <span className="tabular h-4 text-[11px] text-ink-3">{d.value || ''}</span>
+                    <div className="flex h-16 w-full items-end">
+                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-teal' : 'bg-teal/35')}
+                        style={{ height: `${Math.max(d.value ? 8 : 4, (d.value / max) * 100)}%` }} />
+                    </div>
+                    <span className={clsx('text-[11.5px]', d.isToday ? 'font-semibold text-navy' : 'text-ink-3')}>{d.label}</span>
+                  </div>
+                ))}
+              </div>
+              <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
+                <div><dt className="text-[11.5px] text-ink-3">Stations</dt><dd className="tabular text-[17px] font-semibold">{week.stations}</dd></div>
+                <div><dt className="text-[11.5px] text-ink-3">On time</dt><dd className="tabular text-[17px] font-semibold">{week.onTimePct === null ? '—' : `${week.onTimePct}%`}</dd></div>
+                <div><dt className="text-[11.5px] text-ink-3">Avg. on site</dt><dd className="tabular text-[17px] font-semibold">{week.avgMinutes === null ? '—' : `${week.avgMinutes} min`}</dd></div>
+              </dl>
+            </>
+          )}
+          <p className="mt-3 text-[11.5px] text-ink-3">Only you see these numbers. Mon–Sat; Sundays are days off.</p>
+        </section>
+
+        <button type="button" onClick={onSignOut}
+          className="mt-1 h-12 rounded-xl border border-line-strong bg-surface text-[15px] font-medium text-critical active:bg-sunken">Sign out</button>
+      </main>
+    </>
+  );
+}
+
+const dayKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(iso));
+const todayLabel = () => new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+
+function sortOpen(list: WorkOrder[]) {
+  return [...list].sort((a, b) =>
+    Number(b.status === 'in_progress') - Number(a.status === 'in_progress') ||
+    PRI_RANK[a.priority] - PRI_RANK[b.priority] ||
+    (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
+}
+
+function TaskList({ opId, opName, initials }: { opId: string; opName: string; initials: string }) {
+  const wos = useOps((s) => s.workOrders);
+  const stations = useOps((s) => s.stations);
+  const now = useNow();
+  const [tab, setTab] = useState<'todo' | 'done'>('todo');
+  const mine = wos.filter((w) => w.assignedTo === opId);
+  const open = sortOpen(mine.filter(isOpenWorkOrder));
+  const today = dayKey(new Date(now).toISOString());
+  const doneToday = mine.filter((w) => w.status === 'completed' && w.completedAt && dayKey(w.completedAt) === today);
+  const overdue = open.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length;
+  const next = open[0];
+  const dayOff = isDayOff(now);
+  const resumeLabel = new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(nextWorkingStart(now)));
+  const nextStation = stations.find((s) => s.id === next?.stationId);
+  const totalToday = open.length + doneToday.length;
+  const list = tab === 'todo' ? open : mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 bg-navy px-4 pb-4 pt-4 text-white">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></span>
+          <div className="flex-1 leading-tight">
+            <p className="text-[15px] font-semibold">Hi, {opName.split(' ')[0]}</p>
+            <p className="text-[12px] text-mint/70">{todayLabel()}{dayOff && ' · Day off'}</p>
+          </div>
+          <Link to="/field/profile" aria-label="Your profile"
+            className="flex size-10 items-center justify-center rounded-full bg-teal text-[13px] font-semibold text-white ring-2 ring-white/15 active:opacity-80">{initials}</Link>
+        </div>
+
+        {/* Today summary */}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <DayStat label="To do" value={open.length} />
+          <DayStat label="Done today" value={doneToday.length} accent />
+          <DayStat label="Overdue" value={overdue} warn={overdue > 0} />
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Today's progress"
+            aria-valuenow={doneToday.length} aria-valuemin={0} aria-valuemax={totalToday}>
+            <div className="h-full rounded-full bg-mint transition-[width]" style={{ width: `${totalToday ? (doneToday.length / totalToday) * 100 : 0}%` }} />
+          </div>
+          <span className="tabular text-[11.5px] text-white/60">{doneToday.length}/{totalToday}</span>
+        </div>
+        <p className="mt-2.5 flex items-center gap-1.5 text-[11.5px] text-white/55">
+          <span className="size-1.5 rounded-full bg-healthy-fill" aria-hidden="true" />Up to date · {fmtTime(new Date(now).toISOString())}
+        </p>
+      </header>
+
+      <main className="flex-1 px-3 py-3">
+        {dayOff && (
+          <p className="mb-3 rounded-xl bg-mint/60 px-3.5 py-3 text-[13.5px] text-navy">
+            <span className="font-semibold">Sunday is your day off.</span> Your tasks pick up again on {resumeLabel}.
+          </p>
+        )}
+        {next && tab === 'todo' && (
+          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl border border-brand/30 bg-teal-soft p-3.5 active:bg-teal-soft/70">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#06606a]">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
+            <p className="mt-1 text-[16px] font-semibold leading-snug text-navy">{next.title}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-2"><IconPin size={13} />{nextStation?.name}</p>
+            <span className="mt-3 flex h-10 items-center justify-center rounded-lg bg-navy text-[14px] font-medium text-white">
+              {next.status === 'in_progress' ? 'Open task' : 'Go to task'}
+            </span>
+          </Link>
+        )}
+        <div className="mb-2">
+          <Segmented label="Task list" value={tab} onChange={setTab}
+            options={[{ value: 'todo', label: `To do ${open.length}` }, { value: 'done', label: 'Completed' }]} />
+        </div>
+        {list.length === 0 ? (
+          <EmptyState icon={<IconClipboard />} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
+            body={tab === 'todo' ? 'New assignments from your supervisor will appear here.' : undefined} />
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {list.map((w) => {
+              const st = stations.find((x) => x.id === w.stationId);
+              const late = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
+              const cl = w.checklist;
+              return (
+                <li key={w.id}>
+                  <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken', w.status === 'in_progress' && 'ring-2 ring-attention-fill/60')}>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2"><WorkOrderStatusBadge status={w.status} /><PriorityBadge priority={w.priority} /></div>
+                      <p className="mt-1.5 text-[15px] font-semibold leading-snug">{w.title}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-3"><IconPin size={13} />{st?.name}</p>
+                      <p className={clsx('mt-1 text-[12.5px]', late ? 'font-medium text-critical' : 'text-ink-3')}>
+                        {w.status === 'completed' && w.completedAt ? `Completed ${fmtRelative(w.completedAt, now)}`
+                          : w.dueAt ? `${late ? 'Overdue — was due ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
+                        {cl && w.status !== 'completed' && <span className="text-ink-3"> · {cl.filter((c) => c.done).length}/{cl.length} steps</span>}
+                      </p>
+                    </div>
+                    <IconChevronRight className="text-ink-4" size={18} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
+    </>
+  );
+}
+
+function DayStat({ label, value, accent, warn }: { label: string; value: number; accent?: boolean; warn?: boolean }) {
+  return (
+    <div className="rounded-xl bg-white/[0.07] px-3 py-2.5">
+      <p className={clsx('tabular text-[22px] font-semibold leading-none', accent ? 'text-mint' : warn ? 'text-attention-fill' : 'text-white')}>{value}</p>
+      <p className="mt-1 text-[11.5px] text-white/60">{label}</p>
+    </div>
+  );
+}
+
+function TaskDetail({ id, actor }: { id: string; actor: string }) {
+  const wo = useOps((s) => s.workOrders.find((w) => w.id === id));
+  const alert = useOps((s) => s.alerts.find((a) => a.id === wo?.alertId));
+  const st = useStationView(wo?.stationId);
+  const now = useNow();
+  if (!wo || !st) return <EmptyState title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lng}`;
+  const checklist = wo.checklist ?? defaultChecklist(alert?.type);
+  const left = checklist.filter((c) => !c.done).length;
+  const active = wo.status === 'in_progress';
+  const closed = wo.status === 'completed' || wo.status === 'cancelled';
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
+        <Link to="/field" className="inline-flex h-10 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
+        <span className="ml-auto pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
+      </header>
+      <main className="flex flex-1 flex-col gap-3 px-3 py-3">
+        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} /></div>
+          <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
+          {wo.dueAt && !closed && <p className="mt-1 text-[13px] text-ink-3">Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</p>}
+          {alert && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink-2"><span className="font-medium">{ALERT_LABEL[alert.type]}:</span> {alert.reason}</p>}
+          {wo.notes[0] && <p className="mt-2 text-[13px] text-ink-2"><span className="text-ink-3">Supervisor note:</span> {wo.notes[0].text}</p>}
+        </section>
+
+        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[15px] font-semibold">{st.name}</p>
+              <p className="text-[13px] text-ink-3">{st.id} · {st.area === st.district ? st.district : `${st.area}, ${st.district}`}</p>
+            </div>
+            <StatusBadge status={st.status} />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+            <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconDroplet size={13} />Bait</span><span className="tabular text-[17px] font-semibold">{st.baitPct}%</span></div>
+            <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconBattery size={13} />Battery</span><span className="tabular text-[17px] font-semibold">{st.batteryPct}%</span></div>
+          </div>
+          <a href={maps} target="_blank" rel="noreferrer" className="mt-3 flex h-11 items-center justify-center gap-2 rounded-lg border border-line-strong text-[14px] font-medium text-ink active:bg-sunken">
+            <IconExternal size={16} />Navigate in Maps
+          </a>
+        </section>
+
+        {/* Checklist */}
+        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between">
+            <p className="text-[15px] font-semibold">Checklist</p>
+            <span className={clsx('tabular text-[12.5px] font-medium', left === 0 ? 'text-healthy' : 'text-ink-3')}>{checklist.length - left}/{checklist.length}</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+            <div className="h-full rounded-full bg-healthy-fill transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
+          </div>
+          {!active && !closed && <p className="mt-3 text-[13px] text-ink-3">Start work to tick off steps on site.</p>}
+          <ul className="mt-2 flex flex-col">
+            {checklist.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  disabled={!active}
+                  aria-pressed={c.done}
+                  onClick={() => actions.toggleChecklistItem(wo.id, c.id, actor)}
+                  className={clsx('flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-2 text-left text-[14.5px]', active && 'active:bg-sunken', !active && !c.done && 'text-ink-3')}
+                >
+                  <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
+                    c.done ? 'border-healthy-fill bg-healthy-fill text-white' : 'border-line-strong bg-surface')}>
+                    {c.done && <IconCheck size={14} strokeWidth={2.5} />}
+                  </span>
+                  <span className={clsx('flex-1', c.done && 'text-ink-3 line-through decoration-ink-4')}>{c.label}</span>
+                  {c.done && c.doneAt && <span className="tabular text-[11.5px] text-ink-4">{fmtTime(c.doneAt)}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <PhotoSection wo={wo} actor={actor} editable={active} />
+
+        {!closed ? (
+          <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            <WorkOrderActions wo={wo} actor={actor} compact
+              completeBlocker={left > 0 ? `Finish the checklist first (${left} step${left > 1 ? 's' : ''} left).` : null} />
+          </section>
+        ) : (
+          <section className="rounded-xl bg-healthy-soft p-4 text-[13.5px] text-healthy">
+            <p className="font-semibold">Completed {wo.completedAt && fmtRelative(wo.completedAt, now)}</p>
+            {wo.notes.at(-1) && <p className="mt-1 text-ink-2">{wo.notes.at(-1)!.text}</p>}
+          </section>
+        )}
+      </main>
+    </>
+  );
+}
+
+function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const photos = wo.photos ?? [];
+  if (!editable && photos.length === 0) return null;
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setBusy(true);
+    try {
+      const url = await downscaleImage(f);
+      const r = actions.addPhoto(wo.id, url, actor);
+      if (!r.ok) toast(r.error, { tone: 'error' });
+    } catch (err) {
+      toast((err as Error).message, { tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+      <div className="flex items-center justify-between">
+        <p className="text-[15px] font-semibold">Photos</p>
+        <span className="text-[12.5px] text-ink-3">{photos.length}/3</span>
+      </div>
+      {editable && <p className="mt-0.5 text-[12.5px] text-ink-3">Add a photo of the station after the work, as evidence.</p>}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {photos.map((p) => (
+          <figure key={p.id} className="relative aspect-square overflow-hidden rounded-lg bg-sunken">
+            <img src={p.dataUrl} alt={`Photo taken ${fmtTime(p.at)}`} className="size-full object-cover" />
+            {editable && (
+              <button type="button" aria-label="Remove photo" onClick={() => actions.removePhoto(wo.id, p.id)}
+                className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-navy/80 text-white"><IconX size={14} /></button>
+            )}
+          </figure>
+        ))}
+        {editable && photos.length < 3 && (
+          <button type="button" onClick={() => input.current?.click()} disabled={busy}
+            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line-strong text-[12px] font-medium text-ink-2 active:bg-sunken">
+            <IconPlus size={20} />{busy ? 'Adding…' : 'Add photo'}
+          </button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onFile} />
+    </section>
+  );
+}

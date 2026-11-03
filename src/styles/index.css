@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/* ── Design tokens ─────────────────────────────────────────────────────────
+   Brand palette: Oxford Blue #0A2342 (anchor, primary actions), Teal #087E8B
+   (accent, data, focus), Tea Green #C7FFDA (highlights on dark surfaces).
+   Complementary: Emerald #36B88E (healthy), Amber #F4A261 (warnings),
+   Coral #EF6B73 (alerts). Neutral canvas tinted toward the navy.
+   Status colours are always paired with a shape + label (never colour alone). */
+@theme {
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-canvas: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-sunken: #edf0f3;
+  --color-line: #e2e6eb;
+  --color-line-strong: #cdd3db;
+
+  --color-ink: #0b1a2e;
+  --color-ink-2: #344256;
+  --color-ink-3: #637084;
+  --color-ink-4: #97a1b0;
+
+  --color-navy: #0a2342;
+  --color-navy-hover: #15355e;
+  --color-mint: #c7ffda;
+  --color-brand: #087e8b;
+  --color-brand-strong: #0a2342;
+  --color-brand-soft: #e4f6ef;
+  --color-teal: #087e8b;
+  --color-teal-soft: #e2f3f4;
+
+  /* Complementary palette. *-fill = the brand swatch (marks, bars, icons);
+     plain token = darker shade of the same hue for text (WCAG AA on white). */
+  --color-healthy-fill: #36b88e;
+  --color-healthy: #1b7155;
+  --color-healthy-soft: #def5ec;
+  --color-attention-fill: #f4a261;
+  --color-attention: #98500f;
+  --color-attention-soft: #fdeedf;
+  --color-critical-fill: #ef6b73;
+  --color-critical: #b42a35;
+  --color-critical-soft: #fde6e7;
+  --color-offline: #5b6576;
+  --color-offline-soft: #eceef1;
+
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(10 35 66 / 0.05), 0 0 0 1px rgb(10 35 66 / 0.05);
+  --shadow-pop: 0 12px 32px -8px rgb(10 35 66 / 0.22), 0 0 0 1px rgb(10 35 66 / 0.07);
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-canvas text-ink font-sans text-[14px] leading-[1.45]; font-feature-settings: "cv11", "ss01"; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--color-brand-soft); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  dialog::backdrop { background: rgb(10 35 66 / 0.36); backdrop-filter: blur(2px); }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Logo signal: arcs light up in sequence, like a station connecting. */
+@keyframes src-signal {
+  0% { opacity: 0.12; }
+  30%, 70% { opacity: 1; }
+  100% { opacity: 0.12; }
+}
+.src-arc { animation: src-signal 2.2s ease-in-out both; }
+.src-arc-loop { animation-iteration-count: infinite; }
+.src-arc-once { animation-iteration-count: 2; animation-fill-mode: backwards; }
+.src-arc-delay { animation-delay: 0.28s; }
+@media (prefers-reduced-motion: reduce) {
+  .src-arc { animation: none; }
+}
+
+/* Map popups + controls, in the product's visual language */
+.src-tip .maplibregl-popup-content {
+  font-family: var(--font-sans); font-size: 12px; line-height: 1.35; color: var(--color-ink);
+  padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow-pop);
+}
+.src-tip .maplibregl-popup-content span { color: var(--color-ink-3); }
+.src-tip .maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-group { border-radius: 10px !important; box-shadow: var(--shadow-pop) !important; }
+.maplibregl-ctrl-attrib { font-family: var(--font-sans); font-size: 11px; }

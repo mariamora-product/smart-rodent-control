@@ -1,0 +1,163 @@
+import clsx from 'clsx';
+import { useMemo, useState } from 'react';
+import { PageHeader } from '../../app/AppShell';
+import { STATUS_ORDER, THRESHOLDS } from '../../domain/rules';
+import { DISTRICTS, type District, type StationStatus } from '../../domain/types';
+import { navigate, useRoute } from '../../lib/router';
+import { fmtRelative } from '../../lib/time';
+import { useNow, useStationViews, type StationView } from '../../state/selectors';
+import { IconSearch, IconSort, IconStation } from '../../ui/icons';
+import { EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
+import { StationDetail } from './StationDetail';
+
+type SortKey = 'status' | 'id' | 'neighborhood' | 'activity' | 'bait' | 'battery' | 'lastSeen';
+
+export function StationsPage() {
+  const { segments } = useRoute();
+  const selected = segments[1];
+  const all = useStationViews();
+  const now = useNow();
+  const [q, setQ] = useState('');
+  const [district, setDistrict] = useState<'all' | District>('all');
+  const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'status', dir: 1 });
+
+  const counts = useMemo(() => {
+    const c: Record<StationStatus, number> = { offline: 0, critical: 0, attention: 0, healthy: 0 };
+    all.filter((s) => district === 'all' || s.district === district).forEach((s) => c[s.status]++);
+    return c;
+  }, [all, district]);
+
+  const rows = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const val = (s: StationView): number | string => {
+      switch (sort.key) {
+        case 'status': return STATUS_ORDER.indexOf(s.status) * 1000 - s.openAlerts.length;
+        case 'id': return s.id;
+        case 'neighborhood': return s.area;
+        case 'activity': return s.activityIndex / Math.max(1, s.activityBaseline);
+        case 'bait': return s.baitPct;
+        case 'battery': return s.batteryPct;
+        case 'lastSeen': return s.lastSeenAt;
+      }
+    };
+    return all
+      .filter((s) => district === 'all' || s.district === district)
+      .filter((s) => statuses.size === 0 || statuses.has(s.status))
+      .filter((s) => !needle || `${s.id} ${s.name} ${s.area}`.toLowerCase().includes(needle))
+      .sort((a, b) => {
+        const x = val(a), y = val(b);
+        return (x < y ? -1 : x > y ? 1 : a.id.localeCompare(b.id)) * sort.dir;
+      });
+  }, [all, q, district, statuses, sort]);
+
+  const toggleStatus = (s: StationStatus) =>
+    setStatuses((prev) => {
+      const n = new Set(prev);
+      n.has(s) ? n.delete(s) : n.add(s);
+      return n;
+    });
+
+  const th = (key: SortKey, label: string, cls = '') => (
+    <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
+        {label}
+        <IconSort size={12} className={sort.key === key ? 'text-ink-2' : 'text-ink-4'} />
+      </button>
+    </th>
+  );
+
+  return (
+    <>
+      <PageHeader title="Stations" meta={<span className="inline-flex items-center gap-2">{all.length} stations <SourceTag source="simulated" /></span>} />
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
+            <div className="relative w-full max-w-[260px]">
+              <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
+              <Input aria-label="Search stations" placeholder="Search ID, name, area" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
+            </div>
+            <Select aria-label="District" value={district} onChange={(e) => setDistrict(e.target.value as 'all' | District)} className="h-8 w-[170px]">
+            <option value="all">All districts</option>
+            {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </Select>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+              {STATUS_ORDER.map((s) => (
+                <button key={s} aria-pressed={statuses.has(s)} onClick={() => toggleStatus(s)}
+                  className={clsx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors',
+                    statuses.has(s) ? 'border-navy bg-navy text-white' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken')}>
+                  <span className={statuses.has(s) ? 'text-white [&_*]:!text-white' : ''}><StatusGlyph status={s} /></span>
+                  {STATUS_META[s].label}
+                  <span className={clsx('tabular', statuses.has(s) ? 'text-white/70' : 'text-ink-3')}>{counts[s]}</span>
+                </button>
+              ))}
+            </div>
+            <span className="tabular ml-auto text-[12.5px] text-ink-3" aria-live="polite">{rows.length} shown</span>
+          </div>
+
+          <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
+            {rows.length === 0 ? (
+              <EmptyState icon={<IconStation />} title="No stations match these filters" body="Clear the search or status filters to see the full network." />
+            ) : (
+              <table className="w-full min-w-[860px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+                <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line">
+                  <tr>
+                    {th('status', 'Status', 'pl-5')}
+                    {th('id', 'Station')}
+                    {th('neighborhood', 'Location')}
+                    {th('activity', 'Activity')}
+                    {th('bait', 'Bait')}
+                    {th('battery', 'Battery')}
+                    {th('lastSeen', 'Last check-in')}
+                    <th scope="col" className="px-3 py-2 pr-5 font-medium">Open</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((s) => {
+                    const ratio = s.activityIndex / Math.max(1, s.activityBaseline);
+                    const active = s.id === selected;
+                    return (
+                      <tr key={s.id} onClick={() => navigate(`/stations/${s.id}`)}
+                        className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line', active ? 'bg-brand-soft/60' : 'bg-surface hover:bg-canvas')}>
+                        <td className="py-2 pl-5 pr-3">
+                          <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', STATUS_META[s.status].fg)}>
+                            <StatusGlyph status={s.status} />{STATUS_META[s.status].label}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <a href={`#/stations/${s.id}`} className="font-medium text-ink outline-offset-2" onClick={(e) => e.stopPropagation()}>{s.name}</a>
+                          <div className="font-mono text-[11.5px] text-ink-3">{s.id}</div>
+                        </td>
+                        <td className="px-3 py-2 text-ink-2">{s.area}<div className="text-[11.5px] text-ink-3">{s.district}</div></td>
+                        <td className="tabular px-3 py-2">
+                          {s.status === 'offline' ? <span className="text-ink-3">No recent data</span> : (
+                            <span className={clsx(ratio >= THRESHOLDS.activityAttentionRatio && s.activityIndex >= THRESHOLDS.activityAttentionMin ? 'font-semibold text-attention' : 'text-ink-2')}>
+                              {s.activityIndex} <span className="text-ink-3">· {ratio.toFixed(1)}×</span>
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2"><Meter label="Bait level" value={s.baitPct} warn={THRESHOLDS.baitAttentionPct} crit={THRESHOLDS.baitCriticalPct} /></td>
+                        <td className="px-3 py-2"><Meter label="Battery" value={s.batteryPct} warn={THRESHOLDS.batteryAttentionPct} crit={THRESHOLDS.batteryCriticalPct} /></td>
+                        <td className={clsx('px-3 py-2', s.status === 'offline' ? 'font-medium text-offline' : 'text-ink-2')}>{fmtRelative(s.lastSeenAt, now)}</td>
+                        <td className="tabular px-3 py-2 pr-5 text-ink-2">
+                          {s.openAlerts.length > 0 ? <span>{s.openAlerts.length} alert{s.openAlerts.length > 1 ? 's' : ''}</span> : <span className="text-ink-4">—</span>}
+                          {s.openWorkOrders.length > 0 && <span className="text-ink-3"> · {s.openWorkOrders.length} WO</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+        {selected && (
+          <aside aria-label="Station details" className="fixed inset-0 z-30 bg-surface lg:static lg:z-auto lg:w-[440px] lg:shrink-0 lg:border-l lg:border-line">
+            <StationDetail stationId={selected} onClose={() => navigate('/stations')} />
+          </aside>
+        )}
+      </div>
+    </>
+  );
+}

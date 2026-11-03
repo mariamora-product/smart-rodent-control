@@ -1,0 +1,140 @@
+import clsx from 'clsx';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useRoute } from '../lib/router';
+import { useOps } from '../state/ops';
+import { isOpenWorkOrder } from '../domain/rules';
+import {
+  IconChart, IconClipboard, IconFlask, IconInfo, IconMap, IconStation,
+} from '../ui/icons';
+import { DemoControls } from './DemoControls';
+import { AnimatedRat } from '../ui/AnimatedRat';
+
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <span className={clsx('inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy', className)} aria-hidden="true">
+      <img src="./brand/symbol-mint.png" alt="" className="w-[78%]" />
+    </span>
+  );
+}
+
+const NAV = [
+  { to: '/overview', label: 'Overview', icon: IconMap, match: 'overview', badge: false },
+  { to: '/stations', label: 'Stations', icon: IconStation, match: 'stations' },
+  { to: '/interventions', label: 'Interventions', icon: IconClipboard, match: 'interventions', badge: true },
+  { to: '/analytics', label: 'Analytics', icon: IconChart, match: 'analytics', badge: false },
+  { to: '/about', label: 'About', icon: IconInfo, match: 'about' },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { segments } = useRoute();
+  const openWos = useOps((s) => s.workOrders.filter(isOpenWorkOrder).length);
+
+  return (
+    <div className="flex h-dvh">
+      <aside className="relative hidden w-[240px] shrink-0 flex-col overflow-hidden bg-navy text-white md:flex">
+        {/* Soft brand glow, purely decorative */}
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(8_126_139/0.45),transparent_65%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(199_255_218/0.10),transparent_65%)]" />
+        <div className="relative flex h-16 items-center gap-2.5 px-4">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
+          <div className="leading-tight">
+            <div className="whitespace-nowrap text-[13.5px] font-semibold tracking-[-0.01em]">Smart Rodent Control</div>
+            <div className="text-[11px] text-mint/70">Operations · Antwerp</div>
+          </div>
+        </div>
+        <nav aria-label="Primary" className="relative flex flex-col gap-0.5 px-3 pt-3">
+          <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35">Workspace</p>
+          {NAV.map((n) => {
+            const active = segments[0] === n.match;
+            const Icon = n.icon;
+            return (
+              <Link
+                key={n.to}
+                to={n.to}
+                aria-current={active ? 'page' : undefined}
+                className={clsx(
+                  'group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
+                  active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white',
+                )}
+              >
+                {active && <span aria-hidden="true" className="absolute -left-3 top-1.5 h-6 w-[3px] rounded-r-full bg-mint" />}
+                <Icon className={active ? 'text-mint' : 'text-white/45 group-hover:text-white/80'} />
+                {n.label}
+                {n.badge && openWos > 0 && (
+                  <span className="tabular ml-auto rounded-full bg-mint px-1.5 text-[11px] font-semibold text-navy">{openWos}</span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="relative mt-auto flex flex-col gap-2.5 p-3">
+          <div className="flex items-center gap-2.5 px-1 pt-1">
+            <span className="inline-flex size-8 items-center justify-center rounded-full bg-teal text-[11px] font-semibold text-white ring-2 ring-white/10">AS</span>
+            <span className="leading-tight">
+              <span className="block text-[12.5px] font-medium">Alex Santos</span>
+              <span className="text-[11.5px] text-white/50">Pest control supervisor</span>
+            </span>
+          </div>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto md:overflow-hidden">
+        <MobileNav />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function MobileNav() {
+  const { segments } = useRoute();
+  return (
+    <nav aria-label="Primary" className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2 md:hidden">
+      <BrandMark className="mr-1 size-6" />
+      {NAV.map((n) => (
+        <Link key={n.to} to={n.to} aria-current={segments[0] === n.match ? 'page' : undefined}
+          className={clsx('h-8 whitespace-nowrap rounded-md px-2.5 text-[13px] leading-8 font-medium', segments[0] === n.match ? 'bg-brand-soft text-navy' : 'text-ink-2')}>
+          {n.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Page header with title, optional meta and actions. Test events live here on every page. */
+export function PageHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
+  const [demoOpen, setDemoOpen] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!demoOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDemoOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [demoOpen]);
+  return (
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-2.5">
+      <div className="min-w-0">
+        <h1 className="text-[17px] font-semibold tracking-[-0.015em]">{title}</h1>
+        {meta && <div className="text-[12.5px] text-ink-3">{meta}</div>}
+      </div>
+      <div className="ml-auto flex items-center gap-2">
+        {actions}
+        <div className="relative">
+          <button
+            ref={btnRef}
+            onClick={() => setDemoOpen((v) => !v)}
+            aria-expanded={demoOpen}
+            aria-haspopup="dialog"
+            className={clsx(
+              'inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[13px] font-medium transition-colors',
+              demoOpen ? 'border-brand bg-teal-soft text-[#06606a]' : 'border-brand/60 text-[#06606a] hover:bg-teal-soft',
+            )}
+          >
+            <IconFlask />
+            Test events
+          </button>
+          {demoOpen && <DemoControls onClose={() => { setDemoOpen(false); btnRef.current?.focus(); }} />}
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,301 @@
+import { createStore, useStore } from '../lib/store';
+import { evaluateConditions, isOpenWorkOrder, severityFor, stationStatus, validateTransition } from '../domain/rules';
+import { generateSeed } from '../domain/seed';
+import { defaultChecklist } from '../domain/checklists';
+import { isDayOff } from '../domain/workdays';
+import type {
+  Alert, AlertType, MaintenanceEntry, Operator, Priority, Reading, Station, WorkOrder, WorkOrderStatus,
+} from '../domain/types';
+
+export type ResolutionAction = 'bait_refill' | 'battery_swap' | 'connectivity' | 'site_inspection' | 'other';
+
+export const RESOLUTION_LABEL: Record<ResolutionAction, string> = {
+  bait_refill: 'Refilled bait inserts',
+  battery_swap: 'Replaced battery',
+  connectivity: 'Restored connectivity',
+  site_inspection: 'Inspected site & surroundings',
+  other: 'Other',
+};
+
+export interface ActivityEvent {
+  id: string;
+  at: string;
+  text: string;
+  stationId?: string;
+  workOrderId?: string;
+  alertId?: string;
+  kind: 'alert' | 'work_order' | 'demo' | 'system';
+}
+
+export interface OpsState {
+  seededAt: string;
+  stations: Station[];
+  alerts: Alert[];
+  workOrders: WorkOrder[];
+  operators: Operator[];
+  activity: ActivityEvent[];
+  seq: { alert: number; wo: number; evt: number };
+}
+
+const SUPERVISOR = 'Supervisor';
+const iso = (ms = Date.now()) => new Date(ms).toISOString();
+
+function fresh(now = Date.now()): OpsState {
+  const s = generateSeed(now);
+  return {
+    ...s,
+    activity: [{ id: 'EV-1', at: s.seededAt, text: 'Station network synced', kind: 'system' }],
+    seq: { alert: s.alerts.length + 1, wo: 1003, evt: 2 },
+  };
+}
+
+export const opsStore = createStore<OpsState>(() => fresh(), {
+  key: 'src-ops-state',
+  version: 4,
+  pick: (s) => s,
+});
+
+export const useOps = <U,>(sel: (s: OpsState) => U) => useStore(opsStore, sel);
+
+// ── helpers ────────────────────────────────────────────────────────────────
+
+function log(s: OpsState, e: Omit<ActivityEvent, 'id' | 'at'>, at = iso()): Pick<OpsState, 'activity' | 'seq'> {
+  const id = `EV-${s.seq.evt}`;
+  return { activity: [{ id, at, ...e }, ...s.activity].slice(0, 200), seq: { ...s.seq, evt: s.seq.evt + 1 } };
+}
+
+function withReading(st: Station, patch: Partial<Reading>, at = iso()): Station {
+  const prev = st.readings[st.readings.length - 1];
+  const r: Reading = { at, activityIndex: prev.activityIndex, baitPct: prev.baitPct, batteryPct: prev.batteryPct, ...patch };
+  return {
+    ...st,
+    readings: [...st.readings, r],
+    lastSeenAt: r.at,
+    activityIndex: r.activityIndex,
+    baitPct: r.baitPct,
+    batteryPct: r.batteryPct,
+  };
+}
+
+/** Open alerts raised for conditions that now fire but have no open alert yet. */
+function raiseAlerts(s: OpsState, st: Station, now = Date.now()) {
+  const alerts = [...s.alerts];
+  let seq = s.seq.alert;
+  const raised: Alert[] = [];
+  for (const c of evaluateConditions(st, now)) {
+    const open = alerts.some((a) => a.stationId === st.id && a.type === c.type && !a.resolvedAt);
+    if (open) continue;
+    const a: Alert = {
+      id: `AL-${String(seq++).padStart(4, '0')}`, stationId: st.id, type: c.type, severity: severityFor(c),
+      createdAt: iso(now), reason: c.reason, source: 'simulated_sensor',
+    };
+    alerts.push(a);
+    raised.push(a);
+  }
+  return { alerts, raised, seq };
+}
+
+// ── actions ────────────────────────────────────────────────────────────────
+
+export interface NewWorkOrder {
+  stationId: string;
+  alertId?: string;
+  title: string;
+  priority: Priority;
+  assignedTo?: string;
+  dueAt?: string;
+  note?: string;
+}
+
+export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string };
+
+export const actions = {
+  acknowledgeAlert(alertId: string) {
+    opsStore.set((s) => {
+      const a = s.alerts.find((x) => x.id === alertId);
+      if (!a || a.acknowledgedAt || a.resolvedAt) return {};
+      return {
+        alerts: s.alerts.map((x) => (x.id === alertId ? { ...x, acknowledgedAt: iso() } : x)),
+        ...log(s, { kind: 'alert', text: `${SUPERVISOR} acknowledged ${alertId}`, alertId, stationId: a.stationId }),
+      };
+    });
+  },
+
+  createWorkOrder(input: NewWorkOrder): Result<string> {
+    const s = opsStore.get();
+    if (!input.title.trim()) return { ok: false, error: 'Give the intervention a short title.' };
+    if (!s.stations.some((x) => x.id === input.stationId)) return { ok: false, error: 'Unknown station.' };
+    if (input.dueAt && new Date(input.dueAt).getTime() < Date.now() - 60_000)
+      return { ok: false, error: 'Due date must be in the future.' };
+    if (input.dueAt && isDayOff(input.dueAt))
+      return { ok: false, error: 'Operators don’t work on Sundays. Pick another day.' };
+    if (input.alertId) {
+      const dup = s.workOrders.find((w) => w.alertId === input.alertId && isOpenWorkOrder(w));
+      if (dup) return { ok: false, error: `This alert already has an open work order (${dup.id}).` };
+    }
+    const id = `WO-${s.seq.wo + 1}`;
+    const now = iso();
+    const wo: WorkOrder = {
+      id, stationId: input.stationId, alertId: input.alertId, title: input.title.trim(), priority: input.priority,
+      assignedTo: input.assignedTo, status: input.assignedTo ? 'assigned' : 'new', createdAt: now, dueAt: input.dueAt,
+      notes: input.note?.trim() ? [{ at: now, by: SUPERVISOR, text: input.note.trim() }] : [],
+    };
+    const op = s.operators.find((o) => o.id === input.assignedTo);
+    opsStore.set((st) => ({
+      workOrders: [wo, ...st.workOrders],
+      alerts: st.alerts.map((a) => (a.id === input.alertId && !a.acknowledgedAt ? { ...a, acknowledgedAt: now } : a)),
+      ...log({ ...st, seq: { ...st.seq, wo: st.seq.wo + 1 } }, {
+        kind: 'work_order', workOrderId: id, stationId: input.stationId,
+        text: `${id} created${op ? ` and assigned to ${op.name}` : ''}`,
+      }),
+    }));
+    return { ok: true, value: id };
+  },
+
+  transitionWorkOrder(
+    id: string,
+    to: WorkOrderStatus,
+    opts: { assignee?: string; note?: string; by?: string; resolution?: ResolutionAction } = {},
+  ): Result {
+    const s = opsStore.get();
+    const wo = s.workOrders.find((w) => w.id === id);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    const err = validateTransition(wo, to, opts);
+    if (err) return { ok: false, error: err };
+
+    const now = iso();
+    const by = opts.by ?? SUPERVISOR;
+    const next: WorkOrder = { ...wo, status: to };
+    if (to === 'assigned') next.assignedTo = opts.assignee ?? wo.assignedTo;
+    if (to === 'in_progress') next.startedAt = now;
+    if (to === 'completed') next.completedAt = now;
+    const noteText =
+      to === 'completed' && opts.resolution ? `${RESOLUTION_LABEL[opts.resolution]} — ${opts.note!.trim()}` : opts.note?.trim();
+    if (noteText) next.notes = [...wo.notes, { at: now, by, text: noteText }];
+
+    let stations = s.stations;
+    let alerts = s.alerts;
+    if (to === 'completed') {
+      // Field action → maintenance history + the station's next (simulated) reading.
+      stations = s.stations.map((st) => {
+        if (st.id !== wo.stationId) return st;
+        const entryKind: MaintenanceEntry['kind'] =
+          opts.resolution === 'bait_refill' ? 'bait_refill'
+          : opts.resolution === 'battery_swap' ? 'battery_swap'
+          : opts.resolution === 'connectivity' ? 'repair' : 'inspection';
+        const m: MaintenanceEntry = { at: now, kind: entryKind, by, note: `${wo.id}: ${opts.note!.trim()}` };
+        const patch: Partial<Reading> =
+          opts.resolution === 'bait_refill' ? { baitPct: 100 }
+          : opts.resolution === 'battery_swap' ? { batteryPct: 100 } : {};
+        const touchesDevice = opts.resolution && opts.resolution !== 'site_inspection' && opts.resolution !== 'other';
+        const updated = touchesDevice ? withReading(st, patch, now) : st;
+        return { ...updated, maintenance: [...st.maintenance, m] };
+      });
+      // Explicit rule: completing a work order resolves its linked alert. History is kept.
+      if (wo.alertId) alerts = alerts.map((a) => (a.id === wo.alertId ? { ...a, resolvedAt: now, acknowledgedAt: a.acknowledgedAt ?? now } : a));
+    }
+
+    const op = s.operators.find((o) => o.id === next.assignedTo);
+    const verb: Record<WorkOrderStatus, string> = {
+      new: 'reopened', assigned: `assigned to ${op?.name ?? '—'}`, in_progress: 'started', completed: 'completed', cancelled: 'cancelled',
+    };
+    opsStore.set((st) => ({
+      workOrders: st.workOrders.map((w) => (w.id === id ? next : w)),
+      stations,
+      alerts,
+      ...log(st, { kind: 'work_order', workOrderId: id, stationId: wo.stationId, text: `${id} ${verb[to]} by ${by}` }),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  addNote(id: string, text: string, by = SUPERVISOR): Result {
+    if (!text.trim()) return { ok: false, error: 'Note is empty.' };
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === id ? { ...w, notes: [...w.notes, { at: iso(), by, text: text.trim() }] } : w)),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  toggleChecklistItem(woId: string, itemId: string, by: string) {
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => {
+        if (w.id !== woId) return w;
+        const alertType = s.alerts.find((a) => a.id === w.alertId)?.type as AlertType | undefined;
+        const list = w.checklist ?? defaultChecklist(alertType);
+        return {
+          ...w,
+          checklist: list.map((c) => (c.id === itemId ? { ...c, done: !c.done, doneAt: !c.done ? iso() : undefined, by: !c.done ? by : undefined } : c)),
+        };
+      }),
+    }));
+  },
+
+  addPhoto(woId: string, dataUrl: string, by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    if ((wo.photos?.length ?? 0) >= 3) return { ok: false, error: 'Up to 3 photos per task.' };
+    const photo = { id: `ph-${Date.now()}`, at: iso(), by, dataUrl };
+    opsStore.set((s) => ({ workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, photos: [...(w.photos ?? []), photo] } : w)) }));
+    return { ok: true, value: undefined };
+  },
+
+  removePhoto(woId: string, photoId: string) {
+    opsStore.set((s) => ({ workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, photos: (w.photos ?? []).filter((p) => p.id !== photoId) } : w)) }));
+  },
+
+  // ── Demo scenarios (clearly labelled in the UI) ──────────────────────────
+
+  demoHighActivity(): string | null {
+    const s = opsStore.get();
+    const now = Date.now();
+    const target =
+      s.stations.find((x) => x.area === 'Historic Centre' && stationStatus(x, now) === 'healthy') ??
+      s.stations.find((x) => x.district === 'Antwerpen' && stationStatus(x, now) === 'healthy');
+    if (!target) return null;
+    const level = Math.min(100, Math.max(75, Math.round(target.activityBaseline * 3.2)));
+    // Three readings, 10 minutes apart, ramping up.
+    let st = target;
+    [0.55, 0.8, 1].forEach((f, i) => {
+      st = withReading(st, { activityIndex: Math.round(level * f) }, iso(now - (2 - i) * 10 * 60_000));
+    });
+    return this._apply(st, `Sensor: high activity at ${st.name}`);
+  },
+
+  demoBaitLow(): string | null {
+    const s = opsStore.get();
+    const now = Date.now();
+    const target = s.stations.find((x) => x.district === 'Borgerhout' && stationStatus(x, now) === 'healthy')
+      ?? s.stations.find((x) => stationStatus(x, now) === 'healthy');
+    if (!target) return null;
+    return this._apply(withReading(target, { baitPct: 7 }), `Sensor: bait low at ${target.name}`);
+  },
+
+  demoOffline(): string | null {
+    const s = opsStore.get();
+    const now = Date.now();
+    const target = s.stations.find((x) => x.district === 'Deurne' && stationStatus(x, now) === 'healthy')
+      ?? s.stations.find((x) => stationStatus(x, now) === 'healthy');
+    if (!target) return null;
+    // Demo shortcut (documented): drop the last 7 h of check-ins to simulate silence.
+    const cutoff = now - 7 * 3_600_000;
+    const readings = target.readings.filter((r) => new Date(r.at).getTime() <= cutoff);
+    const last = readings[readings.length - 1];
+    const st: Station = { ...target, readings, lastSeenAt: last.at, baitPct: last.baitPct, batteryPct: last.batteryPct, activityIndex: last.activityIndex };
+    return this._apply(st, `Sensor: ${st.name} stopped reporting`);
+  },
+
+  _apply(st: Station, text: string): string {
+    const s = opsStore.get();
+    const stations = s.stations.map((x) => (x.id === st.id ? st : x));
+    const { alerts, raised, seq } = raiseAlerts(s, st);
+    opsStore.set({
+      stations, alerts,
+      ...log({ ...s, seq: { ...s.seq, alert: seq } }, { kind: 'demo', text, stationId: st.id, alertId: raised[0]?.id }),
+    });
+    return st.id;
+  },
+
+  resetDemo() {
+    opsStore.replace(fresh());
+  },
+};

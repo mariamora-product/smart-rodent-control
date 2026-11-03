@@ -1,0 +1,219 @@
+import { useMemo } from 'react';
+import { PageHeader } from '../../app/AppShell';
+import { ALERT_LABEL } from '../../domain/labels';
+import { isOpenWorkOrder } from '../../domain/rules';
+import { DISTRICTS, type AlertType } from '../../domain/types';
+import { useVmm } from '../../data/vmm';
+import { fmtDate } from '../../lib/time';
+import { useOps } from '../../state/ops';
+import { useStationViews } from '../../state/selectors';
+import { IconDatabase } from '../../ui/icons';
+import { Button, Card, EmptyState, SectionTitle, SourceTag, STATUS_META, WO_STATUS_META } from '../../ui/primitives';
+import { STATUS_ORDER } from '../../domain/rules';
+
+export function AnalyticsPage() {
+  const vmm = useVmm();
+  return (
+    <>
+      <PageHeader title="Analytics" meta="Public records and the SRC sensor network" />
+      <div className="scrollbar-thin flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-5 py-6">
+          <section className="flex flex-col gap-4">
+            <SectionHeading title="Public rat-control records" source="official"
+              body="Records from Flanders Environment Agency trappers. They show where trappers looked and acted, not how many rats live in an area." />
+            {vmm.state === 'loading' && <Card className="h-48 animate-pulse bg-sunken" aria-busy="true" />}
+            {vmm.state === 'error' && (
+              <Card><EmptyState icon={<IconDatabase />} title="Couldn't load the public dataset" body={vmm.error} action={<Button onClick={vmm.retry}>Retry</Button>} /></Card>
+            )}
+            {vmm.state === 'ready' && <PublicRecords data={vmm.data} />}
+          </section>
+          <section className="flex flex-col gap-4">
+            <SectionHeading title="SRC sensor network" source="simulated"
+              body="Live telemetry and field operations from the smart bait stations. Measured differently from the public records above." />
+            <NetworkSummary />
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SectionHeading({ title, body, source }: { title: string; body: string; source: 'official' | 'simulated' }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
+        <p className="mt-0.5 max-w-[640px] text-[13px] text-ink-3">{body}</p>
+      </div>
+      <SourceTag source={source} />
+    </div>
+  );
+}
+
+function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
+  const f = data.flanders;
+  const years = Object.entries(f.byYear);
+  const lastYear = years.at(-1)?.[0];
+  const ant = data.antwerp;
+  return (
+    <>
+      {/* The insight: the data gap */}
+      <Card className="overflow-hidden">
+        <div className="grid gap-px bg-line md:grid-cols-[1.3fr_1fr_1fr_1fr]">
+          <div className="bg-brand-strong p-5 text-white">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-mint">The data gap</p>
+            <p className="mt-2 text-[15px] leading-snug">
+              Antwerp has <strong className="text-mint">{ant.length}</strong> public brown-rat records in {yearsSpan(ant)}, for a city of more than half a million people.
+              Street-level rat activity is effectively unmeasured. That gap is the case for a sensor network.
+            </p>
+          </div>
+          <Stat label="Antwerp rat records" value={ant.length} foot={`${ant[0] ? fmtDate(ant[0].date) : '—'} – ${ant.at(-1) ? fmtDate(ant.at(-1)!.date) : '—'}`} />
+          <Stat label="Flanders rat records" value={f.ratRecords.toLocaleString('en-GB')} foot={`${f.municipalitiesWithRecords} municipalities`} />
+          <Stat label="Antwerp's rank" value={f.antwerpRank ? `#${f.antwerpRank}` : '—'} foot={`of ${f.municipalitiesWithRecords} by record count`} />
+        </div>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <SectionTitle action={<SourceTag source="official" />}>Flanders · records per year</SectionTitle>
+          <BarColumns
+            data={years.map(([y, v]) => ({ label: y, value: v, note: y === lastYear ? 'partial' : undefined }))}
+            ariaLabel="Brown rat records in Flanders per year"
+          />
+          <p className="mt-3 text-[12px] text-ink-3">
+            {lastYear} is partial (data to {fmtDate(data.meta.flandersLastDate)}). Year-to-year changes mostly reflect trapping effort and reporting, not population.
+          </p>
+        </Card>
+        <Card className="p-5">
+          <SectionTitle action={<SourceTag source="official" />}>Flanders · top municipalities</SectionTitle>
+          <BarRows data={f.topMunicipalities.map(([m, v]) => ({ label: m, value: v }))} ariaLabel="Municipalities with most brown rat records" />
+          <p className="mt-3 text-[12px] text-ink-3">Coastal and canal municipalities lead because VMM prospects watercourses. Not a ranking of infestation.</p>
+        </Card>
+      </div>
+
+      <Card>
+        <div className="flex items-center justify-between px-5 pt-4">
+          <SectionTitle>Antwerp records</SectionTitle>
+          <span className="text-[12px] text-ink-3">{ant.length} records · shown on the Overview map</span>
+        </div>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-[13px]">
+            <thead className="text-[12px] text-ink-3"><tr className="border-b border-line [&_th]:px-5 [&_th]:py-2 [&_th]:font-medium"><th>Date</th><th>Method</th><th>Watercourse</th><th className="text-right">Individuals</th></tr></thead>
+            <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-5 [&_td]:py-2">
+              {[...ant].reverse().map((r) => (
+                <tr key={r.id}>
+                  <td className="tabular whitespace-nowrap">{fmtDate(r.date)}</td>
+                  <td className="text-ink-2">{r.method ?? '—'}</td>
+                  <td className="text-ink-2">{r.waterBody ? titleCase(r.waterBody) : <span className="text-ink-4">Not recorded</span>}</td>
+                  <td className="tabular text-right text-ink-2">{r.individualCount ?? <span className="text-ink-4">—</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="px-5 py-3 text-[12px] text-ink-3">
+          Source: {data.meta.dataset}, {data.meta.publisher}, archive v{data.meta.archiveVersion} ({licenseName(data.meta.license)}). <a className="font-medium text-brand underline-offset-2 hover:underline" href={data.meta.doi} target="_blank" rel="noreferrer">DOI</a>
+        </p>
+      </Card>
+    </>
+  );
+}
+
+function NetworkSummary() {
+  const views = useStationViews();
+  const alerts = useOps((s) => s.alerts);
+  const wos = useOps((s) => s.workOrders);
+  const byDistrict = useMemo(() => DISTRICTS.map((d) => {
+    const st = views.filter((v) => v.district === d && v.status !== 'offline');
+    const avg = st.length ? Math.round(st.reduce((a, v) => a + v.activityIndex, 0) / st.length) : 0;
+    return { label: d, value: avg, stations: views.filter((v) => v.district === d).length };
+  }), [views]);
+  const alertTypes = useMemo(() => {
+    const c = {} as Record<AlertType, number>;
+    alerts.forEach((a) => { c[a.type] = (c[a.type] ?? 0) + 1; });
+    return Object.entries(c).map(([k, v]) => ({ label: ALERT_LABEL[k as AlertType], value: v }));
+  }, [alerts]);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <Card className="p-5">
+        <SectionTitle>Station status</SectionTitle>
+        <ul className="mt-3 flex flex-col gap-2">
+          {STATUS_ORDER.map((s) => {
+            const n = views.filter((v) => v.status === s).length;
+            return (
+              <li key={s} className="flex items-center gap-3 text-[13px]">
+                <span className="w-20 text-ink-2">{STATUS_META[s].label}</span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full" style={{ width: `${(n / views.length) * 100}%`, background: STATUS_META[s].hex }} /></span>
+                <span className="tabular w-8 text-right font-medium">{n}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-4 text-[12px] text-ink-3">Work orders: {Object.entries(WO_STATUS_META).map(([k, m]) => `${wos.filter((w) => w.status === k).length} ${m.label.toLowerCase()}`).join(' · ')}. {wos.filter(isOpenWorkOrder).length} open.</p>
+      </Card>
+      <Card className="p-5">
+        <SectionTitle>Alerts raised, by type</SectionTitle>
+        <BarRows data={alertTypes} ariaLabel="Alerts by type" />
+        <p className="mt-3 text-[12px] text-ink-3">All alerts since seed, including resolved ones.</p>
+      </Card>
+      <Card className="p-5">
+        <SectionTitle>Mean activity index, by district</SectionTitle>
+        <BarRows data={byDistrict.map((d) => ({ label: d.label, value: d.value, note: `${d.stations} st.` }))} ariaLabel="Mean activity index by district" />
+        <p className="mt-3 text-[12px] text-ink-3">0–100 index from motion sensors; offline stations excluded. Not a count of rats.</p>
+      </Card>
+    </div>
+  );
+}
+
+function Stat({ label, value, foot }: { label: string; value: React.ReactNode; foot: string }) {
+  return (
+    <div className="bg-surface p-5">
+      <p className="text-[12.5px] font-medium text-ink-2">{label}</p>
+      <p className="tabular mt-1 text-[26px] font-semibold tracking-[-0.02em]">{value}</p>
+      <p className="text-[12px] text-ink-3">{foot}</p>
+    </div>
+  );
+}
+
+function BarColumns({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string }) {
+  const max = Math.max(...data.map((d) => d.value), 1);
+  return (
+    <figure className="mt-4" aria-label={ariaLabel}>
+      <div className="flex h-40 items-end gap-1.5">
+        {data.map((d) => (
+          <div key={d.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span className="tabular text-[11px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{d.value}</span>
+            <div className={`w-full rounded-t ${d.note ? 'bg-brand/45 [background-image:repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.5)_3px_5px)]' : 'bg-brand'}`}
+              style={{ height: `${(d.value / max) * 100}%` }} title={`${d.label}: ${d.value}${d.note ? ` (${d.note})` : ''}`} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-1.5">{data.map((d) => <span key={d.label} className="tabular flex-1 text-center text-[11px] text-ink-3">{d.label.slice(2)}</span>)}</div>
+      <table className="sr-only"><tbody>{data.map((d) => <tr key={d.label}><th>{d.label}</th><td>{d.value}</td></tr>)}</tbody></table>
+    </figure>
+  );
+}
+
+function BarRows({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string }) {
+  const max = Math.max(...data.map((d) => d.value), 1);
+  return (
+    <ul className="mt-3 flex flex-col gap-1.5" aria-label={ariaLabel}>
+      {data.map((d) => (
+        <li key={d.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-[13px]">
+          <span className="truncate text-ink-2" title={d.label}>{d.label}</span>
+          <span className="h-2 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${(d.value / max) * 100}%` }} /></span>
+          <span className="tabular min-w-8 text-right font-medium">{d.value}{d.note && <span className="ml-1 font-normal text-ink-4">{d.note}</span>}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+const licenseName = (url: string) => (url.includes('publicdomain/zero') ? 'CC0' : url.includes('by/4.0') ? 'CC BY 4.0' : 'see source');
+const yearsSpan = (r: { date: string }[]) => {
+  if (!r.length) return 'the available period';
+  const a = r[0].date.slice(0, 4), b = r.at(-1)!.date.slice(0, 4);
+  return `${Number(b) - Number(a) + 1} years (${a}–${b})`;
+};

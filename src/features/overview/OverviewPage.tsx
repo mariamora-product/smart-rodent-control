@@ -1,0 +1,205 @@
+import clsx from 'clsx';
+import { useMemo, useState } from 'react';
+import { PageHeader } from '../../app/AppShell';
+import { ALERT_LABEL } from '../../domain/labels';
+import { STATUS_ORDER, isOpenWorkOrder } from '../../domain/rules';
+import { DISTRICTS, type District, type StationStatus } from '../../domain/types';
+import { navigate, useRoute } from '../../lib/router';
+import { fmtRelative } from '../../lib/time';
+import { lazy, Suspense } from 'react';
+const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m.MapView })));
+import { useVmm } from '../../data/vmm';
+import { useOps } from '../../state/ops';
+import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
+import { IconAlert, IconCheck, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
+import { EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
+import { StationDetail } from '../stations/StationDetail';
+
+const SEV_STRIPE = {
+  critical: 'before:bg-critical-fill',
+  high: 'before:bg-critical-fill/60',
+  medium: 'before:bg-attention-fill',
+  low: 'before:bg-line-strong',
+} as const;
+
+export function OverviewPage() {
+  const { params } = useRoute();
+  const selected = params.get('station') ?? undefined;
+  const views = useStationViews();
+  const queue = useAttentionQueue();
+  const wos = useOps((s) => s.workOrders);
+  const now = useNow();
+  const [district, setDistrict] = useState<'all' | District>('all');
+  const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
+  const [showRecords, setShowRecords] = useState(true);
+  const vmm = useVmm();
+  const records = vmm.state === 'ready' ? vmm.data.antwerp : [];
+
+  const inDistrict = (b: District) => district === 'all' || b === district;
+  const visible = useMemo(
+    () => views.filter((s) => inDistrict(s.district) && (statuses.size === 0 || statuses.has(s.status))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [views, district, statuses],
+  );
+  const visibleIds = new Set(visible.map((v) => v.id));
+  const scopedQueue = queue.filter((q) => visibleIds.has(q.station.id));
+
+  const counts = useMemo(() => {
+    const c: Record<StationStatus, number> = { offline: 0, critical: 0, attention: 0, healthy: 0 };
+    views.filter((s) => inDistrict(s.district)).forEach((s) => c[s.status]++);
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [views, district]);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const scopedWos = wos.filter((w) => isOpenWorkOrder(w) && visibleIds.has(w.stationId));
+  const unassigned = scopedWos.filter((w) => !w.assignedTo).length;
+  const overdue = scopedWos.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length;
+  const untriaged = scopedQueue.filter((q) => !q.workOrder).length;
+
+  const select = (id?: string) => navigate(id ? `/overview?station=${id}` : '/overview');
+  const toggle = (s: StationStatus) => setStatuses((p) => { const n = new Set(p); n.has(s) ? n.delete(s) : n.add(s); return n; });
+
+  return (
+    <>
+      <PageHeader
+        title="Overview"
+        meta="City of Antwerp · times in Antwerp local time"
+        actions={
+          <Select aria-label="District" value={district} onChange={(e) => setDistrict(e.target.value as 'all' | District)} className="h-8 w-[170px]">
+            <option value="all">All districts</option>
+            {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </Select>
+        }
+      />
+
+      {/* KPI strip — every number names its source */}
+      <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-line bg-canvas p-2 sm:gap-3 sm:p-3 xl:grid-cols-4">
+        <Kpi icon={<IconStation size={17} />} accent="teal" label="Stations" source="simulated" value={total} detail={
+          <div className="mt-2.5 flex h-1.5 gap-[2px] overflow-hidden rounded-full" aria-hidden="true">
+            {STATUS_ORDER.slice().reverse().map((s) => <span key={s} style={{ width: `${(counts[s] / Math.max(1, total)) * 100}%`, background: STATUS_META[s].hex }} />)}
+          </div>
+        } foot={`${counts.healthy} healthy · ${counts.attention + counts.critical} need attention · ${counts.offline} offline`} />
+        <Kpi icon={<IconAlert size={17} />} accent="amber" label="Open alerts" source="simulated" value={scopedQueue.length} tone={untriaged ? 'warn' : undefined}
+          foot={untriaged ? `${untriaged} without a work order` : 'All alerts have a work order'} />
+        <Kpi icon={<IconClipboard size={17} />} accent="navy" label="Open work orders" source="derived" value={scopedWos.length}
+          foot={[unassigned && `${unassigned} unassigned`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ') || 'All assigned and on time'} tone={overdue ? 'warn' : undefined} />
+        <Kpi icon={<IconDatabase size={17} />} accent="mint" label="Public records" source="official" value={vmm.state === 'ready' ? records.length : null}
+          foot={vmm.state === 'ready'
+            ? <>All of Antwerp, {records[0]?.date.slice(0, 4)}–{records.at(-1)?.date.slice(0, 4)} · mostly watercourses</>
+            : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
+      </div>
+
+      <div className="flex min-h-[520px] flex-1 lg:min-h-0">
+        <div className="relative min-w-0 flex-1">
+          <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
+          {/* Legend + status filter in one control */}
+          <div className="absolute bottom-3 left-3 rounded-xl bg-surface/95 p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
+            <div className="mb-1.5 flex items-center justify-between gap-4 px-1">
+              <span className="text-[11.5px] font-semibold text-ink-2">Smart stations</span>
+              <SourceTag source="simulated" />
+            </div>
+            <div className="flex flex-col">
+              {STATUS_ORDER.map((s) => {
+                const on = statuses.size === 0 || statuses.has(s);
+                return (
+                  <button key={s} aria-pressed={statuses.has(s)} onClick={() => toggle(s)}
+                    className={clsx('flex h-7 items-center gap-2 rounded-md px-1.5 text-[12.5px] hover:bg-sunken', on ? 'text-ink' : 'text-ink-4')}>
+                    <span className={on ? '' : 'opacity-40'}><StatusGlyph status={s} size={11} /></span>
+                    {STATUS_META[s].label}
+                    <span className="tabular ml-auto pl-4 text-ink-3">{counts[s]}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {statuses.size > 0 && (
+              <button className="mt-1 w-full rounded-md px-1.5 py-1 text-left text-[12px] font-medium text-brand-strong hover:bg-brand-soft" onClick={() => setStatuses(new Set())}>Show all statuses</button>
+            )}
+            <div className="mt-2 border-t border-line pt-2">
+              <label className="flex h-7 cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12.5px] hover:bg-sunken">
+                <input type="checkbox" checked={showRecords} onChange={(e) => setShowRecords(e.target.checked)} className="size-3.5 accent-[#0a2342]" />
+                <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect x="1.5" y="1.5" width="8" height="8" rx="1" fill="white" stroke="#0a2342" strokeWidth="2" /></svg>
+                Public rat records
+                <span className="tabular ml-auto pl-4 text-ink-3">{vmm.state === 'ready' ? records.length : '…'}</span>
+              </label>
+              <div className="flex items-center justify-between gap-3 px-1.5 pt-0.5">
+                <span className="text-[11px] text-ink-3">Trapper records, not rat counts</span>
+                <SourceTag source="official" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex flex-col border-l border-line bg-surface', selected ? 'fixed inset-0 z-30 lg:static lg:z-auto lg:w-[440px]' : 'hidden w-[380px] lg:flex')}>
+          {selected ? (
+            <StationDetail stationId={selected} onClose={() => select()} />
+          ) : (
+            <>
+              <div className="border-b border-line bg-gradient-to-b from-teal-soft/70 to-surface px-5 py-3.5">
+                <SectionTitle action={<span className="text-[12px] text-ink-3">{scopedQueue.length} open</span>}>Needs attention</SectionTitle>
+                <p className="mt-1 text-[12px] text-ink-3">Untriaged first, then by severity and age.</p>
+              </div>
+              <div className="scrollbar-thin flex-1 overflow-y-auto">
+                {scopedQueue.length === 0 ? (
+                  <EmptyState icon={<IconCheck />} title="Nothing needs attention" body="No open alerts for the current filters." />
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {scopedQueue.map(({ alert, station, workOrder }) => (
+                      <li key={alert.id}>
+                        <button onClick={() => select(station.id)} className={clsx('relative flex w-full items-start gap-3 py-3 pl-5 pr-5 text-left hover:bg-canvas', 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full', SEV_STRIPE[alert.severity])}>
+                          <span className="mt-1"><StatusGlyph status={station.status} size={11} /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                              <span className="truncate text-[13.5px] font-medium">{ALERT_LABEL[alert.type]}</span>
+                              <SeverityBadge severity={alert.severity} />
+                            </span>
+                            <span className="block truncate text-[12.5px] text-ink-2">{station.name} · <span className="font-mono text-[11.5px] text-ink-3">{station.id}</span></span>
+                            <span className="mt-1 flex items-center gap-2 text-[12px] text-ink-3">
+                              {fmtRelative(alert.createdAt, now)}
+                              {workOrder ? <WorkOrderStatusBadge status={workOrder.status} /> : <span className="font-medium text-attention">No work order</span>}
+                            </span>
+                          </span>
+                          <IconChevronRight className="mt-1 text-ink-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
+        </aside>
+      </div>
+    </>
+  );
+}
+
+const ACCENT = {
+  teal: 'bg-teal text-white',
+  amber: 'bg-attention-fill text-[#7a3f0b]',
+  navy: 'bg-navy text-mint',
+  mint: 'bg-mint text-navy',
+} as const;
+
+function Kpi({ label, value, foot, source, detail, tone, icon, accent }: {
+  label: string; value: number | null; foot: React.ReactNode; source: 'simulated' | 'official' | 'derived';
+  detail?: React.ReactNode; tone?: 'warn'; icon: React.ReactNode; accent: keyof typeof ACCENT;
+}) {
+  return (
+    <div className="min-w-0 rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] sm:px-4 sm:py-3.5">
+      <div className="flex items-start gap-3">
+        <span className={clsx('hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex', ACCENT[accent])}>{icon}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[12.5px] font-medium text-ink-2">{label}</span>
+            <span className="hidden sm:inline"><SourceTag source={source} /></span>
+          </div>
+          <div className={clsx('tabular text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.02em] text-navy', value === null && 'text-ink-4', tone === 'warn' && '!text-attention')}>
+            {value === null ? '—' : value}
+          </div>
+        </div>
+      </div>
+      {detail}
+      <div className="mt-1.5 hidden text-[12px] text-ink-3 sm:block">{foot}</div>
+    </div>
+  );
+}

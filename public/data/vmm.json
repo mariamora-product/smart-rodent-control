@@ -1,0 +1,250 @@
+{
+ "meta": {
+  "dataset": "VMM - Rat control occurrences in Flanders, Belgium",
+  "publisher": "Flanders Environment Agency (VMM)",
+  "doi": "https://doi.org/10.15468/wquzva",
+  "archive": "https://ipt.inbo.be/archive.do?r=vmm-rattenapp-occurrences",
+  "archiveVersion": "1.249",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "totalRecordsInArchive": 53061,
+  "speciesFilter": "scientificName starts with 'Rattus'",
+  "mapFilter": "municipality == 'Antwerpen'",
+  "flandersFirstDate": "2016-01-06",
+  "flandersLastDate": "2026-10-20"
+ },
+ "antwerp": [
+  {
+   "id": "61993:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.19412,
+   "lng": 4.42826,
+   "date": "2016-04-01",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": "ZILVERBEEK - GRENSSCHEIDINGSBEEK",
+   "uncertaintyM": 30
+  },
+  {
+   "id": "61994:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.19397,
+   "lng": 4.42818,
+   "date": "2016-04-01",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": "ZILVERBEEK - GRENSSCHEIDINGSBEEK",
+   "uncertaintyM": 30
+  },
+  {
+   "id": "135103:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.20772,
+   "lng": 4.36937,
+   "date": "2016-12-12",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": "ZEESCHELDE - BENEDEN-ZEESCHELDE",
+   "uncertaintyM": 30
+  },
+  {
+   "id": "144527:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.22836,
+   "lng": 4.39364,
+   "date": "2017-01-12",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": "ZEESCHELDE - BENEDEN-ZEESCHELDE",
+   "uncertaintyM": 30
+  },
+  {
+   "id": "242022:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.23414,
+   "lng": 4.36018,
+   "date": "2018-01-18",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "242774:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.22837,
+   "lng": 4.39359,
+   "date": "2018-01-22",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": "ZEESCHELDE - BENEDEN-ZEESCHELDE",
+   "uncertaintyM": 30
+  },
+  {
+   "id": "246589:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.22837,
+   "lng": 4.39353,
+   "date": "2018-02-05",
+   "species": "Rattus norvegicus",
+   "individualCount": null,
+   "method": "casual observation",
+   "waterBody": "ZEESCHELDE - BENEDEN-ZEESCHELDE",
+   "uncertaintyM": 30
+  },
+  {
+   "id": "695878:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.23687,
+   "lng": 4.44867,
+   "date": "2024-01-22",
+   "species": "Rattus norvegicus",
+   "individualCount": 2,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "696273:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.28335,
+   "lng": 4.39005,
+   "date": "2024-01-23",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "696423:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.28843,
+   "lng": 4.41236,
+   "date": "2024-01-24",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "696464:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.30631,
+   "lng": 4.28992,
+   "date": "2024-01-24",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "698335:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.34022,
+   "lng": 4.30498,
+   "date": "2024-02-02",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "699654:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.23283,
+   "lng": 4.39536,
+   "date": "2024-02-13",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "703367:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.36653,
+   "lng": 4.32367,
+   "date": "2024-03-04",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  },
+  {
+   "id": "703409:054232c5d688176e9ad15ab163b35dba",
+   "lat": 51.2762,
+   "lng": 4.40601,
+   "date": "2024-03-04",
+   "species": "Rattus norvegicus",
+   "individualCount": 1,
+   "method": "rat trap",
+   "waterBody": null,
+   "uncertaintyM": 30
+  }
+ ],
+ "flanders": {
+  "ratRecords": 6147,
+  "byYear": {
+   "2016": 868,
+   "2017": 112,
+   "2018": 253,
+   "2019": 615,
+   "2020": 295,
+   "2021": 704,
+   "2022": 732,
+   "2023": 736,
+   "2024": 941,
+   "2025": 345,
+   "2026": 546
+  },
+  "byProvince": {
+   "West Flanders": 3622,
+   "East Flanders": 936,
+   "Limburg": 604,
+   "Antwerp": 543,
+   "Flemish Brabant": 341,
+   "Unknown": 101
+  },
+  "topMunicipalities": [
+   [
+    "Brugge",
+    1199
+   ],
+   [
+    "Knokke-Heist",
+    388
+   ],
+   [
+    "Zedelgem",
+    249
+   ],
+   [
+    "Bredene",
+    248
+   ],
+   [
+    "De Haan",
+    202
+   ],
+   [
+    "Sint-Laureins",
+    192
+   ],
+   [
+    "Zuienkerke",
+    155
+   ],
+   [
+    "Spiere-Helkijn",
+    135
+   ],
+   [
+    "Jabbeke",
+    124
+   ],
+   [
+    "Kinrooi",
+    103
+   ]
+  ],
+  "antwerpRank": 72,
+  "municipalitiesWithRecords": 255
+ }
+}

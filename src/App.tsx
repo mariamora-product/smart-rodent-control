@@ -1,0 +1,33 @@
+import { AppShell } from './app/AppShell';
+import { AboutPage } from './features/about/AboutPage';
+import { AnalyticsPage } from './features/analytics/AnalyticsPage';
+import { FieldApp } from './features/field/FieldApp';
+import { InterventionsPage } from './features/interventions/InterventionsPage';
+import { OverviewPage } from './features/overview/OverviewPage';
+import { StationsPage } from './features/stations/StationsPage';
+import { IS_FIELD_APP, Link, useRoute } from './lib/router';
+import { EmptyState } from './ui/primitives';
+import { Toaster } from './ui/toast';
+
+export function App() {
+  const { segments } = useRoute();
+  const page = segments[0] ?? 'overview';
+
+  if (page === 'field' || IS_FIELD_APP) return (<><FieldApp /><Toaster /></>);
+
+  return (
+    <>
+      <AppShell>
+        {page === 'overview' && <OverviewPage />}
+        {page === 'stations' && <StationsPage />}
+        {page === 'interventions' && <InterventionsPage />}
+        {page === 'analytics' && <AnalyticsPage />}
+        {page === 'about' && <AboutPage />}
+        {!['overview', 'stations', 'interventions', 'analytics', 'about'].includes(page) && (
+          <EmptyState title="Page not found" action={<Link to="/overview" className="font-medium text-brand-strong">Go to Overview</Link>} />
+        )}
+      </AppShell>
+      <Toaster />
+    </>
+  );
+}

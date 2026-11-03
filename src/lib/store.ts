@@ -1,0 +1,62 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Tiny dependency-free store (Zustand-style API) on top of React's
+ * useSyncExternalStore, with versioned localStorage persistence.
+ * Kept in-house deliberately: the app has one store and no middleware needs.
+ */
+export interface Store<T> {
+  get: () => T;
+  set: (partial: Partial<T> | ((s: T) => Partial<T>)) => void;
+  subscribe: (fn: () => void) => () => void;
+  replace: (next: T) => void;
+}
+
+export function createStore<T extends object>(
+  init: () => T,
+  persist?: { key: string; version: number; pick: (s: T) => Partial<T> },
+): Store<T> {
+  let state = init();
+  if (persist) {
+    try {
+      const raw = localStorage.getItem(persist.key);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { v: number; data: Partial<T> };
+        if (parsed.v === persist.version) state = { ...state, ...parsed.data };
+      }
+    } catch {
+      /* corrupt or unavailable storage → fall back to fresh seed */
+    }
+  }
+  const subs = new Set<() => void>();
+  const save = () => {
+    if (!persist) return;
+    try {
+      localStorage.setItem(persist.key, JSON.stringify({ v: persist.version, data: persist.pick(state) }));
+    } catch {
+      /* quota / private mode: keep working in memory */
+    }
+  };
+  return {
+    get: () => state,
+    set: (partial) => {
+      const p = typeof partial === 'function' ? partial(state) : partial;
+      state = { ...state, ...p };
+      save();
+      subs.forEach((f) => f());
+    },
+    replace: (next) => {
+      state = next;
+      save();
+      subs.forEach((f) => f());
+    },
+    subscribe: (fn) => {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+  };
+}
+
+export function useStore<T, U>(store: Store<T>, selector: (s: T) => U): U {
+  return useSyncExternalStore(store.subscribe, () => selector(store.get()));
+}

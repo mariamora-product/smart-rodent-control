@@ -1,0 +1,210 @@
+import maplibregl, { type GeoJSONSource, type Map as MLMap } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { VmmRecord } from '../data/vmm';
+import type { StationStatus } from '../domain/types';
+import { fmtDate } from '../lib/time';
+import type { StationView } from '../state/selectors';
+import { STATUS_META } from '../ui/primitives';
+import { SchematicMap } from './SchematicMap';
+
+/** Free, keyless vector basemap (OpenFreeMap / OpenMapTiles / OSM). Override with VITE_MAP_STYLE_URL. */
+const STYLE_URL: string = import.meta.env.VITE_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/positron';
+const ANTWERP: [number, number] = [4.412, 51.213];
+const STATUS_DRAW_ORDER: Record<StationStatus, number> = { healthy: 0, attention: 1, offline: 2, critical: 3 };
+
+/** Draw the status glyphs as map images, so map and UI share one shape language. */
+function glyph(status: StationStatus | 'record', selected = false): ImageData {
+  const px = 2; // pixel ratio
+  const size = (selected ? 40 : status === 'healthy' ? 18 : status === 'record' ? 16 : 24) * px;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const m = size / 2;
+  g.lineJoin = 'round';
+  if (selected) {
+    g.beginPath(); g.arc(m, m, m - 3 * px, 0, Math.PI * 2);
+    g.lineWidth = 3 * px; g.strokeStyle = '#0a2342'; g.stroke();
+    g.fillStyle = 'rgba(8,126,139,0.14)'; g.fill();
+    return g.getImageData(0, 0, size, size);
+  }
+  if (status === 'record') {
+    const s = size - 6 * px;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#0a2342'; g.lineWidth = 2.5 * px;
+    g.beginPath(); g.roundRect(3 * px, 3 * px, s, s, 2 * px); g.fill(); g.stroke();
+    return g.getImageData(0, 0, size, size);
+  }
+  const col = STATUS_META[status].hex;
+  const r = m - 2.5 * px;
+  g.lineWidth = 2.5 * px; g.strokeStyle = '#ffffff'; g.fillStyle = col;
+  g.beginPath();
+  if (status === 'healthy') g.arc(m, m, r, 0, Math.PI * 2);
+  if (status === 'attention') { g.moveTo(m, m - r); g.lineTo(m + r, m + r * 0.8); g.lineTo(m - r, m + r * 0.8); g.closePath(); }
+  if (status === 'critical') { g.moveTo(m, m - r); g.lineTo(m + r, m); g.lineTo(m, m + r); g.lineTo(m - r, m); g.closePath(); }
+  if (status === 'offline') {
+    g.arc(m, m, r - px, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = 3 * px; g.strokeStyle = col; g.stroke();
+    g.beginPath(); g.moveTo(m - r * 0.55, m + r * 0.55); g.lineTo(m + r * 0.55, m - r * 0.55); g.stroke();
+    return g.getImageData(0, 0, size, size);
+  }
+  g.stroke(); g.fill();
+  return g.getImageData(0, 0, size, size);
+}
+
+export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
+  stations: StationView[];
+  records: VmmRecord[];
+  selectedId?: string;
+  onSelect: (id: string) => void;
+  /** Changes when filters change; the map refits to the visible stations. */
+  fitKey: string;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<MLMap | null>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+
+  const stationsGeo = useMemo(() => ({
+    type: 'FeatureCollection' as const,
+    features: stations.map((s) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] },
+      properties: { id: s.id, name: s.name, status: s.status, label: STATUS_META[s.status].label, order: STATUS_DRAW_ORDER[s.status] },
+    })),
+  }), [stations]);
+
+  const recordsGeo = useMemo(() => ({
+    type: 'FeatureCollection' as const,
+    features: records.map((r) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [r.lng, r.lat] },
+      properties: { id: r.id, date: r.date, method: r.method ?? 'record' },
+    })),
+  }), [records]);
+
+  // Create the map once.
+  useEffect(() => {
+    if (!el.current) return;
+    let loaded = false;
+    const m = new maplibregl.Map({
+      container: el.current,
+      style: STYLE_URL,
+      center: ANTWERP,
+      zoom: 12.4,
+      minZoom: 10,
+      maxZoom: 18,
+      attributionControl: { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    m.touchZoomRotate.disableRotation();
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.current = m;
+    const timeout = setTimeout(() => { if (!loaded) setFailed(true); }, 10_000);
+    m.on('error', (e) => { if (!loaded && /style|fetch|Failed/i.test(String(e.error?.message))) setFailed(true); });
+
+    m.on('load', () => {
+      loaded = true;
+      clearTimeout(timeout);
+      // Gentle brand tint on the basemap.
+      for (const layer of m.getStyle().layers ?? []) {
+        if (layer.type === 'fill' && /water/.test(layer.id)) m.setPaintProperty(layer.id, 'fill-color', '#cfe7ea');
+        if (layer.type === 'background') m.setPaintProperty(layer.id, 'background-color', '#f4f6f8');
+      }
+      (['healthy', 'attention', 'critical', 'offline'] as StationStatus[]).forEach((s) => m.addImage(`st-${s}`, glyph(s), { pixelRatio: 2 }));
+      m.addImage('rec', glyph('record'), { pixelRatio: 2 });
+      m.addImage('sel', glyph('healthy', true), { pixelRatio: 2 });
+
+      m.addSource('records', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addSource('selected', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+
+      m.addLayer({ id: 'records', type: 'symbol', source: 'records', layout: { 'icon-image': 'rec', 'icon-allow-overlap': true } });
+      m.addLayer({ id: 'selected', type: 'symbol', source: 'selected', layout: { 'icon-image': 'sel', 'icon-allow-overlap': true } });
+      m.addLayer({
+        id: 'stations', type: 'symbol', source: 'stations',
+        layout: {
+          'icon-image': ['concat', 'st-', ['get', 'status']],
+          'icon-allow-overlap': true,
+          'symbol-sort-key': ['get', 'order'],
+        },
+      });
+
+      const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'src-tip' });
+      const show = (html: string, at: maplibregl.LngLat) => tip.setLngLat(at).setHTML(html).addTo(m);
+      m.on('mousemove', 'stations', (e) => {
+        m.getCanvas().style.cursor = 'pointer';
+        const f = e.features?.[0];
+        if (f) show(`<strong>${f.properties.name}</strong><br/><span>${f.properties.label} · ${f.properties.id}</span>`, e.lngLat);
+      });
+      m.on('mouseleave', 'stations', () => { m.getCanvas().style.cursor = ''; tip.remove(); });
+      m.on('mousemove', 'records', (e) => {
+        const f = e.features?.[0];
+        if (f) show(`<strong>Public rat record</strong><br/><span>VMM · ${fmtDate(f.properties.date)} · ${f.properties.method}</span>`, e.lngLat);
+      });
+      m.on('mouseleave', 'records', () => tip.remove());
+      m.on('click', 'stations', (e) => {
+        const id = e.features?.[0]?.properties.id;
+        if (id) onSelectRef.current(id);
+      });
+      setReady(true);
+    });
+    return () => { clearTimeout(timeout); m.remove(); map.current = null; };
+  }, []);
+
+  // Data updates.
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    (map.current.getSource('stations') as GeoJSONSource).setData(stationsGeo);
+  }, [ready, stationsGeo]);
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    (map.current.getSource('records') as GeoJSONSource).setData(recordsGeo);
+  }, [ready, recordsGeo]);
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    const s = stations.find((x) => x.id === selectedId);
+    (map.current.getSource('selected') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: s ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: {} }] : [],
+    });
+    if (s) {
+      const b = map.current.getBounds();
+      if (!b.contains([s.lng, s.lat])) map.current.easeTo({ center: [s.lng, s.lat], duration: 600 });
+    }
+    // Only react to selection changes; station data updates shouldn't move the camera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, selectedId]);
+
+  // Fit to the visible stations when filters change.
+  useEffect(() => {
+    if (!ready || !map.current || !stations.length) return;
+    const b = new maplibregl.LngLatBounds();
+    stations.forEach((s) => b.extend([s.lng, s.lat]));
+    map.current.fitBounds(b, { padding: { top: 60, bottom: 60, left: 60, right: 60 }, maxZoom: 15, duration: 700 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, fitKey]);
+
+  // Keep the canvas sized when side panels open/close.
+  useEffect(() => {
+    if (!el.current || !map.current) return;
+    const ro = new ResizeObserver(() => map.current?.resize());
+    ro.observe(el.current);
+    return () => ro.disconnect();
+  }, [ready]);
+
+  if (failed) {
+    return (
+      <div className="relative h-full w-full">
+        <SchematicMap stations={stations} records={records} selectedId={selectedId} onSelect={onSelect} />
+        <div role="status" className="absolute left-1/2 top-3 -translate-x-1/2 rounded-lg bg-surface px-3 py-2 text-[12.5px] text-ink-2 shadow-[var(--shadow-pop)]">
+          Basemap unavailable right now. Showing station positions only.
+        </div>
+      </div>
+    );
+  }
+
+  return <div ref={el} className="h-full w-full" role="region" aria-label="Map of Antwerp with stations and public records" />;
+}

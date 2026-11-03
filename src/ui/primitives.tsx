@@ -1,0 +1,330 @@
+import clsx from 'clsx';
+import {
+  forwardRef, useEffect, useId, useRef,
+  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
+} from 'react';
+import type { Priority, Severity, StationStatus, WorkOrderStatus } from '../domain/types';
+import { IconAlert, IconCircleCheck, IconOctagon, IconX } from './icons';
+
+// ── Buttons ────────────────────────────────────────────────────────────────
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+const btn: Record<Variant, string> = {
+  primary: 'bg-navy text-white hover:bg-navy-hover shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1px_2px_rgb(10_35_66/0.25)]',
+  secondary: 'bg-surface text-ink border border-line-strong hover:bg-sunken',
+  ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
+  danger: 'bg-surface text-critical border border-line-strong hover:bg-critical-soft',
+};
+
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; icon?: ReactNode }>(
+  function Button({ variant = 'secondary', size = 'md', icon, className, children, type = 'button', ...rest }, ref) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={clsx(
+          'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none',
+          size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-9 px-3.5 text-[13.5px]',
+          btn[variant],
+          className,
+        )}
+        {...rest}
+      >
+        {icon}
+        {children}
+      </button>
+    );
+  },
+);
+
+export function IconButton({ label, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={clsx('inline-flex size-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink', className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ── Surfaces ───────────────────────────────────────────────────────────────
+
+export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={clsx('rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)]', className)} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
+  return (
+    <div className={clsx('flex items-center justify-between gap-3', className)}>
+      <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{children}</h3>
+      {action}
+    </div>
+  );
+}
+
+// ── Status language ────────────────────────────────────────────────────────
+// Each status has colour + shape + word. Shapes match the map markers.
+
+export const STATUS_META: Record<StationStatus, { label: string; fg: string; bg: string; hex: string }> = {
+  healthy: { label: 'Healthy', fg: 'text-healthy', bg: 'bg-healthy-soft', hex: '#36b88e' },
+  attention: { label: 'Attention', fg: 'text-attention', bg: 'bg-attention-soft', hex: '#f4a261' },
+  critical: { label: 'Critical', fg: 'text-critical', bg: 'bg-critical-soft', hex: '#ef6b73' },
+  offline: { label: 'Offline', fg: 'text-offline', bg: 'bg-offline-soft', hex: '#5b6576' },
+};
+
+export function StatusGlyph({ status, size = 10, inherit }: { status: StationStatus; size?: number; inherit?: boolean }) {
+  const c = 'currentColor';
+  return (
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" style={inherit ? undefined : { color: STATUS_META[status].hex }}>
+      {status === 'healthy' && <circle cx="5" cy="5" r="4.2" fill={c} />}
+      {status === 'attention' && <path d="M5 .8 9.4 9H.6L5 .8Z" fill={c} />}
+      {status === 'critical' && <path d="M5 .3 9.7 5 5 9.7.3 5 5 .3Z" fill={c} />}
+      {status === 'offline' && (
+        <>
+          <circle cx="5" cy="5" r="3.8" fill="none" stroke={c} strokeWidth="1.4" />
+          <path d="M2.3 7.7 7.7 2.3" stroke={c} strokeWidth="1.4" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function StatusBadge({ status, className }: { status: StationStatus; className?: string }) {
+  const m = STATUS_META[status];
+  return (
+    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', m.bg, m.fg, className)}>
+      <StatusGlyph status={status} inherit />
+      {m.label}
+    </span>
+  );
+}
+
+// Badge style A: soft tint background, icon + label in the dark tone of the same hue.
+const SEV: Record<Severity, { cls: string; label: string; Icon: typeof IconAlert }> = {
+  critical: { cls: 'bg-critical-soft text-critical ring-1 ring-inset ring-critical-fill/50', label: 'Critical', Icon: IconOctagon },
+  high: { cls: 'bg-critical-soft text-critical', label: 'High', Icon: IconOctagon },
+  medium: { cls: 'bg-attention-soft text-attention', label: 'Medium', Icon: IconAlert },
+  low: { cls: 'bg-sunken text-ink-2', label: 'Low', Icon: IconAlert },
+};
+export function SeverityBadge({ severity }: { severity: Severity }) {
+  const s = SEV[severity];
+  return (
+    <span className={clsx('inline-flex h-6 items-center gap-1 rounded-[7px] px-1.5 pr-2 text-[12px] font-medium', s.cls)}>
+      <s.Icon size={13} strokeWidth={2} />
+      {s.label}
+    </span>
+  );
+}
+
+/** Generic feedback badge (style A) for error / warning / success messages. */
+export function FeedbackBadge({ tone, children }: { tone: 'error' | 'warning' | 'success'; children: ReactNode }) {
+  const t = {
+    error: { cls: 'bg-critical-soft text-critical', Icon: IconOctagon },
+    warning: { cls: 'bg-attention-soft text-attention', Icon: IconAlert },
+    success: { cls: 'bg-healthy-soft text-healthy', Icon: IconCircleCheck },
+  }[tone];
+  return (
+    <span className={clsx('inline-flex h-6 items-center gap-1 rounded-[7px] px-1.5 pr-2 text-[12px] font-medium', t.cls)}>
+      <t.Icon size={13} strokeWidth={2} />
+      {children}
+    </span>
+  );
+}
+
+const PRI: Record<Priority, { label: string; bars: number; cls: string }> = {
+  urgent: { label: 'Urgent', bars: 4, cls: 'text-critical [&_.bar-on]:bg-critical-fill' },
+  high: { label: 'High', bars: 3, cls: 'text-attention [&_.bar-on]:bg-attention-fill' },
+  normal: { label: 'Normal', bars: 2, cls: 'text-ink-2' },
+  low: { label: 'Low', bars: 1, cls: 'text-ink-3' },
+};
+export function PriorityBadge({ priority }: { priority: Priority }) {
+  const p = PRI[priority];
+  return (
+    <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', p.cls)}>
+      <span className="flex items-end gap-[2px]" aria-hidden="true">
+        {[1, 2, 3, 4].map((i) => (
+          <span key={i} className={clsx('w-[3px] rounded-sm', i <= p.bars ? 'bar-on bg-current' : 'bg-line-strong')} style={{ height: 3 + i * 2.5 }} />
+        ))}
+      </span>
+      {p.label}
+    </span>
+  );
+}
+
+export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: string; dot: string }> = {
+  new: { label: 'New', cls: 'bg-teal-soft text-[#06606a]', dot: 'bg-brand' },
+  assigned: { label: 'Assigned', cls: 'bg-sunken text-ink-2', dot: 'bg-ink-3' },
+  in_progress: { label: 'In progress', cls: 'bg-attention-soft text-attention', dot: 'bg-attention-fill' },
+  completed: { label: 'Completed', cls: 'bg-healthy-soft text-healthy', dot: 'bg-healthy-fill' },
+  cancelled: { label: 'Cancelled', cls: 'bg-sunken text-ink-3 line-through decoration-ink-4', dot: 'bg-ink-4' },
+};
+export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
+  const m = WO_STATUS_META[status];
+  return (
+    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', m.cls)}>
+      {status === 'completed' ? <IconCircleCheck size={13} strokeWidth={2} /> : <span className={clsx('size-1.5 rounded-full', m.dot)} aria-hidden="true" />}
+      {m.label}
+    </span>
+  );
+}
+
+// ── Provenance: the trust layer of the product ─────────────────────────────
+
+export type Source = 'simulated' | 'official' | 'derived';
+const SRC: Record<Source, { label: string; cls: string; title: string }> = {
+  simulated: {
+    label: 'SRC sensors',
+    cls: 'border-dashed border-brand/60 text-[#06606a] bg-teal-soft',
+    title: 'Telemetry from SRC smart bait stations.',
+  },
+  official: {
+    label: 'VMM open data',
+    cls: 'border-solid border-navy/50 text-navy bg-surface',
+    title: 'Public rat-control records from the Flanders Environment Agency (VMM), via GBIF. Records are not population counts.',
+  },
+  derived: {
+    label: 'Derived',
+    cls: 'border-dotted border-ink-3 text-ink-2 bg-sunken',
+    title: 'Calculated from the data shown, using documented rules.',
+  },
+};
+export function SourceTag({ source, label, className }: { source: Source; label?: string; className?: string }) {
+  const s = SRC[source];
+  return (
+    <span title={s.title} className={clsx('inline-flex h-5 items-center rounded border px-1.5 text-[11px] font-medium whitespace-nowrap', s.cls, className)}>
+      {label ?? s.label}
+    </span>
+  );
+}
+
+// ── Data display ───────────────────────────────────────────────────────────
+
+export function Meter({ value, warn, crit, label }: { value: number; warn: number; crit: number; label: string }) {
+  const tone = value <= crit ? 'bg-critical-fill' : value <= warn ? 'bg-attention-fill' : 'bg-navy/70';
+  return (
+    <div className="flex items-center gap-2" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-sunken">
+        <div className={clsx('h-full rounded-full', tone)} style={{ width: `${value}%` }} />
+      </div>
+      <span className={clsx('tabular w-9 text-right text-[12.5px]', value <= warn ? 'font-semibold text-ink' : 'text-ink-2')}>{value}%</span>
+    </div>
+  );
+}
+
+export function Avatar({ initials, className }: { initials: string; className?: string }) {
+  return (
+    <span className={clsx('inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-[10.5px] font-semibold text-ink-2 ring-1 ring-line', className)}>
+      {initials}
+    </span>
+  );
+}
+
+export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+      {icon && <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-sunken text-ink-3">{icon}</div>}
+      <p className="font-medium text-ink">{title}</p>
+      {body && <p className="max-w-sm text-[13px] text-ink-3">{body}</p>}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+// ── Form controls ──────────────────────────────────────────────────────────
+
+const control =
+  'rounded-lg border border-line-strong bg-surface px-3 text-[13.5px] text-ink placeholder:text-ink-4 hover:border-ink-4 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-sunken';
+
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (id: string) => ReactNode }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-[12.5px] font-medium text-ink-2">{label}</label>
+      {children(id)}
+      {error ? <p className="text-[12px] text-critical" role="alert">{error}</p> : hint ? <p className="text-[12px] text-ink-3">{hint}</p> : null}
+    </div>
+  );
+}
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
+  return <input ref={ref} className={clsx(control, 'h-9', !/\bw-/.test(className ?? '') && 'w-full', className)} {...p} />;
+});
+export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={clsx(control, !/\bw-/.test(className ?? '') && 'w-full', 'h-9 appearance-none bg-[length:16px] bg-[right_8px_center] bg-no-repeat pr-8', className)}
+      style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7180' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` }}
+      {...p}>
+      {children}
+    </select>
+  );
+}
+export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={clsx(control, 'w-full min-h-[84px] py-2 leading-snug', className)} {...p} />;
+}
+
+export function Segmented<T extends string>({ value, onChange, options, label, dark }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; dark?: boolean }) {
+  return (
+    <div role="radiogroup" aria-label={label} className={clsx('inline-flex rounded-lg p-0.5', dark ? 'bg-white/10' : 'bg-sunken')}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={clsx(
+            'h-7 rounded-md px-2.5 text-[12.5px] font-medium transition-colors',
+            value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-ink shadow-[var(--shadow-card)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-3 hover:text-ink',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Dialog (native <dialog>: focus trap, Esc and top-layer for free) ───────
+
+export function Dialog({ open, onClose, title, description, children, footer, width = 520 }: {
+  open: boolean; onClose: () => void; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; width?: number;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] rounded-2xl bg-surface p-0 text-ink shadow-[var(--shadow-pop)]"
+      style={{ maxWidth: width }}
+      aria-labelledby="dlg-title"
+    >
+      {open && (
+        <div className="flex max-h-[calc(100dvh-32px)] flex-col">
+          <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+            <div>
+              <h2 id="dlg-title" className="text-[15px] font-semibold">{title}</h2>
+              {description && <div className="mt-0.5 text-[13px] text-ink-3">{description}</div>}
+            </div>
+            <IconButton label="Close" onClick={onClose} className="-mr-1.5 -mt-1"><IconX /></IconButton>
+          </header>
+          <div className="overflow-y-auto px-5 py-4">{children}</div>
+          {footer && <footer className="flex justify-end gap-2 border-t border-line bg-canvas/60 px-5 py-3">{footer}</footer>}
+        </div>
+      )}
+    </dialog>
+  );
+}
