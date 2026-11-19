@@ -51,8 +51,12 @@ function fresh(now = Date.now()): OpsState {
 
 export const opsStore = createStore<OpsState>(() => fresh(), {
   key: 'src-ops-state',
-  version: 4,
+  version: 5,
   pick: (s) => s,
+  // Sensor timestamps are relative to when the network was seeded. After a long
+  // break they would all read as hours without a check-in (offline), so a
+  // session idle for more than 2 h starts again from a live, current network.
+  maxIdleMs: 2 * 60 * 60 * 1000,
 });
 
 export const useOps = <U,>(sel: (s: OpsState) => U) => useStore(opsStore, sel);
