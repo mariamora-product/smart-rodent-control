@@ -35,9 +35,22 @@
   --color-healthy-fill: #36b88e;
   --color-healthy: #1b7155;
   --color-healthy-soft: #def5ec;
-  --color-attention-fill: #f4a261;
-  --color-attention: #98500f;
-  --color-attention-soft: #fdeedf;
+  /* Amber ramp, built from the palette swatch (#F4A261 = 400), same hue.
+     700 is the darkest that still reads orange, not brown: 5.4:1 on white,
+     4.6:1 on amber-100 (WCAG AA). */
+  --color-amber-50: #fef5ee;
+  --color-amber-100: #fdeadb;
+  --color-amber-200: #fad8bc;
+  --color-amber-300: #f8c196;
+  --color-amber-400: #f4a261;
+  --color-amber-500: #ed8f45;
+  --color-amber-600: #e46c25;
+  --color-amber-700: #b8440a;
+  --color-amber-800: #93380b;
+  --color-amber-900: #6e2a0a;
+  --color-attention-fill: var(--color-amber-400);
+  --color-attention: var(--color-amber-700);
+  --color-attention-soft: var(--color-amber-100);
   --color-critical-fill: #ef6b73;
   --color-critical: #b42a35;
   --color-critical-soft: #fde6e7;

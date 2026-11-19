@@ -180,3 +180,6 @@ The concept originated in a 2019 hackathon run by Minsait (Indra) on the Onesait
 Horizon 2020 SELECT for Cities programme (Antwerp and Helsinki). The team was two designers and one
 developer. This build is a ground-up redesign; no screens from the original app are reused.
 Award details are to be confirmed with documentation before publication.
+
+## 22. Amber as a full ramp
+Amber states were drawn with the palette swatch (#F4A261) for fills and a brown (#98500F) for text, which read as muddy. Amber is now a 50–900 ramp built from the swatch at the same hue: 400 = swatch (marks, bars, dots), 100 = soft backgrounds, 700 (#B8440A) = text and icons. 700 is the darkest step that still reads orange rather than brown and passes WCAG AA (5.4:1 on white, 4.6:1 on amber-100). The `attention*` tokens point at the ramp, so every amber component follows.
