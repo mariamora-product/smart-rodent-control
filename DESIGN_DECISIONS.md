@@ -181,5 +181,7 @@ Horizon 2020 SELECT for Cities programme (Antwerp and Helsinki). The team was tw
 developer. This build is a ground-up redesign; no screens from the original app are reused.
 Award details are to be confirmed with documentation before publication.
 
-## 22. Amber as a full ramp
+## 22. State colours as full ramps
 Amber states were drawn with the palette swatch (#F4A261) for fills and a brown (#98500F) for text, which read as muddy. Amber is now a 50–900 ramp built from the swatch at the same hue: 400 = swatch (marks, bars, dots), 100 = soft backgrounds, 700 (#B8440A) = text and icons. 700 is the darkest step that still reads orange rather than brown and passes WCAG AA (5.4:1 on white, 4.6:1 on amber-100). The `attention*` tokens point at the ramp, so every amber component follows.
+
+Coral (#EF6B73) and Emerald (#36B88E) follow the same model: 400 = swatch, 100 = soft, 700 = text (Coral 700 #CA1B26, Emerald 700 #277B60, both AA on white and on their 100). `critical*` and `healthy*` tokens point at their ramps.

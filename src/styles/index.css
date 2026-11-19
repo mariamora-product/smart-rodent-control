@@ -32,9 +32,20 @@
 
   /* Complementary palette. *-fill = the brand swatch (marks, bars, icons);
      plain token = darker shade of the same hue for text (WCAG AA on white). */
-  --color-healthy-fill: #36b88e;
-  --color-healthy: #1b7155;
-  --color-healthy-soft: #def5ec;
+  /* Emerald ramp from the palette swatch (#36B88E = 400). 700: 5.1:1 on white, 4.6:1 on 100. */
+  --color-emerald-50: #f1fbf8;
+  --color-emerald-100: #e3f7f1;
+  --color-emerald-200: #c8efe2;
+  --color-emerald-300: #a8e6d2;
+  --color-emerald-400: #36b88e;
+  --color-emerald-500: #31a681;
+  --color-emerald-600: #2b9271;
+  --color-emerald-700: #277b60;
+  --color-emerald-800: #1f5a47;
+  --color-emerald-900: #173e31;
+  --color-healthy-fill: var(--color-emerald-400);
+  --color-healthy: var(--color-emerald-700);
+  --color-healthy-soft: var(--color-emerald-100);
   /* Amber ramp, built from the palette swatch (#F4A261 = 400), same hue.
      700 is the darkest that still reads orange, not brown: 5.4:1 on white,
      4.6:1 on amber-100 (WCAG AA). */
@@ -51,9 +62,20 @@
   --color-attention-fill: var(--color-amber-400);
   --color-attention: var(--color-amber-700);
   --color-attention-soft: var(--color-amber-100);
-  --color-critical-fill: #ef6b73;
-  --color-critical: #b42a35;
-  --color-critical-soft: #fde6e7;
+  /* Coral ramp from the palette swatch (#EF6B73 = 400). 700: 5.7:1 on white, 4.5:1 on 100. */
+  --color-coral-50: #fdeff0;
+  --color-coral-100: #fcdfe1;
+  --color-coral-200: #f8bfc2;
+  --color-coral-300: #f49a9f;
+  --color-coral-400: #ef6b73;
+  --color-coral-500: #eb4650;
+  --color-coral-600: #e7212d;
+  --color-coral-700: #ca1b26;
+  --color-coral-800: #a21a22;
+  --color-coral-900: #80181e;
+  --color-critical-fill: var(--color-coral-400);
+  --color-critical: var(--color-coral-700);
+  --color-critical-soft: var(--color-coral-100);
   --color-offline: #5b6576;
   --color-offline-soft: #eceef1;
 
