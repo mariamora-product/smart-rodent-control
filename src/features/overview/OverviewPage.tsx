@@ -175,7 +175,7 @@ export function OverviewPage() {
 
 const ACCENT = {
   teal: 'bg-teal text-white',
-  amber: 'bg-attention-fill text-[#7a3f0b]',
+  amber: 'bg-attention-soft text-attention',
   navy: 'bg-navy text-mint',
   mint: 'bg-mint text-navy',
 } as const;
