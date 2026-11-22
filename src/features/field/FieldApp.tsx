@@ -132,7 +132,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
   return (
     <>
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to="/field" className="inline-flex h-10 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
+        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-4">
         <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -234,7 +234,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
             <p className="text-[12px] text-mint/70">{todayLabel()}{dayOff && ' · Day off'}</p>
           </div>
           <Link to="/field/profile" aria-label="Your profile"
-            className="flex size-10 items-center justify-center rounded-full bg-teal text-[13px] font-semibold text-white ring-2 ring-white/15 active:opacity-80">{initials}</Link>
+            className="flex size-11 items-center justify-center rounded-full bg-teal text-[13px] font-semibold text-white ring-2 ring-white/15 active:opacity-80">{initials}</Link>
         </div>
 
         {/* Today summary */}
@@ -272,7 +272,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </Link>
         )}
         <div className="mb-2">
-          <Segmented label="Task list" value={tab} onChange={setTab}
+          <Segmented touch label="Task list" value={tab} onChange={setTab}
             options={[{ value: 'todo', label: `To do ${open.length}` }, { value: 'done', label: 'Completed' }]} />
         </div>
         {list.length === 0 ? (
@@ -333,7 +333,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   return (
     <>
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to="/field" className="inline-flex h-10 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
+        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
         <span className="ml-auto pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
