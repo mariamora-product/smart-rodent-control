@@ -62,6 +62,7 @@ export function StationsPage() {
       return n;
     });
 
+  // Fixed table layout with set column widths: filtering changes the rows, never the columns.
   // The details drawer floats over the table, so the table keeps its columns and nothing reflows on click.
   const secondary = '';
   const th = (key: SortKey, label: React.ReactNode, cls = '', help?: { title: string; content: string }) => {
@@ -118,7 +119,11 @@ export function StationsPage() {
               <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-stations.webp`.replace('//illustrations', '/illustrations')} title="No stations match these filters" body="Try another search, district or status."
                 action={<Button onClick={() => { setQ(''); setDistrict('all'); setStatuses(new Set()); }}>Clear filters</Button>} />
             ) : (
-              <table className="w-full min-w-[860px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+              <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+                <colgroup>
+                  <col className="w-[11%]" /><col className="w-[18%]" /><col className="w-[11%]" /><col className="w-[12%]" />
+                  <col className="w-[13%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[11%]" />
+                </colgroup>
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line">
                   <tr>
                     {th('status', 'Status', 'pl-5')}
@@ -143,9 +148,9 @@ export function StationsPage() {
                             <StatusGlyph status={s.status} />{STATUS_META[s.status].label}
                           </span>
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="truncate px-3 py-2">
                           <a href={`#/stations/${s.id}`} className="font-medium text-ink outline-offset-2" onClick={(e) => e.stopPropagation()}>{s.name}</a>
-                          <div className="font-mono text-[11.5px] text-ink-3">{s.id}</div>
+                          <div className="truncate font-mono text-[11.5px] text-ink-3">{s.id}</div>
                         </td>
                         <td className={clsx('px-3 py-2 text-ink-2', secondary)}>{s.district}</td>
                         <td className="tabular px-3 py-2">

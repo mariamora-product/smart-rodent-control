@@ -195,8 +195,8 @@ export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: strin
 export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
   const m = WO_STATUS_META[status];
   return (
-    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, m.cls)}>
-      {status === 'completed' ? <IconCircleCheck size={13} strokeWidth={2} /> : <span className={clsx('size-1.5 rounded-full', m.dot)} aria-hidden="true" />}
+    // Text and tint already say the status; a dot or check would repeat it, so the badge carries neither.
+    <span className={clsx('inline-flex h-6 items-center rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, m.cls)}>
       {m.label}
     </span>
   );
