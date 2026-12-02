@@ -91,19 +91,21 @@ export function StationsPage() {
       <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Toolbar */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
-            <div className="relative w-full max-w-[260px]">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2.5 sm:px-5">
+            <div className="relative w-full sm:max-w-[260px]">
               <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
-              <Input aria-label="Search stations" placeholder="Search ID, name, area" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
+              <Input aria-label="Search stations" placeholder="Search ID, name, area" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
             </div>
-            <Select aria-label="District" value={district} onChange={(e) => setDistrict(e.target.value as 'all' | District)} className="h-8 w-[170px]">
+            {/* Phones: district and status chips share one row that scrolls sideways, instead of stacking three rows above the list. */}
+            <div className="-mx-3 flex w-[calc(100%+24px)] items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0">
+            <Select aria-label="District" value={district} onChange={(e) => setDistrict(e.target.value as 'all' | District)} className="h-9 w-[150px] shrink-0 sm:h-8 sm:w-[170px]">
             <option value="all">All districts</option>
             {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
           </Select>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+            <div className="flex gap-1.5 sm:flex-wrap" role="group" aria-label="Filter by status">
               {STATUS_ORDER.map((s) => (
                 <button key={s} aria-pressed={statuses.has(s)} onClick={() => toggleStatus(s)}
-                  className={clsx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors',
+                  className={clsx('inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors sm:h-8',
                     statuses.has(s) ? 'border-navy bg-navy text-white' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken')}>
                   <span className={statuses.has(s) ? 'text-white [&_*]:!text-white' : ''}><StatusGlyph status={s} /></span>
                   {STATUS_META[s].label}
@@ -111,7 +113,8 @@ export function StationsPage() {
                 </button>
               ))}
             </div>
-            <span className="tabular ml-auto text-[12.5px] text-ink-3" aria-live="polite">{rows.length} shown</span>
+            </div>
+            <span className="tabular ml-auto hidden text-[12.5px] text-ink-3 sm:inline" aria-live="polite">{rows.length} shown</span>
           </div>
 
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
@@ -119,7 +122,31 @@ export function StationsPage() {
               <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-results.svg`.replace('//illustrations', '/illustrations')} title="No stations match these filters" body="Try another search, district or status."
                 action={<Button onClick={() => { setQ(''); setDistrict('all'); setStatuses(new Set()); }}>Clear filters</Button>} />
             ) : (
-              <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+              <>
+              {/* Phones: one card per station instead of an 8-column table scrolled sideways. */}
+              <ul className="divide-y divide-line bg-surface md:hidden" aria-label={`${rows.length} stations`}>
+                {rows.map((s) => (
+                  <li key={s.id}>
+                    <a href={`#/stations/${s.id}`} className="flex items-start gap-3 px-4 py-3 active:bg-canvas">
+                      <span className="mt-1"><StatusGlyph status={s.status} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-[14px] font-medium text-ink">{s.name}</span>
+                          <span className={clsx('shrink-0 text-[12px]', s.status === 'offline' ? 'font-medium text-offline' : 'text-ink-3')}>{fmtRelative(s.lastSeenAt, now)}</span>
+                        </span>
+                        <span className="block truncate text-[12px] text-ink-3"><span className="font-mono">{s.id}</span> · {s.district}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-2">
+                          <span className={clsx('font-medium', STATUS_META[s.status].fg)}>{STATUS_META[s.status].label}</span>
+                          <span className="tabular">Bait {s.baitPct}%</span>
+                          <span className="tabular">Battery {s.batteryPct}%</span>
+                          {s.openAlerts.length > 0 && <span className="tabular">{s.openAlerts.length} alert{s.openAlerts.length > 1 ? 's' : ''}{s.openWorkOrders.length > 0 && ` · ${s.openWorkOrders.length} WO`}</span>}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <table className="hidden w-full min-w-[860px] md:table table-fixed border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
                 <colgroup>
                   <col className="w-[11%]" /><col className="w-[18%]" /><col className="w-[11%]" /><col className="w-[12%]" />
                   <col className="w-[13%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[11%]" />
@@ -172,11 +199,12 @@ export function StationsPage() {
                   })}
                 </tbody>
               </table>
+              </>
             )}
           </div>
         </div>
         {selected && (
-          <aside aria-label="Station details" className="fixed inset-0 z-30 bg-surface lg:absolute lg:inset-y-0 lg:left-auto lg:right-0 lg:z-20 lg:w-[440px] lg:border-l lg:border-line lg:shadow-[-12px_0_32px_rgba(10,35,66,0.08)]">
+          <aside aria-label="Station details" className="fixed inset-0 z-40 bg-surface lg:absolute lg:inset-y-0 lg:left-auto lg:right-0 lg:z-20 lg:w-[440px] lg:border-l lg:border-line lg:shadow-[-12px_0_32px_rgba(10,35,66,0.08)]">
             <StationDetail stationId={selected} onClose={() => navigate('/stations')} />
           </aside>
         )}

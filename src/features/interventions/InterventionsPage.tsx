@@ -82,14 +82,17 @@ export function InterventionsPage() {
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Fixed toolbar height: switching views or filters never moves the table. */}
-          <div className="flex min-h-[57px] flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
+          <div className="flex min-h-[57px] flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2.5 sm:px-5">
+            <div className="w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 [&_button]:whitespace-nowrap">
             <Segmented label="View" value={view} onChange={setView} options={[
               { value: 'orders', label: `Work orders ${counts.open}` },
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
             ]} />
+            </div>
             {view === 'orders' && (
               <>
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Phones: the three filters share one row that scrolls sideways. */}
+              <div className="-mx-3 flex w-[calc(100%+24px)] items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
                 {/* One filter per dimension, each saying what it is set to. */}
                 <FilterMenu label="Status" isDefault={onlyOpen && statuses.size === OPEN_STATUSES.length}
                   summary={onlyOpen && statuses.size === OPEN_STATUSES.length ? 'Open' : statuses.size === 0 || statuses.size === STATUS_ORDER_WO.length ? 'All' : statuses.size === 1 ? WO_STATUS_META[[...statuses][0] as WorkOrderStatus].label : `${statuses.size} selected`}
@@ -113,9 +116,9 @@ export function InterventionsPage() {
                       { value: 'today', text: 'Due today', label: 'Due today', count: counts.today },
                     ] }]} />
               </div>
-              <div className="relative ml-auto w-[240px]">
+              <div className="relative w-full sm:ml-auto sm:w-[240px]">
                 <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
-                <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
+                <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
               </div>
               </>
             )}
@@ -125,7 +128,23 @@ export function InterventionsPage() {
               toDispatch.length === 0 ? (
                 <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/on-the-road.svg`.replace('//illustrations', '/illustrations')} title="Nothing to dispatch" body="Every open alert has a work order." />
               ) : (
-                <table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+                <>
+                <ul className="divide-y divide-line bg-surface md:hidden" aria-label={`${toDispatch.length} alerts to dispatch`}>
+                  {toDispatch.map(({ alert, station }) => (
+                    <li key={alert.id} className="px-4 py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link to={`/overview?station=${station.id}`} className="text-[14px] font-medium text-ink">{ALERT_LABEL[alert.type]}</Link>
+                          <div className="truncate text-[12px] text-ink-3">{station.name} · <span className="font-mono">{station.id}</span></div>
+                        </div>
+                        <SeverityBadge severity={alert.severity} />
+                      </div>
+                      <div className="mt-1 text-[12.5px] text-ink-2">{alert.reason} · {fmtRelative(alert.createdAt, now)}</div>
+                      <Button size="sm" className="mt-2.5 w-full" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
+                    </li>
+                  ))}
+                </ul>
+                <table className="hidden w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] md:table">
                   <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
                     <tr><th className="!pl-5">Alert</th><th>Station</th><th>Severity</th><th>Raised</th><th className="!pr-5"><span className="sr-only">Actions</span></th></tr>
                   </thead>
@@ -148,6 +167,7 @@ export function InterventionsPage() {
                     ))}
                   </tbody>
                 </table>
+                </>
               )
             ) : rows.length === 0 ? (
               <EmptyState
@@ -160,7 +180,35 @@ export function InterventionsPage() {
                   ? <Button onClick={() => { setQ(''); resetFilters(); }}>Reset to open work</Button>
                   : <Link to="/overview" className="text-[13px] font-medium text-brand-strong hover:underline">Go to Overview</Link>} />
             ) : (
-              <table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+              <>
+              <ul className="divide-y divide-line bg-surface md:hidden" aria-label={`${rows.length} work orders`}>
+                {rows.map((w) => {
+                  const st = stations.find((x) => x.id === w.stationId);
+                  const overdue = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
+                  const who = op(w.assignedTo);
+                  return (
+                    <li key={w.id}>
+                      <a href={`#/interventions/${w.id}`} className="block px-4 py-3 active:bg-canvas">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="truncate text-[14px] font-medium text-ink">{w.title}</div>
+                            <div className="truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}</div>
+                          </div>
+                          <WorkOrderStatusBadge status={w.status} />
+                        </div>
+                        <div className="mt-2 flex items-center gap-3 text-[12.5px] text-ink-2">
+                          <PriorityBadge priority={w.priority} />
+                          {who ? <span className="inline-flex min-w-0 items-center gap-1.5"><Avatar initials={who.initials} /><span className="truncate">{who.name}</span></span> : <span className="text-attention">Unassigned</span>}
+                          <span className={clsx('ml-auto shrink-0', overdue ? 'font-medium text-critical' : 'text-ink-3')}>
+                            {onlyOpen ? (w.dueAt ? `${overdue ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : '') : fmtRelative(w.completedAt ?? w.createdAt, now)}
+                          </span>
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              <table className="hidden w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] md:table">
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
                   <tr><th className="!pl-5">Work order</th><th>Station</th><th>Priority</th><th>Status</th><th>Assignee</th><th className="!pr-5">{onlyOpen ? 'Due' : 'Updated'}</th></tr>
                 </thead>
@@ -187,12 +235,13 @@ export function InterventionsPage() {
                   })}
                 </tbody>
               </table>
+              </>
             )}
           </div>
         </div>
         <CreateInterventionDialog target={create} onClose={() => setCreate(null)} onCreated={(id) => navigate(`/interventions/${id}`)} />
         {selected && (
-          <aside aria-label="Work order details" className="fixed inset-0 z-30 bg-surface lg:static lg:z-auto lg:w-[460px] lg:shrink-0 lg:border-l lg:border-line">
+          <aside aria-label="Work order details" className="fixed inset-0 z-40 bg-surface lg:static lg:z-auto lg:w-[460px] lg:shrink-0 lg:border-l lg:border-line">
             <WorkOrderDetail id={selected} onClose={() => navigate('/interventions')} />
           </aside>
         )}

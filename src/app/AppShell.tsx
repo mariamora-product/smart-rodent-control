@@ -85,32 +85,60 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
-        <MobileNav />
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0 lg:overflow-hidden">
+        <MobileTopBar />
         <main id="main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">{children}</main>
+      </div>
+      <MobileTabBar openWos={openWos} />
+    </div>
+  );
+}
+
+/** Phones: a slim brand bar on top (logo, test events, user) and the sections in a bottom tab bar,
+ *  where thumbs reach. Replaces the scrolling row of text tabs, which hid "About" off-screen. */
+function MobileTopBar() {
+  return (
+    <div className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2.5 border-b border-line bg-surface/95 px-3 backdrop-blur pt-[env(safe-area-inset-top)] md:hidden">
+      <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="flex items-center gap-2 rounded-lg">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-navy"><AnimatedRat tone="mint" className="w-[74%]" /></span>
+        <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-navy">Smart Rodent Control</span>
+      </Link>
+      <div className="ml-auto flex items-center gap-2">
+        <TestEvents compact />
+        <span aria-label="Alex Santos, pest control supervisor" role="img" className="inline-flex size-8 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-mint">AS</span>
       </div>
     </div>
   );
 }
 
-function MobileNav() {
+function MobileTabBar({ openWos }: { openWos: number }) {
   const { segments } = useRoute();
   return (
-    <nav aria-label="Primary" className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2 md:hidden">
-      <BrandMark className="mr-1 size-6" />
-      {NAV.map((n) => (
-        <Link key={n.to} to={n.to} aria-current={segments[0] === n.match ? 'page' : undefined}
-          className={clsx('h-8 whitespace-nowrap rounded-md px-2.5 text-[13px] leading-8 font-medium', segments[0] === n.match ? 'bg-brand-soft text-navy' : 'text-ink-2')}>
-          {n.label}
-        </Link>
-      ))}
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      {NAV.map((n) => {
+        const active = segments[0] === n.match;
+        const Icon = n.icon;
+        return (
+          <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
+            className={clsx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', active ? 'text-navy' : 'text-ink-3')}>
+            {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-brand" />}
+            <span className="relative">
+              <Icon size={22} className={active ? 'text-brand' : undefined} />
+              {n.badge && openWos > 0 && (
+                <span className="tabular absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-navy px-1 text-center text-[10.5px] font-semibold leading-[17px] text-mint ring-2 ring-surface">{openWos}</span>
+              )}
+            </span>
+            {n.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
 /** Test events are a demo tool, not page content: they live at the foot of the sidebar
  *  (and in the header only on phones, where there is no sidebar). */
-function TestEvents({ inSidebar }: { inSidebar?: boolean }) {
+function TestEvents({ inSidebar, compact }: { inSidebar?: boolean; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -129,16 +157,17 @@ function TestEvents({ inSidebar }: { inSidebar?: boolean }) {
         title="Test events"
         className={clsx(
           'inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[13px] font-medium transition-colors',
+          compact && 'size-9 justify-center px-0',
           inSidebar
             ? clsx('w-full justify-center border-white/25 text-white/75 hover:bg-white/5 hover:text-white', open && 'bg-white/10 text-white')
             : clsx('border-brand/60 text-[#06606a] hover:bg-teal-soft', open && 'border-brand bg-teal-soft'),
         )}
       >
         {/* Icon only where the button has no room for its label (icon sidebar on tablet). */}
-        <IconFlask className={inSidebar ? 'shrink-0 lg:hidden' : 'hidden'} />
-        <span className={inSidebar ? 'sr-only lg:not-sr-only' : undefined}>Test events</span>
+        <IconFlask className={inSidebar ? 'shrink-0 lg:hidden' : compact ? 'shrink-0' : 'hidden'} />
+        <span className={inSidebar ? 'sr-only lg:not-sr-only' : compact ? 'sr-only' : undefined}>Test events</span>
       </button>
-      {open && <DemoControls className={inSidebar ? 'fixed bottom-16 left-[76px] lg:left-[248px]' : undefined} onClose={() => { setOpen(false); btnRef.current?.focus(); }} />}
+      {open && <DemoControls className={inSidebar ? 'fixed bottom-16 left-[76px] lg:left-[248px]' : compact ? 'fixed inset-x-3 top-14 w-auto' : undefined} onClose={() => { setOpen(false); btnRef.current?.focus(); }} />}
     </div>
   );
 }
@@ -146,15 +175,12 @@ function TestEvents({ inSidebar }: { inSidebar?: boolean }) {
 /** Page header with title, optional meta and actions. */
 export function PageHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-2.5">
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2.5 sm:px-5">
       <div className="min-w-0">
         <h1 className="text-[17px] font-semibold tracking-[-0.015em]">{title}</h1>
         {meta && <div className="text-[12.5px] text-ink-3">{meta}</div>}
       </div>
-      <div className="ml-auto flex items-center gap-2">
-        {actions}
-        <div className="md:hidden"><TestEvents /></div>
-      </div>
+      {actions && <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">{actions}</div>}
     </header>
   );
 }

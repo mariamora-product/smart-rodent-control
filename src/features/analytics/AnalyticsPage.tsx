@@ -102,7 +102,7 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
       </div>
 
       <Card>
-        <div className="flex items-center justify-between px-5 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-5 pt-4">
           <SectionTitle>Antwerp · public rat records</SectionTitle>
           <span className="text-[12px] text-ink-3">{ant.length} records · shown on the Overview map</span>
         </div>
@@ -287,24 +287,25 @@ function AntwerpRecords({ records }: { records: import('../../data/vmm').VmmReco
         ))}
       </div>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-[13px]">
-          <thead className="text-[12px] text-ink-3">
+        {/* Phones: each record stacks (date on top, method, place and count below) instead of a 4-column table scrolled sideways. */}
+        <table className="block w-full text-left text-[13px] sm:table sm:min-w-[640px]">
+          <thead className="hidden text-[12px] text-ink-3 sm:table-header-group">
             <tr className="[&_th]:px-5 [&_th]:py-2 [&_th]:font-medium"><th className="w-[150px]">Date</th><th>How it was found</th><th>Watercourse</th><th className="text-right">Rats counted</th></tr>
           </thead>
           {years.map((y) => {
             const inYear = rows.filter((r) => r.date.startsWith(y));
             return (
-              <tbody key={y}>
-                <tr>
-                  <th colSpan={4} scope="rowgroup" className="bg-canvas px-5 py-1.5 text-left text-[12px] font-semibold text-ink-2">
+              <tbody key={y} className="block sm:table-row-group">
+                <tr className="block sm:table-row">
+                  <th colSpan={4} scope="rowgroup" className="block bg-canvas px-4 py-1.5 sm:table-cell sm:px-5 text-left text-[12px] font-semibold text-ink-2">
                     {y} <span className="font-normal text-ink-3">· {inYear.length} record{inYear.length > 1 ? 's' : ''}</span>
                   </th>
                 </tr>
                 {inYear.map((r) => {
                   const trap = /rat trap/i.test(r.method ?? '');
                   return (
-                    <tr key={r.id} className="hover:bg-canvas/60 [&_td]:px-5 [&_td]:py-2.5">
-                      <td className="tabular whitespace-nowrap text-ink">{fmtDate(r.date)}</td>
+                    <tr key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-2.5 last:border-0 hover:bg-canvas/60 sm:table-row sm:border-0 sm:p-0 sm:[&_td]:px-5 sm:[&_td]:py-2.5">
+                      <td className="tabular w-full whitespace-nowrap font-medium text-ink sm:w-auto sm:font-normal">{fmtDate(r.date)}</td>
                       <td>
                         <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', trap ? 'bg-[#e4e9f0] text-navy' : 'bg-teal-soft text-[#06606a]')}>
                           {trap
@@ -318,7 +319,7 @@ function AntwerpRecords({ records }: { records: import('../../data/vmm').VmmReco
                           ? <span className="inline-flex items-center gap-1.5 text-ink-2"><IconDroplet size={13} className="text-brand" />{titleCase(r.waterBody)}</span>
                           : <span className="text-ink-3">None given</span>}
                       </td>
-                      <td className="tabular text-right">
+                      <td className="tabular ml-auto text-right">
                         {r.individualCount != null ? <span className="font-semibold text-navy">{r.individualCount}</span> : <span className="text-ink-3">Not counted</span>}
                       </td>
                     </tr>

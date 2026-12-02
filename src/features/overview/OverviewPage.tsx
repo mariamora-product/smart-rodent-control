@@ -38,6 +38,9 @@ export function OverviewPage() {
   const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
   const [queueScrolled, setQueueScrolled] = useState(false);
   const [showRecords, setShowRecords] = useState(true);
+  // Phones and small tablets show one pane at a time; the attention queue first, since it is what you act on.
+  const [pane, setPane] = useState<'list' | 'map'>('list');
+  useEffect(() => { if (pane === 'map') requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); }, [pane]);
   const [create, setCreate] = useState<CreateTarget | null>(null);
   // The legend covers part of the map: folded by default on smaller screens.
   const [legendOpen, setLegendOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches);
@@ -118,8 +121,17 @@ export function OverviewPage() {
             : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
       </div>
 
+      <div role="tablist" aria-label="View" className="flex shrink-0 gap-1 border-b border-line bg-surface p-2 lg:hidden">
+        {(['list', 'map'] as const).map((v) => (
+          <button key={v} role="tab" aria-selected={pane === v} onClick={() => setPane(v)}
+            className={clsx('h-9 flex-1 rounded-lg text-[13px] font-medium', pane === v ? 'bg-navy text-white' : 'text-ink-2 hover:bg-canvas')}>
+            {v === 'list' ? <>Needs attention <span className="tabular opacity-70">{scopedQueue.length}</span></> : 'Map'}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        <div className="relative h-[460px] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
+        <div className={clsx('relative h-[calc(100dvh-280px)] min-h-[380px] min-w-0 shrink-0 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink', pane === 'map' ? 'block' : 'hidden')}>
           <label className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-3 focus-within:top-3 focus-within:z-20 focus-within:flex focus-within:flex-col focus-within:gap-1 focus-within:rounded-xl focus-within:bg-surface focus-within:p-2.5 focus-within:text-[12px] focus-within:font-medium focus-within:shadow-[var(--shadow-pop)]">
             Go to a station on the map
             <Select aria-label="Go to a station on the map" className="h-8 w-[340px]" value={selected ?? ''} onChange={(e) => select(e.target.value || undefined)}>
@@ -131,7 +143,7 @@ export function OverviewPage() {
           </label>
           <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
           {/* Legend + status filter in one control */}
-          <div className="absolute bottom-3 left-3 rounded-xl bg-surface/95 p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
+          <div className="absolute left-3 top-3 max-w-[calc(100%-64px)] rounded-xl bg-surface/95 sm:bottom-3 sm:top-auto p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
             <div className={clsx('flex items-center justify-between gap-4 px-1', legendOpen && 'mb-1.5')}>
               <button className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink-2" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
                 <IconChevronRight className={clsx('transition-transform', legendOpen && 'rotate-90')} size={13} />
@@ -182,13 +194,13 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex flex-col border-line bg-surface lg:border-l', selected ? 'fixed inset-0 z-30 lg:static lg:z-auto lg:w-[440px]' : 'border-t lg:w-[380px] lg:border-t-0')}>
+        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex-col border-line bg-surface lg:flex lg:border-l', selected ? 'fixed inset-0 z-40 flex lg:static lg:z-auto lg:w-[440px]' : clsx('lg:w-[380px]', pane === 'list' ? 'flex' : 'hidden'))}>
           {selected ? (
             <>
               {pos >= 0 && (
                 <nav aria-label="Move through the attention queue" className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1.5 text-[12.5px]">
                   <Button size="sm" variant="ghost" onClick={() => step(-1)} aria-keyshortcuts="k">‹ Previous</Button>
-                  <span className="tabular text-ink-3">Alert {pos + 1} of {queueStations.length} · <kbd className="font-sans">J</kbd>/<kbd className="font-sans">K</kbd></span>
+                  <span className="tabular text-ink-3">Alert {pos + 1} of {queueStations.length}<span className="hidden lg:inline"> · <kbd className="font-sans">J</kbd>/<kbd className="font-sans">K</kbd></span></span>
                   <Button size="sm" variant="ghost" onClick={() => step(1)} aria-keyshortcuts="j">Next ›</Button>
                 </nav>
               )}
@@ -197,7 +209,7 @@ export function OverviewPage() {
           ) : (
             <>
               {/* The header lifts with a soft shadow only once the list scrolls under it. */}
-              <div className={clsx('relative z-10 border-b border-line bg-surface px-5 py-3.5 transition-shadow duration-200', queueScrolled && 'shadow-[0_6px_12px_-6px_rgba(10,35,66,0.16)]')}>
+              <div className={clsx('relative z-10 border-b border-line bg-surface px-5 py-3.5 transition-shadow duration-200 lg:block', queueScrolled && 'shadow-[0_6px_12px_-6px_rgba(10,35,66,0.16)]', 'hidden')}>
                 <SectionTitle level={2}>
                   <span className="inline-flex items-center gap-2">Needs attention
                     <span className="tabular rounded-full bg-[#dbe5f4] px-2 text-[11.5px] font-semibold leading-5 tracking-normal text-navy" aria-label={`${scopedQueue.length} open`}>{scopedQueue.length}</span>
