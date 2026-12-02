@@ -11,4 +11,4 @@
   <circle cx="140" cy="66" r="21" fill="#fff"/>
   <circle cx="137" cy="63" r="15" fill="#CDEFE2" stroke="none"/>
   <circle cx="140" cy="66" r="21"/>
-  <path d="M129 60a12 12 0 0 1 8-8" stroke-width="3.2"/></svg>
+  <path d="M133 59l14 14M147 59l-14 14"/></svg>
