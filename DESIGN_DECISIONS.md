@@ -218,3 +218,10 @@ and it offered a second "Create intervention" next to the alert's own. It is gon
 now shows one line, "Suggested: …", from the same rules, and the alert's "Create intervention" opens the dialog with the
 matching title. One place, one action, nothing to open or close; healthy stations show nothing extra. The rule-based
 analysis in `domain/insight.ts` and its tests stay, so it can come back as a report if supervisors ask for it.
+
+## 28. One rule for interaction colours
+
+Hover and keyboard highlight are neutral grey (`sunken`) everywhere. Selected is the primary navy: a navy fill for a
+picked day or quick pick, a navy check in lists, a navy tint with a left bar on table rows, a navy ring on the map. Teal,
+the secondary colour, is kept for focus rings, data marks and the SRC sensors tag, so a teal tint never has to mean both
+"data" and "you're pointing here". Tea Green stays on dark surfaces only (logo tile, sidebar avatar, counters).

@@ -151,12 +151,12 @@ export function Select({ value, onChange, children, className, id, disabled, ...
               onClick={() => pick(i)}
               className={clsx(
                 'flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px]',
-                o.disabled ? 'cursor-not-allowed text-ink-4' : i === active ? 'bg-teal-soft text-navy' : 'text-ink',
+                o.disabled ? 'cursor-not-allowed text-ink-4' : i === active ? 'bg-sunken text-ink' : 'text-ink',
                 i === current && 'font-medium',
               )}
             >
               <span className="min-w-0 flex-1">{o.label}</span>
-              <span className={clsx('text-brand', i !== current && 'invisible')}><Check /></span>
+              <span className={clsx('text-navy', i !== current && 'invisible')}><Check /></span>
             </li>
           ))}
         </ul>,

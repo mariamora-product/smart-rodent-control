@@ -126,7 +126,7 @@ export function DateTimeField({ id, value, onChange, invalid, describedBy }: {
             <div className="mb-3 flex flex-wrap gap-1.5">
               {quick.map((q) => (
                 <button key={q.label} type="button" onClick={() => { onChange(q.v); close(); }}
-                  className={clsx('h-7 rounded-full border px-2.5 text-[12px] font-medium', value === q.v ? 'border-brand bg-teal-soft text-[#06606a]' : 'border-line-strong text-ink-2 hover:bg-sunken')}>
+                  className={clsx('h-7 rounded-full border px-2.5 text-[12px] font-medium', value === q.v ? 'border-navy bg-navy text-white' : 'border-line-strong text-ink-2 hover:bg-sunken')}>
                   {q.label}
                 </button>
               ))}
@@ -159,7 +159,7 @@ export function DateTimeField({ id, value, onChange, invalid, describedBy }: {
                   onClick={() => !off && (choose(k), setFocusDay(k))}
                   className={clsx(
                     'relative flex h-9 items-center justify-center rounded-lg text-[13px] tabular',
-                    off ? 'cursor-not-allowed text-ink-4 line-through decoration-ink-4/60' : sel ? 'bg-navy font-semibold text-white' : 'hover:bg-teal-soft',
+                    off ? 'cursor-not-allowed text-ink-4 line-through decoration-ink-4/60' : sel ? 'bg-navy font-semibold text-white' : 'hover:bg-sunken',
                     isToday && !sel && 'font-semibold text-brand-strong',
                   )}
                 >
