@@ -218,7 +218,7 @@ const SRC: Record<Source, { label: string; cls: string; Icon: typeof IconAlert; 
   },
   derived: {
     label: 'Derived',
-    cls: 'bg-[#f0f1ef] text-[#33393f]', Icon: IconCalculator,
+    cls: 'bg-[#d9f8e4] text-[#155c38]', Icon: IconCalculator,
     title: 'Calculated from the data on screen with the rules on the About page. No predictions.',
   },
 };
