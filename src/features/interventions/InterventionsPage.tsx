@@ -106,11 +106,11 @@ export function InterventionsPage() {
             <div className="flex gap-2 overflow-x-auto border-b border-line bg-canvas px-5 py-2" role="group" aria-label="Open work by operator">
               {load.map(({ op: o, open, overdue }) => (
                 <button key={o.id} onClick={() => { setTab('open'); setWho(who === o.id ? 'any' : o.id); }} aria-pressed={who === o.id}
-                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px]', who === o.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:border-line-strong')}>
+                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px]', who === o.id ? 'border-navy bg-navy text-white [&_.sub]:text-white/75' : 'border-line bg-surface hover:border-line-strong')}>
                   <Avatar initials={o.initials} />
                   <span>
                     <span className="block font-medium leading-tight">{o.name}</span>
-                    <span className="block text-[11.5px] leading-tight text-ink-3">
+                    <span className="sub block text-[11.5px] leading-tight text-ink-3">
                       {open} open{overdue ? <span className="font-medium text-critical"> · {overdue} overdue</span> : ''} · {o.zone.join(', ')}
                     </span>
                   </span>
