@@ -1,14 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 17 170 170" fill="none" stroke="#0A2342" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round">
-  <!-- one soft organic blob behind -->
-  <path d="M42 120c-8-26 16-48 42-44c16 2 28 8 34 20c26 0 46 14 42 38c-4 20-28 26-46 20c-18 12-52 10-64-6c-6-8-6-18-8-28z" fill="#E3F6EE" stroke="none"/>
-  <!-- bait station: pale mint body, deeper-mint entrance, teal sensor light -->
-  <rect x="60" y="104" width="80" height="56" rx="12" fill="#DDF3EA"/>
-  <path d="M77 160v-15a12 12 0 0 1 24 0v15" fill="#A9DFCB"/>
-  <circle cx="124" cy="120" r="5" fill="#087E8B" stroke="none"/>
-  <path d="M78 104V93"/>
-  <path d="M68 88a14 14 0 0 1 20 0"/>
-  <circle cx="140" cy="92" r="20" fill="#fff" stroke="none"/>
-  <circle cx="140" cy="92" r="16" fill="#0E9A9A" stroke="none"/>
-  <path d="M133 92l5 5 9-10" stroke="#fff" stroke-width="3"/>
-  <path d="M151 52l2.5-8M158 59l7-6.5M163 69l8-3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -11 210 210" fill="none" stroke="#0A2342" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft blob behind, reaching out bottom-right -->
+  <path d="M30 120C24 90 46 64 78 60c26-3 42 6 50 20l22 16c18 8 34 24 30 44c-4 16-20 20-40 18H80c-30 2-46-12-50-38z" fill="#E3F6EE" stroke="none"/>
+  <!-- wide, low bait station -->
+  <rect x="53" y="95" width="89" height="58" rx="11" fill="#DDF3EA"/>
+  <rect x="58" y="100" width="79" height="48" rx="7" stroke="#fff" stroke-width="2" opacity=".8"/>
+  <path d="M80 153v-12a14.5 14.5 0 0 1 29 0v12" fill="#A9DFCB"/>
+  <circle cx="123" cy="114" r="4.8" fill="#0E9A9A" stroke="none"/>
+  <path d="M77 95V84"/>
+  <path d="M66 80a13 13 0 0 1 22 0"/>
+  <circle cx="142" cy="84" r="24" fill="#fff" stroke="none"/>
+  <circle cx="142" cy="84" r="20" fill="#0E9A9A" stroke="none"/>
+  <path d="M133 84l6.5 6.5L152 78" stroke="#fff" stroke-width="3.6"/>
+  <path d="M151 38l2.5-8M161 50l8-8M167 59l10-3.5"/>
 </svg>
