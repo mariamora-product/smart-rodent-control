@@ -1,59 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" fill="none" stroke="#0A2342" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-  <!-- soft cloud made of overlapping rounds, two tints for depth -->
-  <g stroke="none">
-    <circle cx="70" cy="112" r="34" fill="#EAF8F2"/>
-    <circle cx="118" cy="88" r="44" fill="#EAF8F2"/>
-    <circle cx="170" cy="108" r="36" fill="#EAF8F2"/>
-    <rect x="36" y="112" width="170" height="36" fill="#EAF8F2"/>
-    <circle cx="96" cy="118" r="26" fill="#DDF3EA"/>
-    <circle cx="150" cy="122" r="22" fill="#DDF3EA"/>
-  </g>
-
-  <!-- distant skyline, mint, no line -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" fill="none" stroke="#0A2342" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Same family as the station: navy line, mint fill offset up-left, one teal accent. -->
+  <!-- mint fills -->
   <g fill="#CDEFE2" stroke="none">
-    <rect x="50" y="104" width="16" height="44" rx="2"/>
-    <rect x="186" y="110" width="14" height="38" rx="2"/>
-    <rect x="94" y="74" width="12" height="20" rx="2"/>
+    <rect x="58" y="80" width="40" height="62" rx="5"/>
+    <rect x="98" y="52" width="44" height="90" rx="5"/>
+    <rect x="142" y="92" width="40" height="50" rx="5"/>
+    <circle cx="36" cy="116" r="11"/>
+    <circle cx="204" cy="118" r="10"/>
+    <path d="M184 12c-9 6-18 8-26 8v19c0 17 11 27 26 34c15-7 26-17 26-34V20c-8 0-17-2-26-8z"/>
   </g>
 
   <!-- buildings -->
-  <rect x="64" y="86" width="40" height="62" rx="3" fill="#fff"/>
-  <rect x="104" y="58" width="44" height="90" rx="3" fill="#fff"/>
-  <rect x="113" y="42" width="26" height="16" rx="3" fill="#CDEFE2"/>
-  <line x1="126" y1="42" x2="126" y2="28"/>
-  <circle cx="126" cy="25" r="2.6" fill="#0A2342" stroke="none"/>
-  <rect x="148" y="98" width="40" height="50" rx="3" fill="#fff"/>
-  <rect x="160" y="91" width="16" height="7" rx="2" fill="#fff" stroke-width="2.6"/>
+  <rect x="64" y="86" width="40" height="62" rx="5"/>
+  <rect x="104" y="58" width="44" height="90" rx="5"/>
+  <line x1="126" y1="58" x2="126" y2="40"/>
+  <path d="M116 36a14 14 0 0 1 20 0"/>
+  <rect x="148" y="98" width="40" height="50" rx="5"/>
+  <path d="M120 148v-12a6 6 0 0 1 12 0v12"/>
+  <path d="M76 102v8M90 102v8M76 122v8M90 122v8" stroke-width="2.6"/>
+  <path d="M116 76v8M116 98v8M136 98v8M116 120v8M136 120v8" stroke-width="2.6"/>
+  <path d="M160 114h16M160 126h16" stroke-width="2.6"/>
+  <circle cx="136" cy="80" r="5" fill="#087E8B" stroke="none"/>
 
-  <!-- windows: small rounded panes in pale mint -->
-  <g fill="#C3EBDC" stroke="none">
-    <rect x="73" y="97" width="7" height="10" rx="1.5"/><rect x="88" y="97" width="7" height="10" rx="1.5"/>
-    <rect x="73" y="114" width="7" height="10" rx="1.5"/><rect x="88" y="114" width="7" height="10" rx="1.5"/>
-    <rect x="73" y="131" width="7" height="10" rx="1.5"/>
-    <rect x="113" y="70" width="7" height="10" rx="1.5"/><rect x="122.5" y="70" width="7" height="10" rx="1.5"/><rect x="132" y="70" width="7" height="10" rx="1.5"/>
-    <rect x="113" y="87" width="7" height="10" rx="1.5"/><rect x="122.5" y="87" width="7" height="10" rx="1.5"/><rect x="132" y="87" width="7" height="10" rx="1.5"/>
-    <rect x="113" y="104" width="7" height="10" rx="1.5"/><rect x="132" y="104" width="7" height="10" rx="1.5"/>
-    <rect x="113" y="121" width="7" height="10" rx="1.5"/><rect x="122.5" y="121" width="7" height="10" rx="1.5"/><rect x="132" y="121" width="7" height="10" rx="1.5"/>
-    <rect x="157" y="108" width="22" height="5" rx="2.5"/><rect x="157" y="119" width="22" height="5" rx="2.5"/><rect x="157" y="130" width="22" height="5" rx="2.5"/>
-  </g>
-  <!-- one lit window: the single teal accent -->
-  <rect x="122.5" y="104" width="7" height="10" rx="1.5" fill="#087E8B" stroke="none"/>
-  <!-- door -->
-  <path d="M120 148v-10a6 6 0 0 1 12 0v10" stroke-width="2.6"/>
+  <!-- trees -->
+  <line x1="40" y1="148" x2="40" y2="132"/>
+  <circle cx="40" cy="121" r="11"/>
+  <line x1="208" y1="148" x2="208" y2="134"/>
+  <circle cx="208" cy="124" r="10"/>
 
-  <!-- trees: round crowns with a highlight -->
-  <line x1="40" y1="148" x2="40" y2="130"/>
-  <circle cx="40" cy="122" r="12" fill="#CDEFE2"/>
-  <path d="M34 118a7 7 0 0 1 6-5" stroke="#fff" stroke-width="2.4"/>
-  <line x1="208" y1="148" x2="208" y2="132"/>
-  <circle cx="208" cy="125" r="10" fill="#CDEFE2"/>
-  <path d="M203 122a6 6 0 0 1 5-4" stroke="#fff" stroke-width="2.2"/>
-
-  <!-- shield, floating above the low building -->
-  <path d="M190 18c-9 6-18 8-26 8v19c0 17 11 27 26 34c15-7 26-17 26-34V26c-8 0-17-2-26-8z" fill="#CDEFE2"/>
-  <path d="M190 27c-6 4-12 6-18 6v12c0 12 7 19 18 24" stroke="#fff" stroke-width="2.4"/>
+  <!-- shield -->
+  <path d="M190 18c-9 6-18 8-26 8v19c0 17 11 27 26 34c15-7 26-17 26-34V26c-8 0-17-2-26-8z"/>
   <path d="M180 46l7 7 13-13"/>
-  <path d="M158 22l-4-4M154 34h-5M224 20l4-4M228 32h5" stroke-width="2.4"/>
 
-  <line x1="22" y1="148" x2="226" y2="148"/>
+  <line x1="22" y1="148" x2="226" y2="148" stroke-width="3"/>
 </svg>
