@@ -36,6 +36,7 @@ export function OverviewPage() {
   const now = useNow();
   const [district, setDistrict] = useState<'all' | District>('all');
   const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
+  const [queueScrolled, setQueueScrolled] = useState(false);
   const [showRecords, setShowRecords] = useState(true);
   const [create, setCreate] = useState<CreateTarget | null>(null);
   // The legend covers part of the map: folded by default on smaller screens.
@@ -195,7 +196,8 @@ export function OverviewPage() {
             </>
           ) : (
             <>
-              <div className="border-b border-line bg-surface px-5 py-3.5">
+              {/* The header lifts with a soft shadow only once the list scrolls under it. */}
+              <div className={clsx('relative z-10 border-b border-line bg-surface px-5 py-3.5 transition-shadow duration-200', queueScrolled && 'shadow-[0_6px_12px_-6px_rgba(10,35,66,0.16)]')}>
                 <SectionTitle level={2}>
                   <span className="inline-flex items-center gap-2">Needs attention
                     <span className="tabular rounded-full bg-[#dbe5f4] px-2 text-[11.5px] font-semibold leading-5 tracking-normal text-navy" aria-label={`${scopedQueue.length} open`}>{scopedQueue.length}</span>
@@ -203,7 +205,7 @@ export function OverviewPage() {
                 </SectionTitle>
                 <p className="mt-1 text-[12px] text-ink-3">Without a work order first, then by severity and age.</p>
               </div>
-              <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto">
+              <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto lg:overscroll-contain" onScroll={(e) => setQueueScrolled(e.currentTarget.scrollTop > 0)}>
                 {scopedQueue.length === 0 ? (
                   <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/quiet-city.svg`.replace('//illustrations', '/illustrations')} title="Nothing needs attention" body="No open alerts for the current filters." />
                 ) : (
