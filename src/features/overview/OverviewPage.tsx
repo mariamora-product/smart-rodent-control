@@ -127,23 +127,22 @@ export function OverviewPage() {
               ))}
             </select>
           </label>
-          {/* A legend filter changes what the map shows: say so on the map, with a way back. */}
-          {statuses.size > 0 && (
-            <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-navy py-1 pl-3.5 pr-1 text-[12.5px] text-white shadow-[var(--shadow-pop)]" role="status">
-              <span>Showing only {[...statuses].sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b)).map((s) => STATUS_META[s].label.toLowerCase()).join(', ')} stations</span>
-              <button className="rounded-full bg-white/15 px-2.5 py-1 font-medium hover:bg-white/25" onClick={() => setStatuses(new Set())}>Show all</button>
-            </div>
-          )}
           <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
           {/* Legend + status filter in one control */}
           <div className="absolute bottom-3 left-3 rounded-xl bg-surface/95 p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
             <div className={clsx('flex items-center justify-between gap-4 px-1', legendOpen && 'mb-1.5')}>
               <button className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink-2" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
                 <IconChevronRight className={clsx('transition-transform', legendOpen && 'rotate-90')} size={13} />
-                Smart stations{!legendOpen && statuses.size > 0 && <span className="font-normal text-ink-3">· filtered</span>}
+                Smart stations
               </button>
               <SourceTag source="simulated" />
             </div>
+            {!legendOpen && statuses.size > 0 && (
+              <div className="flex items-center gap-2 px-1 pt-1.5 text-[12px]">
+                <span className="text-ink-2">Only {[...statuses].sort((x, y) => STATUS_ORDER.indexOf(x) - STATUS_ORDER.indexOf(y)).map((x) => STATUS_META[x].label.toLowerCase()).join(', ')}</span>
+                <button className="ml-auto font-medium text-brand-strong hover:underline" onClick={() => setStatuses(new Set())}>Show all</button>
+              </div>
+            )}
             {legendOpen && <>
             <div className="flex flex-col">
               {STATUS_ORDER.map((s) => {
