@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { Tooltip } from '../../ui/Tooltip';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
 import { STATUS_ORDER, THRESHOLDS } from '../../domain/rules';
@@ -60,12 +61,13 @@ export function StationsPage() {
 
   // With the details drawer open the table is narrower: drop the columns the drawer already shows.
   const secondary = selected ? 'lg:hidden' : '';
-  const th = (key: SortKey, label: React.ReactNode, cls = '') => (
+  const th = (key: SortKey, label: React.ReactNode, cls = '', help?: React.ReactNode) => (
     <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
       <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
         {label}
         <IconSort size={12} className={sort.key === key ? 'text-ink-2' : 'text-ink-4'} />
       </button>
+      {help && <span className="ml-1.5 align-middle">{help}</span>}
     </th>
   );
 
@@ -108,7 +110,7 @@ export function StationsPage() {
                     {th('status', 'Status', 'pl-5')}
                     {th('id', 'Station')}
                     {th('neighborhood', 'District', secondary)}
-                    {th('activity', <span title="Activity index (0–100) and how it compares with this station's own baseline">Activity <span className="font-normal text-ink-3">· vs usual</span></span>)}
+                    {th('activity', 'Activity', '', <Tooltip content={<><strong className="font-semibold">Activity index</strong> (0–100) from the motion sensors, then how it compares with this station’s usual level over the last 7 days. “2.0×” means twice as busy as usual. Not a count of rats.</>}><span className="inline-flex size-4 items-center justify-center rounded-full border border-line-strong text-[10px] font-semibold text-ink-2" aria-label="What is activity?">?</span></Tooltip>)}
                     {th('bait', 'Bait')}
                     {th('battery', 'Battery', secondary)}
                     {th('lastSeen', 'Last check-in', secondary)}

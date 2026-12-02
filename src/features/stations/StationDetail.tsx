@@ -1,4 +1,6 @@
 import clsx from 'clsx';
+import { Tooltip } from '../../ui/Tooltip';
+import { HELP } from '../../ui/help';
 import { useState } from 'react';
 import { ALERT_LABEL } from '../../domain/labels';
 import { THRESHOLDS } from '../../domain/rules';
@@ -61,11 +63,15 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
         <div className="mt-3.5 flex gap-2">
           {/* While an alert waits for a work order, its own button is the one to use: one action, one place. */}
           {!st.openAlerts.some((a) => !st.openWorkOrders.some((w) => w.alertId === a.id)) && (
-            <Button variant="primary" size="sm" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id })}>
-              Create intervention
-            </Button>
+            <Tooltip interactive content="Creates a work order to send an operator to this station. You choose the task, who goes and by when.">
+              <Button variant="primary" size="sm" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id })}>
+                Create intervention
+              </Button>
+            </Tooltip>
           )}
-          <Link to={`/stations/${st.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sunken">Full record</Link>
+          <Tooltip interactive content="Opens this station in the Stations list, next to the rest of the network. Same details, more room.">
+            <Link to={`/stations/${st.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sunken">Show in station list</Link>
+          </Tooltip>
         </div>
       </div>
 
@@ -102,8 +108,8 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                         </Link>
                       ) : (
                         <>
-                          <Button size="sm" onClick={() => setCreate({ stationId: st.id, alertId: a.id })}>Create intervention</Button>
-                          {!a.acknowledgedAt && <Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(a.id)}>Acknowledge</Button>}
+                          <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" onClick={() => setCreate({ stationId: st.id, alertId: a.id })}>Create intervention</Button></Tooltip>
+                          {!a.acknowledgedAt && <Tooltip interactive content={HELP.acknowledge}><Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(a.id)}>Acknowledge</Button></Tooltip>}
                           {a.acknowledgedAt && <span className="text-ink-3">Acknowledged {fmtRelative(a.acknowledgedAt, now)}</span>}
                         </>
                       )}

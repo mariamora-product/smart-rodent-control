@@ -1,4 +1,6 @@
 import clsx from 'clsx';
+import { Tooltip } from '../../ui/Tooltip';
+import { HELP } from '../../ui/help';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
@@ -137,8 +139,8 @@ export function InterventionsPage() {
                         <td className="text-ink-2">{fmtRelative(alert.createdAt, now)}{alert.acknowledgedAt && <div className="text-[11.5px] text-ink-3">Acknowledged</div>}</td>
                         <td className="!pr-5 text-right">
                           <span className="inline-flex gap-1">
-                            <Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
-                            {!alert.acknowledgedAt && <Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button>}
+                            <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button></Tooltip>
+                            {!alert.acknowledgedAt && <Tooltip interactive content={HELP.acknowledge}><Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button></Tooltip>}
                           </span>
                         </td>
                       </tr>

@@ -288,7 +288,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                 <li key={w.id}>
                   <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken', w.status === 'in_progress' && 'ring-2 ring-attention-fill/60')}>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2"><WorkOrderStatusBadge status={w.status} /><PriorityBadge priority={w.priority} /></div>
+                      <div className="flex items-center gap-2"><WorkOrderStatusBadge status={w.status} /><PriorityBadge priority={w.priority} tip={false} /></div>
                       <p className="mt-1.5 text-[15px] font-semibold leading-snug">{w.title}</p>
                       <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-3"><IconPin size={13} />{st?.name}</p>
                       <p className={clsx('mt-1 text-[12.5px]', late ? 'font-medium text-critical' : 'text-ink-3')}>
@@ -338,7 +338,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
         <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} /></div>
+          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} tip={false} /></div>
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
           {wo.dueAt && !closed && <p className="mt-1 text-[13px] text-ink-3">Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</p>}
           {alert && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink-2"><span className="font-medium">{ALERT_LABEL[alert.type]}:</span> {alert.reason}</p>}
@@ -351,7 +351,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               <p className="text-[15px] font-semibold">{st.name}</p>
               <p className="text-[13px] text-ink-3">{st.id} · {st.area === st.district ? st.district : `${st.area}, ${st.district}`}</p>
             </div>
-            <StatusBadge status={st.status} />
+            <StatusBadge status={st.status} tip={false} />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
             <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconDroplet size={13} />Bait</span><span className="tabular text-[17px] font-semibold">{st.baitPct}%</span></div>

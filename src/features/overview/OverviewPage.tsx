@@ -1,4 +1,6 @@
 import clsx from 'clsx';
+import { Tooltip } from '../../ui/Tooltip';
+import { HELP } from '../../ui/help';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
@@ -77,6 +79,7 @@ export function OverviewPage() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable="true"], dialog')) return;
+      if (e.key === 'Escape' && selected) select();
       if (e.key === 'j') step(1);
       if (e.key === 'k') step(-1);
     };
@@ -126,6 +129,13 @@ export function OverviewPage() {
               ))}
             </select>
           </label>
+          {/* A legend filter changes what the map shows: say so on the map, with a way back. */}
+          {statuses.size > 0 && (
+            <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-navy py-1 pl-3.5 pr-1 text-[12.5px] text-white shadow-[var(--shadow-pop)]" role="status">
+              <span>Showing only {[...statuses].sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b)).map((s) => STATUS_META[s].label.toLowerCase()).join(', ')} stations</span>
+              <button className="rounded-full bg-white/15 px-2.5 py-1 font-medium hover:bg-white/25" onClick={() => setStatuses(new Set())}>Show all</button>
+            </div>
+          )}
           <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
           {/* Legend + status filter in one control */}
           <div className="absolute bottom-3 left-3 rounded-xl bg-surface/95 p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
@@ -165,6 +175,10 @@ export function OverviewPage() {
                 <SourceTag source="official" />
               </div>
             </div>
+            <div className="mt-2 flex items-center gap-2 border-t border-line px-1.5 pt-2 text-[12.5px]">
+              <svg width="14" height="11" viewBox="0 0 14 11" aria-hidden="true"><rect x="1" y="1" width="12" height="9" rx="1.5" fill="none" stroke="#087e8b" strokeWidth="1.75" /></svg>
+              City of Antwerp: the area SRC covers
+            </div>
             </>}
           </div>
         </div>
@@ -201,7 +215,7 @@ export function OverviewPage() {
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-2">
                                 <span className="truncate text-[13.5px] font-medium">{ALERT_LABEL[alert.type]}</span>
-                                <SeverityBadge severity={alert.severity} />
+                                <SeverityBadge severity={alert.severity} tip={false} />
                               </span>
                               <span className="block truncate text-[12.5px] text-ink-2">{station.name} · <span className="font-mono text-[11.5px] text-ink-3">{station.id}</span></span>
                               <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
@@ -216,8 +230,8 @@ export function OverviewPage() {
                           </button>
                           {!workOrder && (
                             <div className="-mt-1 flex gap-1 pb-2.5 pl-[42px] pr-5">
-                              <Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
-                              {!alert.acknowledgedAt && <Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button>}
+                              <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button></Tooltip>
+                              {!alert.acknowledgedAt && <Tooltip interactive content={HELP.acknowledge}><Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button></Tooltip>}
                             </div>
                           )}
                         </li>
@@ -253,7 +267,7 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-[12.5px] font-medium text-ink-2">{label}</span>
-            <span className="hidden sm:inline"><SourceTag source={source} /></span>
+            <span className="hidden sm:inline"><SourceTag source={source} tip={false} /></span>
           </div>
           <div className={clsx('tabular text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.02em] text-navy', value === null && 'text-ink-4', tone === 'warn' && '!text-attention')}>
             {value === null ? '—' : value}

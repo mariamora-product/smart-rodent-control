@@ -117,6 +117,11 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
       m.addImage('rec', glyph('record'), { pixelRatio: 2 });
       m.addImage('sel', glyph('healthy', true), { pixelRatio: 2 });
 
+      // City of Antwerp boundary (NGI/IGN, municipality 11002): the area SRC covers.
+      // Everything outside is dimmed so neighbouring towns on the basemap don't read as covered.
+      m.addSource('city', { type: 'geojson', data: new URL(`${import.meta.env?.BASE_URL ?? './'}data/antwerp-boundary.json`.replace('//data', '/data'), window.location.href).href });
+      m.addLayer({ id: 'city-outside', type: 'fill', source: 'city', filter: ['==', ['get', 'kind'], 'outside'], paint: { 'fill-color': '#e3e8ee', 'fill-opacity': 0.78 } });
+      m.addLayer({ id: 'city-line', type: 'line', source: 'city', filter: ['==', ['get', 'kind'], 'boundary'], paint: { 'line-color': '#087e8b', 'line-width': 2.5, 'line-opacity': 0.9 } });
       m.addSource('records', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addSource('selected', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

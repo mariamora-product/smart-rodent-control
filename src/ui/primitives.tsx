@@ -1,4 +1,6 @@
 import clsx from 'clsx';
+import { Tooltip } from './Tooltip';
+import { THRESHOLDS as T } from '../domain/rules';
 import {
   forwardRef, useEffect, useId, useRef,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
@@ -98,14 +100,23 @@ export function StatusGlyph({ status, size = 10, inherit }: { status: StationSta
   );
 }
 
-export function StatusBadge({ status, className }: { status: StationStatus; className?: string }) {
+/** What each station status means, built from the same thresholds the rules use. */
+export const STATUS_HELP: Record<StationStatus, string> = {
+  offline: `No check-in for ${T.offlineAfterHours} h or more. Stations report every 30 minutes, so its readings are out of date.`,
+  critical: `A reading is past its critical limit: bait ≤ ${T.baitCriticalPct}%, battery ≤ ${T.batteryCriticalPct}%, or activity at least ${T.activityCriticalRatio}× its usual level (index ${T.activityCriticalMin}+).`,
+  attention: `A reading is past its attention limit: bait ≤ ${T.baitAttentionPct}%, battery ≤ ${T.batteryAttentionPct}%, or activity at least ${T.activityAttentionRatio}× its usual level (index ${T.activityAttentionMin}+).`,
+  healthy: 'Checked in recently and every reading is within its limits.',
+};
+
+export function StatusBadge({ status, className, tip = true }: { status: StationStatus; className?: string; tip?: boolean }) {
   const m = STATUS_META[status];
-  return (
+  const badge = (
     <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', m.bg, m.fg, className)}>
       <StatusGlyph status={status} inherit />
       {m.label}
     </span>
   );
+  return tip ? <Tooltip content={<><strong className="font-semibold">{m.label}.</strong> {STATUS_HELP[status]}</>}>{badge}</Tooltip> : badge;
 }
 
 // Badge style A: soft tint background, icon + label in the dark tone of the same hue.
@@ -115,14 +126,22 @@ const SEV: Record<Severity, { cls: string; label: string; Icon: typeof IconAlert
   medium: { cls: 'bg-attention-soft text-attention', label: 'Medium', Icon: IconAlert },
   low: { cls: 'bg-sunken text-ink-2', label: 'Low', Icon: IconAlert },
 };
-export function SeverityBadge({ severity }: { severity: Severity }) {
+const SEV_HELP: Record<Severity, string> = {
+  critical: 'Activity far above this station’s usual level. Deal with it first.',
+  high: 'The station is offline, or bait or battery is past its critical limit.',
+  medium: 'Activity clearly above this station’s usual level.',
+  low: 'Bait or battery is running low but not yet critical.',
+};
+
+export function SeverityBadge({ severity, tip = true }: { severity: Severity; tip?: boolean }) {
   const s = SEV[severity];
-  return (
+  const badge = (
     <span className={clsx('inline-flex h-6 items-center gap-1 rounded-[7px] px-1.5 pr-2 text-[12px] font-medium', s.cls)}>
       <s.Icon size={13} strokeWidth={2} />
       {s.label}
     </span>
   );
+  return tip ? <Tooltip content={<><strong className="font-semibold">{s.label} severity.</strong> {SEV_HELP[severity]}</>}>{badge}</Tooltip> : badge;
 }
 
 /** Generic feedback badge (style A) for error / warning / success messages. */
@@ -146,9 +165,9 @@ const PRI: Record<Priority, { label: string; bars: number; cls: string }> = {
   normal: { label: 'Normal', bars: 2, cls: 'text-ink-2' },
   low: { label: 'Low', bars: 1, cls: 'text-ink-3' },
 };
-export function PriorityBadge({ priority }: { priority: Priority }) {
+export function PriorityBadge({ priority, tip = true }: { priority: Priority; tip?: boolean }) {
   const p = PRI[priority];
-  return (
+  const badge = (
     <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', p.cls)}>
       <span className="flex items-end gap-[2px]" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
@@ -158,6 +177,9 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
       {p.label}
     </span>
   );
+  return tip
+    ? <Tooltip content={<><strong className="font-semibold">{p.label} priority.</strong> How soon the team should do this work. Suggested from the alert’s severity; the supervisor can change it.</>}>{badge}</Tooltip>
+    : badge;
 }
 
 export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: string; dot: string }> = {
@@ -184,7 +206,7 @@ const SRC: Record<Source, { label: string; cls: string; title: string }> = {
   simulated: {
     label: 'SRC sensors',
     cls: 'border-dashed border-brand/60 text-[#06606a] bg-teal-soft',
-    title: 'Telemetry from SRC smart bait stations.',
+    title: 'Readings from SRC smart bait stations (activity, bait, battery) every 30 minutes, and the alerts and work orders that follow. Simulated in this demo.',
   },
   official: {
     label: 'VMM open data',
@@ -194,16 +216,17 @@ const SRC: Record<Source, { label: string; cls: string; title: string }> = {
   derived: {
     label: 'Derived',
     cls: 'border-dotted border-ink-3 text-ink-2 bg-sunken',
-    title: 'Calculated from the data shown, using documented rules.',
+    title: 'Calculated from the data on screen with the rules on the About page. No predictions.',
   },
 };
-export function SourceTag({ source, label, className }: { source: Source; label?: string; className?: string }) {
+export function SourceTag({ source, label, className, tip = true }: { source: Source; label?: string; className?: string; tip?: boolean }) {
   const s = SRC[source];
-  return (
-    <span title={s.title} className={clsx('inline-flex h-5 items-center rounded border px-1.5 text-[11px] font-medium whitespace-nowrap', s.cls, className)}>
+  const tag = (
+    <span className={clsx('inline-flex h-5 items-center rounded border px-1.5 text-[11px] font-medium whitespace-nowrap', s.cls, className)}>
       {label ?? s.label}
     </span>
   );
+  return tip ? <Tooltip className="inline-flex rounded outline-offset-2" content={<><strong className="font-semibold">Source: {s.label}.</strong> {s.title}</>}>{tag}</Tooltip> : tag;
 }
 
 // ── Data display ───────────────────────────────────────────────────────────
