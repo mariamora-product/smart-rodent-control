@@ -3,7 +3,7 @@ import { Tooltip } from './Tooltip';
 import { THRESHOLDS as T } from '../domain/rules';
 import {
   forwardRef, useEffect, useId, useRef,
-  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
+  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import type { Priority, Severity, StationStatus, WorkOrderStatus } from '../domain/types';
 import { IconAlert, IconCircleCheck, IconOctagon, IconX } from './icons';
@@ -184,10 +184,10 @@ export function PriorityBadge({ priority, tip = true }: { priority: Priority; ti
 
 export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: string; dot: string }> = {
   new: { label: 'New', cls: 'bg-teal-soft text-[#06606a]', dot: 'bg-brand' },
-  assigned: { label: 'Assigned', cls: 'bg-sunken text-ink-2', dot: 'bg-ink-3' },
+  assigned: { label: 'Assigned', cls: 'bg-[#e4e9f0] text-navy ring-1 ring-inset ring-navy/10', dot: 'bg-navy' },
   in_progress: { label: 'In progress', cls: 'bg-attention-soft text-attention', dot: 'bg-attention-fill' },
   completed: { label: 'Completed', cls: 'bg-healthy-soft text-healthy', dot: 'bg-healthy-fill' },
-  cancelled: { label: 'Cancelled', cls: 'bg-sunken text-ink-3 line-through decoration-ink-4', dot: 'bg-ink-4' },
+  cancelled: { label: 'Cancelled', cls: 'bg-surface text-ink-3 ring-1 ring-inset ring-line-strong line-through decoration-ink-4', dot: 'bg-ink-4' },
 };
 export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
   const m = WO_STATUS_META[status];
@@ -267,31 +267,38 @@ export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; ti
 const control =
   'rounded-lg border border-line-strong bg-surface px-3 text-[13.5px] text-ink placeholder:text-ink-4 hover:border-ink-4 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-sunken';
 
-export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (id: string) => ReactNode }) {
+/** Field messages share one look: hint in grey, error in critical with an icon, both linked to the control. */
+export type FieldA11y = { 'aria-describedby'?: string; 'aria-invalid'?: true; 'aria-required'?: true };
+export function Field({ label, hint, error, required, children }: {
+  label: string; hint?: string; error?: string | null; required?: boolean;
+  children: (id: string, a11y: FieldA11y) => ReactNode;
+}) {
   const id = useId();
+  const msg = `${id}-msg`;
+  const a11y: FieldA11y = { 'aria-describedby': error || hint ? msg : undefined, 'aria-invalid': error ? true : undefined, 'aria-required': required ? true : undefined };
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[12.5px] font-medium text-ink-2">{label}</label>
-      {children(id)}
-      {error ? <p className="text-[12px] text-critical" role="alert">{error}</p> : hint ? <p className="text-[12px] text-ink-3">{hint}</p> : null}
+      <label htmlFor={id} className="text-[12.5px] font-medium text-ink-2">
+        {label}{required && <span className="text-critical" aria-hidden="true"> *</span>}
+      </label>
+      {children(id, a11y)}
+      {error ? (
+        <p id={msg} className="flex items-start gap-1.5 text-[12.5px] font-medium text-critical">
+          <IconOctagon size={14} strokeWidth={2} className="mt-px shrink-0" />{error}
+        </p>
+      ) : hint ? <p id={msg} className="text-[12px] text-ink-3">{hint}</p> : null}
     </div>
   );
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={clsx(control, 'h-9', !/\bw-/.test(className ?? '') && 'w-full', className)} {...p} />;
+  return <input ref={ref} className={clsx(control, 'h-9', !/\bw-/.test(className ?? '') && 'w-full', p['aria-invalid'] && invalidCls, className)} {...p} />;
 });
-export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select className={clsx(control, !/\bw-/.test(className ?? '') && 'w-full', 'h-9 appearance-none bg-[length:16px] bg-[right_8px_center] bg-no-repeat pr-8', className)}
-      style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7180' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` }}
-      {...p}>
-      {children}
-    </select>
-  );
-}
+export { Select } from './Select';
+export { DateTimeField } from './DateTimeField';
+const invalidCls = '!border-critical ring-3 ring-critical/15';
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={clsx(control, 'w-full min-h-[84px] py-2 leading-snug', className)} {...p} />;
+  return <textarea className={clsx(control, 'w-full min-h-[84px] py-2 leading-snug', p['aria-invalid'] && invalidCls, className)} {...p} />;
 }
 
 export function Segmented<T extends string>({ value, onChange, options, label, dark, touch }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; dark?: boolean; /** 44 px targets for the field app */ touch?: boolean }) {

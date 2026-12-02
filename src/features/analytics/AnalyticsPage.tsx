@@ -81,7 +81,9 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-5">
+        {/* Both cards stretch to the same height; the column chart grows so its baseline and caption
+            line up with the list on the right. */}
+        <Card className="flex flex-col p-5">
           <SectionTitle action={<SourceTag source="official" />}>Flanders · records per year</SectionTitle>
           <BarColumns
             data={years.map(([y, v]) => ({ label: y, value: v, note: y === lastYear ? 'partial' : undefined }))}
@@ -91,10 +93,10 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
             {lastYear} is partial (data to {fmtDate(data.meta.flandersLastDate)}). Year-to-year changes mostly reflect trapping effort and reporting, not population.
           </p>
         </Card>
-        <Card className="p-5">
+        <Card className="flex flex-col p-5">
           <SectionTitle action={<SourceTag source="official" />}>Flanders · top municipalities</SectionTitle>
           <BarRows data={f.topMunicipalities.map(([m, v]) => ({ label: m, value: v }))} ariaLabel="Municipalities with most brown rat records" />
-          <p className="mt-3 text-[12px] text-ink-3">Coastal and canal municipalities lead because VMM prospects watercourses. Not a ranking of infestation.</p>
+          <p className="mt-auto pt-3 text-[12px] text-ink-3">Coastal and canal municipalities lead because VMM prospects watercourses. Not a ranking of infestation.</p>
         </Card>
       </div>
 
@@ -223,8 +225,8 @@ function Stat({ label, value, foot }: { label: string; value: React.ReactNode; f
 function BarColumns({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
-    <figure className="mt-4" aria-label={ariaLabel}>
-      <div className="flex h-40 items-end gap-1.5">
+    <figure className="mt-4 flex flex-1 flex-col" aria-label={ariaLabel}>
+      <div className="flex min-h-40 flex-1 items-end gap-1.5">
         {data.map((d) => (
           <div key={d.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
             <span className="tabular text-[11px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{d.value}</span>

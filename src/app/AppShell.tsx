@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="relative mt-auto flex flex-col gap-2.5 p-3">
           <TestEvents inSidebar />
           <div className="flex items-center gap-2.5 px-1 pt-1">
-            <span className="inline-flex size-8 items-center justify-center rounded-full bg-teal text-[11px] font-semibold text-white ring-2 ring-white/10">AS</span>
+            <span className="inline-flex size-8 items-center justify-center rounded-full bg-mint text-[11px] font-semibold text-navy ring-2 ring-mint/25">AS</span>
             <span className="hidden leading-tight lg:inline">
               <span className="block text-[12.5px] font-medium">Alex Santos</span>
               <span className="text-[11.5px] text-white/50">Pest control supervisor</span>

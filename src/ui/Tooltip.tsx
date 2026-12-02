@@ -57,7 +57,7 @@ export function Tooltip({ content, children, className, interactive }: { content
           {content}
         </span>,
         // Stay inside the trigger's landmark so the text is part of that region.
-        ref.current?.closest('main, aside, nav, header, [role=dialog]') ?? document.body,
+        ref.current?.closest('dialog, [role=dialog], main, aside, nav, header') ?? document.body,
       )}
     </span>
   );

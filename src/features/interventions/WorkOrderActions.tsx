@@ -3,7 +3,7 @@ import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
 import { actions, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
-import { Button, Field, Input, Select, Textarea } from '../../ui/primitives';
+import { Button, DateTimeField, Field, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { IconCheck, IconPlay } from '../../ui/icons';
 
@@ -30,8 +30,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
   const [note, setNote] = useState('');
   const [resolution, setResolution] = useState<ResolutionAction>(defaultResolution(alert?.type));
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [triedComplete, setTriedComplete] = useState(false);
 
+  const needNote = (msg: string) => (!note.trim() ? (setError(msg), false) : true);
   const run = (to: Parameters<typeof actions.transitionWorkOrder>[1], extra: Parameters<typeof actions.transitionWorkOrder>[2] = {}, msg: string) => {
     const r = actions.transitionWorkOrder(wo.id, to, { by: actor, ...extra });
     if (!r.ok) return setError(r.error);
@@ -45,7 +47,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
 
   if (mode === 'complete')
     return (
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run('completed', { note, resolution }, `${wo.id} completed`); }}>
+      <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (needNote('Say what was done, for the station history.')) run('completed', { note, resolution }, `${wo.id} completed`); }}>
         <Field label="What was done">
           {(id) => (
             <Select id={id} value={resolution} onChange={(e) => setResolution(e.target.value as ResolutionAction)}>
@@ -53,10 +55,9 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
             </Select>
           )}
         </Field>
-        <Field label="Completion note" hint="Visible to the supervisor and kept in the station's maintenance history.">
-          {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Replaced both inserts, no damage to housing." autoFocus required />}
+        <Field label="Completion note" required error={error} hint="Visible to the supervisor and kept in the station's maintenance history.">
+          {(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="e.g. Replaced both inserts, no damage to housing." autoFocus />}
         </Field>
-        {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary" icon={<IconCheck />} className={compact ? 'h-11 flex-1 text-[15px]' : ''}>Mark completed</Button>
           <Button variant="ghost" onClick={() => { setMode(null); setError(null); }} className={compact ? 'h-11' : ''}>Back</Button>
@@ -66,14 +67,13 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
 
   if (mode === 'close')
     return (
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run('completed', { note, withoutEvidence: true }, `${wo.id} closed without field evidence`); }}>
+      <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (needNote('Say why this is closed without field evidence.')) run('completed', { note, withoutEvidence: true }, `${wo.id} closed without field evidence`); }}>
         <p className="rounded-lg bg-attention-soft px-3 py-2 text-[12.5px] text-attention">
           The field checklist isn't finished, so there's no proof of the work. The reason stays in the history.
         </p>
-        <Field label="Why close without field evidence?">
-          {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Operator confirmed by phone; station replaced by contractor." autoFocus required />}
+        <Field label="Why close without field evidence?" required error={error}>
+          {(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="e.g. Operator confirmed by phone; station replaced by contractor." autoFocus />}
         </Field>
-        {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary">Close without evidence</Button>
           <Button variant="ghost" onClick={() => { setMode(null); setError(null); }}>Back</Button>
@@ -83,9 +83,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
 
   if (mode === 'cancel')
     return (
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run('cancelled', { note }, `${wo.id} cancelled`); }}>
-        <Field label="Reason for cancelling">{(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} autoFocus required />}</Field>
-        {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
+      <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (needNote('Say why the work order is cancelled.')) run('cancelled', { note }, `${wo.id} cancelled`); }}>
+        <Field label="Reason for cancelling" required error={error}>{(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} autoFocus />}</Field>
         <div className="flex gap-2">
           <Button type="submit" variant="danger">Cancel work order</Button>
           <Button variant="ghost" onClick={() => { setMode(null); setError(null); }}>Back</Button>
@@ -106,8 +105,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
                 </Select>
               )}
             </Field>
-            <Field label="Due (Antwerp time)">
-              {(id) => <Input id={id} type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />}
+            <Field label="Due" error={saveError} hint="Antwerp time, Monday to Saturday.">
+              {(id, a11y) => <DateTimeField id={id} value={due} onChange={(v) => { setDue(v); setSaveError(null); }} invalid={!!a11y['aria-invalid']} describedBy={a11y['aria-describedby']} />}
             </Field>
           </div>
           <div>
@@ -116,8 +115,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
               onClick={() => {
                 const dueChanged = !!due && (!wo.dueAt || due !== toLocalInputValue(wo.dueAt));
                 const r = actions.updateWorkOrder(wo.id, { assignedTo: assignee || undefined, dueAt: dueChanged ? fromLocalInputValue(due) : undefined });
-                if (!r.ok) return setError(r.error);
-                setError(null);
+                if (!r.ok) return setSaveError(r.error);
+                setSaveError(null);
                 toast(`${wo.id} updated`);
               }}
             >
