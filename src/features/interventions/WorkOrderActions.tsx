@@ -109,9 +109,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
               {(id, a11y) => <DateTimeField id={id} value={due} onChange={(v) => { setDue(v); setSaveError(null); }} invalid={!!a11y['aria-invalid']} describedBy={a11y['aria-describedby']} />}
             </Field>
           </div>
-          <div>
+          {/* Save appears only once something changed, as the one primary action of this block. */}
+          {!!assignee && (assignee !== wo.assignedTo || (!!due && (!wo.dueAt || due !== toLocalInputValue(wo.dueAt)))) && <div className="flex items-center gap-2">
             <Button
-              disabled={!assignee || (assignee === wo.assignedTo && (!due || (!!wo.dueAt && due === toLocalInputValue(wo.dueAt))))}
+              variant="primary"
               onClick={() => {
                 const dueChanged = !!due && (!wo.dueAt || due !== toLocalInputValue(wo.dueAt));
                 const r = actions.updateWorkOrder(wo.id, { assignedTo: assignee || undefined, dueAt: dueChanged ? fromLocalInputValue(due) : undefined });
@@ -122,7 +123,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
             >
               Save changes
             </Button>
-          </div>
+            <Button variant="ghost" onClick={() => { setAssignee(wo.assignedTo ?? ''); setDue(wo.dueAt ? toLocalInputValue(wo.dueAt) : ''); setSaveError(null); }}>Discard</Button>
+          </div>}
         </div>
       )}
       <div className="flex flex-wrap gap-2">
@@ -136,11 +138,16 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
             Complete
           </Button>
         )}
-        {!compact && wo.status === 'in_progress' && !fieldDone && (
-          <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button onClick={() => { setError(null); setMode('close'); }}>Close without field evidence</Button></Tooltip>
-        )}
-        {!compact && <Tooltip interactive content="Stops this work order. You'll be asked for a reason first; nothing changes until you confirm."><Button variant="ghost" onClick={() => setMode('cancel')}>Cancel work order</Button></Tooltip>}
       </div>
+      {/* Exceptions sit apart and stay quiet: closing without evidence, and the destructive cancel on the far right. */}
+      {!compact && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          {wo.status === 'in_progress' && !fieldDone && (
+            <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button variant="ghost" size="sm" onClick={() => { setError(null); setMode('close'); }}>Close without field evidence</Button></Tooltip>
+          )}
+          <span className="ml-auto"><Tooltip interactive content="Stops this work order. You'll be asked for a reason first; nothing changes until you confirm."><Button variant="ghost" size="sm" className="!text-critical hover:!bg-critical-soft" onClick={() => setMode('cancel')}>Cancel work order</Button></Tooltip></span>
+        </div>
+      )}
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
       {triedComplete && completeBlocker && <p role="alert" className="text-[12.5px] text-critical">{completeBlocker}</p>}
     </div>
