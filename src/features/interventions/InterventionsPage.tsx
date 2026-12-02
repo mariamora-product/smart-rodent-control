@@ -7,7 +7,9 @@ import type { Priority, WorkOrder } from '../../domain/types';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
-import { useNow } from '../../state/selectors';
+import { useAttentionQueue, useNow } from '../../state/selectors';
+import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
+import { LOCAL_TZ } from '../../lib/time';
 import { IconCheck, IconClipboard, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
   Avatar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, Select, SeverityBadge, SourceTag, StatusBadge, Textarea, WorkOrderStatusBadge,
@@ -15,7 +17,9 @@ import {
 import { useStationView } from '../../state/selectors';
 import { WorkOrderActions } from './WorkOrderActions';
 
-type Tab = 'open' | 'completed' | 'cancelled' | 'all';
+type Tab = 'dispatch' | 'open' | 'completed' | 'cancelled' | 'all';
+type Due = 'any' | 'overdue' | 'today';
+const dayKey = (t: string | number) => new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(t));
 const PRI_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 export function InterventionsPage() {
@@ -25,16 +29,27 @@ export function InterventionsPage() {
   const stations = useOps((s) => s.stations);
   const operators = useOps((s) => s.operators);
   const now = useNow();
-  const [tab, setTab] = useState<Tab>('open');
+  const queue = useAttentionQueue();
+  const toDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
+  const [tab, setTab] = useState<Tab>(() => (toDispatch.length ? 'dispatch' : 'open'));
   const [q, setQ] = useState('');
   const [who, setWho] = useState('any');
+  const [due, setDue] = useState<Due>('any');
+  const [create, setCreate] = useState<CreateTarget | null>(null);
+
+  // Open load per operator, so the supervisor sees who has room before assigning.
+  const load = useMemo(() => operators.map((o) => {
+    const mine = wos.filter((w) => w.assignedTo === o.id && isOpenWorkOrder(w));
+    return { op: o, open: mine.length, overdue: mine.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length };
+  }), [operators, wos, now]);
 
   const counts = useMemo(() => ({
+    dispatch: toDispatch.length,
     open: wos.filter(isOpenWorkOrder).length,
     completed: wos.filter((w) => w.status === 'completed').length,
     cancelled: wos.filter((w) => w.status === 'cancelled').length,
     all: wos.length,
-  }), [wos]);
+  }), [wos, toDispatch]);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -42,22 +57,24 @@ export function InterventionsPage() {
     return wos
       .filter((w) => tab === 'all' || (tab === 'open' ? isOpenWorkOrder(w) : w.status === tab))
       .filter((w) => who === 'any' || (who === 'unassigned' ? !w.assignedTo : w.assignedTo === who))
+      .filter((w) => due === 'any' || (isOpenWorkOrder(w) && !!w.dueAt && (due === 'overdue' ? Date.parse(w.dueAt) < now : dayKey(w.dueAt) === dayKey(now))))
       .filter((w) => !needle || `${w.id} ${w.title} ${w.stationId} ${stName(w.stationId)}`.toLowerCase().includes(needle))
       .sort((a, b) =>
         tab === 'open'
           ? PRI_RANK[a.priority] - PRI_RANK[b.priority] || (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9')
           : (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt));
-  }, [wos, stations, tab, who, q]);
+  }, [wos, stations, tab, who, q, due, now]);
 
   const op = (id?: string) => operators.find((o) => o.id === id);
 
   return (
     <>
-      <PageHeader title="Interventions" meta={`${counts.open} open work orders`} />
+      <PageHeader title="Interventions" meta={`${counts.dispatch} alerts to dispatch · ${counts.open} open work orders`} />
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
             <Segmented label="Status" value={tab} onChange={setTab} options={[
+              { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
               { value: 'open', label: `Open ${counts.open}` },
               { value: 'completed', label: `Completed ${counts.completed}` },
               { value: 'cancelled', label: `Cancelled ${counts.cancelled}` },
@@ -67,17 +84,72 @@ export function InterventionsPage() {
               <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
               <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
             </div>
-            <Select aria-label="Filter by operator" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-[190px]">
+            {tab !== 'dispatch' && <Select aria-label="Filter by operator" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-[190px]">
               <option value="any">Any operator</option>
               <option value="unassigned">Unassigned</option>
               {operators.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-            </Select>
+            </Select>}
+            {tab === 'open' && (
+              <Select aria-label="Filter by due date" value={due} onChange={(e) => setDue(e.target.value as Due)} className="h-8 w-[150px]">
+                <option value="any">Any due date</option>
+                <option value="overdue">Overdue</option>
+                <option value="today">Due today</option>
+              </Select>
+            )}
           </div>
+          {(tab === 'open' || tab === 'dispatch') && (
+            <div className="flex gap-2 overflow-x-auto border-b border-line bg-canvas px-5 py-2" role="group" aria-label="Open work by operator">
+              {load.map(({ op: o, open, overdue }) => (
+                <button key={o.id} onClick={() => { setTab('open'); setWho(who === o.id ? 'any' : o.id); }} aria-pressed={who === o.id}
+                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px]', who === o.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:border-line-strong')}>
+                  <Avatar initials={o.initials} />
+                  <span>
+                    <span className="block font-medium leading-tight">{o.name}</span>
+                    <span className="block text-[11.5px] leading-tight text-ink-3">
+                      {open} open{overdue ? <span className="font-medium text-critical"> · {overdue} overdue</span> : ''} · {o.zone.join(', ')}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
-            {rows.length === 0 ? (
-              <EmptyState icon={<IconClipboard />} title={tab === 'open' ? 'No open work orders' : 'Nothing here yet'}
-                body={tab === 'open' ? 'Create one from a station or an alert on the Overview.' : 'Try a different status or clear the filters.'}
-                action={tab === 'open' ? <Link to="/overview" className="text-[13px] font-medium text-brand-strong hover:underline">Go to Overview</Link> : undefined} />
+            {tab === 'dispatch' ? (
+              toDispatch.length === 0 ? (
+                <EmptyState icon={<IconCheck />} title="Nothing to dispatch" body="Every open alert has a work order." />
+              ) : (
+                <table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+                  <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
+                    <tr><th className="!pl-5">Alert</th><th>Station</th><th>Severity</th><th>Raised</th><th className="!pr-5"><span className="sr-only">Actions</span></th></tr>
+                  </thead>
+                  <tbody>
+                    {toDispatch.map(({ alert, station }) => (
+                      <tr key={alert.id} className="bg-surface [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5">
+                        <td className="!pl-5">
+                          <Link to={`/overview?station=${station.id}`} className="font-medium text-ink hover:underline">{ALERT_LABEL[alert.type]}</Link>
+                          <div className="text-[12px] text-ink-3">{alert.reason}</div>
+                        </td>
+                        <td className="text-ink-2">{station.name}<div className="font-mono text-[11.5px] text-ink-3">{station.id}</div></td>
+                        <td><SeverityBadge severity={alert.severity} /></td>
+                        <td className="text-ink-2">{fmtRelative(alert.createdAt, now)}{alert.acknowledgedAt && <div className="text-[11.5px] text-ink-3">Acknowledged</div>}</td>
+                        <td className="!pr-5 text-right">
+                          <span className="inline-flex gap-1">
+                            <Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
+                            {!alert.acknowledgedAt && <Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button>}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+            ) : rows.length === 0 ? (
+              <EmptyState icon={<IconClipboard />}
+                title={q || who !== 'any' || due !== 'any' ? 'No work orders match' : tab === 'open' ? 'No open work orders' : 'Nothing here yet'}
+                body={q || who !== 'any' || due !== 'any' ? 'Try another filter, or clear them.' : tab === 'open' ? 'Create one from a station or an alert on the Overview.' : 'Try a different status or clear the filters.'}
+                action={q || who !== 'any' || due !== 'any'
+                  ? <button className="text-[13px] font-medium text-brand-strong hover:underline" onClick={() => { setQ(''); setWho('any'); setDue('any'); }}>Clear filters</button>
+                  : tab === 'open' ? <Link to="/overview" className="text-[13px] font-medium text-brand-strong hover:underline">Go to Overview</Link> : undefined} />
             ) : (
               <table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
@@ -109,6 +181,7 @@ export function InterventionsPage() {
             )}
           </div>
         </div>
+        <CreateInterventionDialog target={create} onClose={() => setCreate(null)} onCreated={(id) => navigate(`/interventions/${id}`)} />
         {selected && (
           <aside aria-label="Work order details" className="fixed inset-0 z-30 bg-surface lg:static lg:z-auto lg:w-[460px] lg:shrink-0 lg:border-l lg:border-line">
             <WorkOrderDetail id={selected} onClose={() => navigate('/interventions')} />
