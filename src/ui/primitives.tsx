@@ -76,6 +76,9 @@ export function SectionTitle({ children, action, className, level = 3 }: { child
 // ── Status language ────────────────────────────────────────────────────────
 // Each status has colour + shape + word. Shapes match the map markers.
 
+/** A hairline in the badge's own colour keeps soft badges legible on grey or hovered backgrounds. */
+const BADGE_EDGE = 'ring-1 ring-inset ring-current/20';
+
 export const STATUS_META: Record<StationStatus, { label: string; fg: string; bg: string; hex: string }> = {
   healthy: { label: 'Healthy', fg: 'text-healthy', bg: 'bg-healthy-soft', hex: '#36b88e' },
   attention: { label: 'Attention', fg: 'text-attention', bg: 'bg-attention-soft', hex: '#f4a261' },
@@ -111,7 +114,7 @@ export const STATUS_HELP: Record<StationStatus, string> = {
 export function StatusBadge({ status, className, tip = true }: { status: StationStatus; className?: string; tip?: boolean }) {
   const m = STATUS_META[status];
   const badge = (
-    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', m.bg, m.fg, className)}>
+    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, m.bg, m.fg, className)}>
       <StatusGlyph status={status} inherit />
       {m.label}
     </span>
@@ -136,7 +139,7 @@ const SEV_HELP: Record<Severity, string> = {
 export function SeverityBadge({ severity, tip = true }: { severity: Severity; tip?: boolean }) {
   const s = SEV[severity];
   const badge = (
-    <span className={clsx('inline-flex h-6 items-center gap-1 rounded-[7px] px-1.5 pr-2 text-[12px] font-medium', s.cls)}>
+    <span className={clsx('inline-flex h-6 items-center gap-1 rounded-[7px] px-1.5 pr-2 text-[12px] font-medium', BADGE_EDGE, s.cls)}>
       <s.Icon size={13} strokeWidth={2} />
       {s.label}
     </span>
@@ -192,7 +195,7 @@ export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: strin
 export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
   const m = WO_STATUS_META[status];
   return (
-    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', m.cls)}>
+    <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, m.cls)}>
       {status === 'completed' ? <IconCircleCheck size={13} strokeWidth={2} /> : <span className={clsx('size-1.5 rounded-full', m.dot)} aria-hidden="true" />}
       {m.label}
     </span>

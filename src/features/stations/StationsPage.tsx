@@ -123,7 +123,7 @@ export function StationsPage() {
                     const active = s.id === selected;
                     return (
                       <tr key={s.id} onClick={() => navigate(`/stations/${s.id}`)}
-                        className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line', active ? 'bg-brand-soft/60' : 'bg-surface hover:bg-canvas')}>
+                        className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line', active ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
                         <td className="py-2 pl-5 pr-3">
                           <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', STATUS_META[s.status].fg)}>
                             <StatusGlyph status={s.status} />{STATUS_META[s.status].label}

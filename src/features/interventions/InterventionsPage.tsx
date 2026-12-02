@@ -166,7 +166,7 @@ export function InterventionsPage() {
                     const overdue = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
                     return (
                       <tr key={w.id} onClick={() => navigate(`/interventions/${w.id}`)}
-                        className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5', w.id === selected ? 'bg-brand-soft/60' : 'bg-surface hover:bg-canvas')}>
+                        className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5', w.id === selected ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
                         <td className="!pl-5">
                           <a href={`#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
                           <div className="font-mono text-[11.5px] text-ink-3">{w.id}{w.alertId && ` · from ${w.alertId}`}</div>

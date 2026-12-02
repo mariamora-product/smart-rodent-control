@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useMemo } from 'react';
 import { operationsMetrics } from '../../domain/operations';
 import { OPERATORS } from '../../domain/seed';
@@ -9,7 +10,7 @@ import { useVmm } from '../../data/vmm';
 import { fmtDate } from '../../lib/time';
 import { useOps } from '../../state/ops';
 import { useStationViews } from '../../state/selectors';
-import { IconDatabase } from '../../ui/icons';
+import { IconDatabase, IconDroplet } from '../../ui/icons';
 import { Button, Card, EmptyState, SectionTitle, SourceTag, STATUS_META, WO_STATUS_META } from '../../ui/primitives';
 import { STATUS_ORDER } from '../../domain/rules';
 
@@ -108,21 +109,7 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
         <p className="px-5 text-[12.5px] text-ink-3">
           Every public rat-control record inside the City of Antwerp, newest first. Each row is one record: when, how the rat was found, near which watercourse, and how many were counted.
         </p>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead className="text-[12px] text-ink-3"><tr className="border-b border-line [&_th]:px-5 [&_th]:py-2 [&_th]:font-medium"><th>Date</th><th>How it was found</th><th>Watercourse</th><th className="text-right">Rats counted</th></tr></thead>
-            <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-5 [&_td]:py-2">
-              {[...ant].reverse().map((r) => (
-                <tr key={r.id}>
-                  <td className="tabular whitespace-nowrap">{fmtDate(r.date)}</td>
-                  <td className="text-ink-2">{methodLabel(r.method)}</td>
-                  <td className="text-ink-2">{r.waterBody ? titleCase(r.waterBody) : <span className="text-ink-3">None given</span>}</td>
-                  <td className="tabular text-right text-ink-2">{r.individualCount ?? <span className="text-ink-3">Not counted</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AntwerpRecords records={ant} />
         <p className="px-5 py-3 text-[12px] text-ink-3">
           Source: {data.meta.dataset}, {data.meta.publisher}, archive v{data.meta.archiveVersion} ({licenseName(data.meta.license)}). <a className="font-medium text-brand underline-offset-2 hover:underline" href={data.meta.doi} target="_blank" rel="noreferrer">DOI</a>
         </p>
@@ -273,4 +260,72 @@ function methodLabel(m?: string | null) {
   if (/rat trap/i.test(m)) return 'Caught in a trap';
   if (/casual observation/i.test(m)) return 'Seen, not trapped';
   return m.charAt(0).toUpperCase() + m.slice(1);
+}
+
+/** Antwerp's records grouped by year, with how each rat was found shown as a mark, not a word. */
+function AntwerpRecords({ records }: { records: import('../../data/vmm').VmmRecord[] }) {
+  const rows = [...records].reverse();
+  const trapped = rows.filter((r) => /rat trap/i.test(r.method ?? '')).length;
+  const counted = rows.reduce((a, r) => a + (r.individualCount ?? 0), 0);
+  const years = [...new Set(rows.map((r) => r.date.slice(0, 4)))];
+  return (
+    <>
+      <div className="mx-5 mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          { k: 'Records', v: rows.length },
+          { k: 'Caught in a trap', v: trapped },
+          { k: 'Seen, not trapped', v: rows.length - trapped },
+          { k: 'Rats counted', v: counted },
+        ].map((x) => (
+          <div key={x.k} className="rounded-lg bg-canvas px-3 py-2">
+            <p className="text-[11.5px] text-ink-3">{x.k}</p>
+            <p className="tabular text-[18px] font-semibold text-navy">{x.v}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-left text-[13px]">
+          <thead className="text-[12px] text-ink-3">
+            <tr className="[&_th]:px-5 [&_th]:py-2 [&_th]:font-medium"><th className="w-[150px]">Date</th><th>How it was found</th><th>Watercourse</th><th className="text-right">Rats counted</th></tr>
+          </thead>
+          {years.map((y) => {
+            const inYear = rows.filter((r) => r.date.startsWith(y));
+            return (
+              <tbody key={y}>
+                <tr>
+                  <th colSpan={4} scope="rowgroup" className="bg-canvas px-5 py-1.5 text-left text-[12px] font-semibold text-ink-2">
+                    {y} <span className="font-normal text-ink-3">· {inYear.length} record{inYear.length > 1 ? 's' : ''}</span>
+                  </th>
+                </tr>
+                {inYear.map((r) => {
+                  const trap = /rat trap/i.test(r.method ?? '');
+                  return (
+                    <tr key={r.id} className="hover:bg-canvas/60 [&_td]:px-5 [&_td]:py-2.5">
+                      <td className="tabular whitespace-nowrap text-ink">{fmtDate(r.date)}</td>
+                      <td>
+                        <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', trap ? 'bg-[#e4e9f0] text-navy' : 'bg-teal-soft text-[#06606a]')}>
+                          {trap
+                            ? <svg width="10" height="10" viewBox="0 0 11 11" aria-hidden="true"><rect x="1.5" y="1.5" width="8" height="8" rx="1" fill="white" stroke="#0a2342" strokeWidth="2" /></svg>
+                            : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>}
+                          {methodLabel(r.method)}
+                        </span>
+                      </td>
+                      <td>
+                        {r.waterBody
+                          ? <span className="inline-flex items-center gap-1.5 text-ink-2"><IconDroplet size={13} className="text-brand" />{titleCase(r.waterBody)}</span>
+                          : <span className="text-ink-3">None given</span>}
+                      </td>
+                      <td className="tabular text-right">
+                        {r.individualCount != null ? <span className="font-semibold text-navy">{r.individualCount}</span> : <span className="text-ink-3">Not counted</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
+    </>
+  );
 }
