@@ -26,7 +26,7 @@ export function AboutPage() {
               <dt className="mt-3 sm:mt-0.5"><SourceTag source="simulated" /></dt>
               <dd>Telemetry from SRC smart bait stations: motion activity, bait level and battery, reported over LoRa every 30 minutes, plus the alerts and work orders that follow.</dd>
               <dt className="mt-3 sm:mt-0.5"><SourceTag source="official" /></dt>
-              <dd>“VMM – Rat control occurrences in Flanders, Belgium”, published by the Flanders Environment Agency (VMM) via GBIF. Each record is an observation or control action by a trapper. Records are not population counts. Coverage is mainly along watercourses, so an area without records is not necessarily rat-free.</dd>
+              <dd>“VMM – Rat control occurrences in Flanders, Belgium”, published by the Flanders Environment Agency (VMM) via GBIF. The dataset covers all of Flanders; the map shows only the records inside the City of Antwerp, and Analytics uses the Flemish totals only to rank Antwerp. Each record is an observation or control action by a trapper. Records are not population counts. Coverage is mainly along watercourses, so an area without records is not necessarily rat-free.</dd>
               <dt className="mt-3 sm:mt-0.5"><SourceTag source="derived" /></dt>
               <dd>Counts and summaries calculated from the data on screen with the rules on this page. No predictive scores or accuracy figures are claimed.</dd>
             </dl>
