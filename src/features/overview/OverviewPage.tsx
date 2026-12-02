@@ -121,7 +121,7 @@ export function OverviewPage() {
             : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
       </div>
 
-      <div role="tablist" aria-label="View" className="flex shrink-0 gap-1 border-b border-line bg-surface p-2 lg:hidden">
+      <div role="tablist" aria-label="View" className="flex shrink-0 gap-1 border-b border-line bg-surface p-2 md:hidden">
         {(['list', 'map'] as const).map((v) => (
           <button key={v} role="tab" aria-selected={pane === v} onClick={() => setPane(v)}
             className={clsx('h-9 flex-1 rounded-lg text-[13px] font-medium', pane === v ? 'bg-navy text-white' : 'text-ink-2 hover:bg-canvas')}>
@@ -131,7 +131,7 @@ export function OverviewPage() {
       </div>
 
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        <div className={clsx('relative h-[calc(100dvh-280px)] min-h-[380px] min-w-0 shrink-0 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink', pane === 'map' ? 'block' : 'hidden')}>
+        <div className={clsx('relative h-[calc(100dvh-280px)] min-h-[380px] min-w-0 shrink-0 md:block md:h-[440px] lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink', pane === 'map' ? 'block' : 'hidden')}>
           <label className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-3 focus-within:top-3 focus-within:z-20 focus-within:flex focus-within:flex-col focus-within:gap-1 focus-within:rounded-xl focus-within:bg-surface focus-within:p-2.5 focus-within:text-[12px] focus-within:font-medium focus-within:shadow-[var(--shadow-pop)]">
             Go to a station on the map
             <Select aria-label="Go to a station on the map" className="h-8 w-[340px]" value={selected ?? ''} onChange={(e) => select(e.target.value || undefined)}>
@@ -194,7 +194,7 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex-col border-line bg-surface lg:flex lg:border-l', selected ? 'fixed inset-0 z-40 flex lg:static lg:z-auto lg:w-[440px]' : clsx('lg:w-[380px]', pane === 'list' ? 'flex' : 'hidden'))}>
+        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex-col border-line bg-surface lg:flex lg:border-l', selected ? 'fixed inset-0 z-40 flex lg:static lg:z-auto lg:w-[440px]' : clsx('md:flex md:border-t lg:w-[380px] lg:border-t-0', pane === 'list' ? 'flex' : 'hidden'))}>
           {selected ? (
             <>
               {pos >= 0 && (
@@ -209,7 +209,7 @@ export function OverviewPage() {
           ) : (
             <>
               {/* The header lifts with a soft shadow only once the list scrolls under it. */}
-              <div className={clsx('relative z-10 border-b border-line bg-surface px-5 py-3.5 transition-shadow duration-200 lg:block', queueScrolled && 'shadow-[0_6px_12px_-6px_rgba(10,35,66,0.16)]', 'hidden')}>
+              <div className={clsx('relative z-10 border-b border-line bg-surface px-5 py-3.5 transition-shadow duration-200 lg:block', queueScrolled && 'shadow-[0_6px_12px_-6px_rgba(10,35,66,0.16)]', 'hidden md:block')}>
                 <SectionTitle level={2}>
                   <span className="inline-flex items-center gap-2">Needs attention
                     <span className="tabular rounded-full bg-[#dbe5f4] px-2 text-[11.5px] font-semibold leading-5 tracking-normal text-navy" aria-label={`${scopedQueue.length} open`}>{scopedQueue.length}</span>
