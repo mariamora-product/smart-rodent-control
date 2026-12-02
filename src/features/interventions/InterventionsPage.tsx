@@ -305,7 +305,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
           </ol>
           {wo.status !== 'cancelled' && (
             <form className="mt-4 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (actions.addNote(wo.id, note).ok) setNote(''); }}>
-              <Textarea aria-label="Add a note" placeholder="Add a note…" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[64px]" />
+              <Textarea aria-label="Add a note" placeholder="Operator called, access gate locked" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[64px]" />
               <div><Button size="sm" type="submit" disabled={!note.trim()}>Add note</Button></div>
             </form>
           )}

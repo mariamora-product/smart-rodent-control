@@ -5,6 +5,7 @@ import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
 import { actions, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
+import { Tooltip } from '../../ui/Tooltip';
 import { IconCheck, IconPlay } from '../../ui/icons';
 
 /** Suggest the field action that matches the originating alert. */
@@ -100,7 +101,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
             <Field label={wo.assignedTo ? 'Assignee' : 'Assign to'}>
               {(id) => (
                 <Select id={id} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-                  <option value="">Choose operator…</option>
+                  <option value="">Choose an operator</option>
                   {operators.map((o) => <option key={o.id} value={o.id}>{o.name} · {o.zone.join(', ')}</option>)}
                 </Select>
               )}
@@ -133,13 +134,13 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
         )}
         {wo.status === 'in_progress' && (compact || fieldDone) && (
           <Button variant="primary" icon={<IconCheck />} className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
-            Complete…
+            Complete
           </Button>
         )}
         {!compact && wo.status === 'in_progress' && !fieldDone && (
-          <Button onClick={() => { setError(null); setMode('close'); }}>Close without field evidence…</Button>
+          <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button onClick={() => { setError(null); setMode('close'); }}>Close without field evidence</Button></Tooltip>
         )}
-        {!compact && <Button variant="ghost" onClick={() => setMode('cancel')}>Cancel work order…</Button>}
+        {!compact && <Tooltip interactive content="Stops this work order. You'll be asked for a reason first; nothing changes until you confirm."><Button variant="ghost" onClick={() => setMode('cancel')}>Cancel work order</Button></Tooltip>}
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
       {triedComplete && completeBlocker && <p role="alert" className="text-[12.5px] text-critical">{completeBlocker}</p>}
