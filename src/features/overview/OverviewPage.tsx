@@ -1,6 +1,4 @@
 import clsx from 'clsx';
-import { Tooltip } from '../../ui/Tooltip';
-import { HELP } from '../../ui/help';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
@@ -11,7 +9,7 @@ import { fmtRelative } from '../../lib/time';
 import { lazy, Suspense } from 'react';
 const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m.MapView })));
 import { useVmm } from '../../data/vmm';
-import { actions, useOps } from '../../state/ops';
+import { useOps } from '../../state/ops';
 import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
 import { IconAlert, IconCheck, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
 import { Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -228,12 +226,6 @@ export function OverviewPage() {
                             </span>
                             <IconChevronRight className="mt-1 text-ink-4" />
                           </button>
-                          {!workOrder && (
-                            <div className="-mt-1 flex gap-1 pb-2.5 pl-[42px] pr-5">
-                              <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button></Tooltip>
-                              {!alert.acknowledgedAt && <Tooltip interactive content={HELP.acknowledge}><Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button></Tooltip>}
-                            </div>
-                          )}
                         </li>
                       );
                     })}
