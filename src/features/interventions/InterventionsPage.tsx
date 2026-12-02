@@ -95,7 +95,7 @@ export function InterventionsPage() {
                   summary={onlyOpen && statuses.size === OPEN_STATUSES.length ? 'Open' : statuses.size === 0 || statuses.size === STATUS_ORDER_WO.length ? 'All' : statuses.size === 1 ? WO_STATUS_META[[...statuses][0] as WorkOrderStatus].label : `${statuses.size} selected`}
                   resetLabel="Reset to open" onReset={() => setStatuses(new Set(OPEN_STATUSES))} sections={[
                   { id: 'status', title: 'Status', selected: statuses, onChange: setStatuses,
-                    options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: <WorkOrderStatusBadge status={st} />, count: counts.byStatus[st] })) }]} />
+                    options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: WO_STATUS_META[st].label, count: counts.byStatus[st] })) }]} />
                 <FilterMenu label="Operator" isDefault={who.size === 0}
                   summary={who.size === 0 ? 'Anyone' : who.size === 1 ? ([...who][0] === 'unassigned' ? 'Unassigned' : op([...who][0])?.name ?? '1 selected') : `${who.size} selected`}
                   resetLabel="Clear" onReset={() => setWho(new Set())} sections={[
