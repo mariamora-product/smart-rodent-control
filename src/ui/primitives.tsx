@@ -205,31 +205,32 @@ export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
 // ── Provenance: the trust layer of the product ─────────────────────────────
 
 export type Source = 'simulated' | 'official' | 'derived';
-const SRC: Record<Source, { label: string; cls: string; title: string }> = {
+const SRC: Record<Source, { label: string; cls: string; dot: string; title: string }> = {
   simulated: {
     label: 'SRC sensors',
-    cls: 'border-dashed border-brand/60 text-[#06606a] bg-teal-soft',
+    cls: 'bg-[#eef1f4] text-[#3d4a5c]', dot: 'bg-brand',
     title: 'Readings from SRC smart bait stations (activity, bait, battery) every 30 minutes, and the alerts and work orders that follow. Simulated in this demo.',
   },
   official: {
     label: 'VMM open data',
-    cls: 'border-solid border-navy/50 text-navy bg-surface',
+    cls: 'bg-[#eef1f4] text-[#3d4a5c]', dot: 'bg-navy',
     title: 'Public rat-control records from the Flanders Environment Agency (VMM), via GBIF. Records are not population counts.',
   },
   derived: {
     label: 'Derived',
-    cls: 'border-dotted border-ink-3 text-ink-2 bg-sunken',
+    cls: 'bg-[#eef1f4] text-[#3d4a5c]', dot: 'bg-[#8792a2]',
     title: 'Calculated from the data on screen with the rules on the About page. No predictions.',
   },
 };
 export function SourceTag({ source, label, className, tip = true }: { source: Source; label?: string; className?: string; tip?: boolean }) {
   const s = SRC[source];
   const tag = (
-    <span className={clsx('inline-flex h-5 items-center rounded border px-1.5 text-[11px] font-medium whitespace-nowrap', s.cls, className)}>
+    <span className={clsx('inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium whitespace-nowrap', s.cls, className)}>
+      <span aria-hidden="true" className={clsx('size-1.5 shrink-0 rounded-full', s.dot)} />
       {label ?? s.label}
     </span>
   );
-  return tip ? <Tooltip className="inline-flex rounded outline-offset-2" content={<><strong className="font-semibold">Source: {s.label}.</strong> {s.title}</>}>{tag}</Tooltip> : tag;
+  return tip ? <Tooltip className="inline-flex rounded-full outline-offset-2" content={<><strong className="font-semibold">Source: {s.label}.</strong> {s.title}</>}>{tag}</Tooltip> : tag;
 }
 
 // ── Data display ───────────────────────────────────────────────────────────

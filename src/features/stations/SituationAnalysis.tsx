@@ -41,7 +41,7 @@ export function SituationAnalysis({ station, onCreate }: { station: StationView;
           onClick={() => { setOpen(true); setRunAt(Date.now()); }}
           className="group flex w-full items-center gap-3 rounded-xl border border-brand/30 bg-gradient-to-r from-teal-soft to-surface px-3.5 py-3 text-left transition-colors hover:border-brand/60"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-teal text-white"><IconSparkle size={16} /></span>
+          <span className="flex size-8 items-center justify-center rounded-lg bg-surface text-[#06606a] ring-1 ring-brand/20"><IconSparkle size={16} /></span>
           <span className="flex-1">
             <span className="block text-[13.5px] font-semibold text-navy">Analyze situation</span>
             <span className="text-[12px] text-ink-3">Summary, evidence and suggested next steps</span>
@@ -55,7 +55,7 @@ export function SituationAnalysis({ station, onCreate }: { station: StationView;
 
   return (
     <section className="border-t border-line bg-gradient-to-b from-teal-soft/50 to-surface px-5 py-4" aria-live="polite">
-      <SectionTitle action={<span className="inline-flex h-5 items-center gap-1 rounded border border-dashed border-brand/60 px-1.5 text-[11px] font-medium text-[#06606a]"><IconSparkle size={11} />Rule-based insight</span>}>
+      <SectionTitle action={<span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-[#eef1f4] px-2 text-[11px] font-medium text-[#3d4a5c]"><IconSparkle size={11} className="text-brand" />Rule-based insight</span>}>
         Situation analysis
       </SectionTitle>
 

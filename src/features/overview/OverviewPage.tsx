@@ -209,8 +209,8 @@ export function OverviewPage() {
                     {scopedQueue.map(({ alert, station, workOrder }) => {
                       const stale = !workOrder && now - new Date(alert.createdAt).getTime() > STALE_HOURS * 3_600_000;
                       return (
-                        <li key={alert.id} className={clsx('relative', 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full', SEV_STRIPE[alert.severity])}>
-                          <button onClick={() => select(station.id)} className="flex w-full items-start gap-3 py-3 pl-5 pr-5 text-left hover:bg-canvas">
+                        <li key={alert.id} className={clsx('relative transition-colors hover:bg-canvas', 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full', SEV_STRIPE[alert.severity])}>
+                          <button onClick={() => select(station.id)} className="flex w-full items-start gap-3 py-3 pl-5 pr-5 text-left">
                             <span className="mt-1"><StatusGlyph status={station.status} size={11} /></span>
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-2">
@@ -249,11 +249,12 @@ export function OverviewPage() {
   );
 }
 
+// Proposal A: every icon tile uses the soft tint of its hue with the dark tone of the same hue.
 const ACCENT = {
-  teal: 'bg-teal text-white',
+  teal: 'bg-teal-soft text-[#06606a]',
   amber: 'bg-attention-soft text-attention',
-  navy: 'bg-navy text-mint',
-  mint: 'bg-mint text-navy',
+  navy: 'bg-[#e4e9f0] text-navy',
+  mint: 'bg-[#e3f9ea] text-[#1f6b3f]',
 } as const;
 
 function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
@@ -265,12 +266,13 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
       <div className="flex items-start gap-3">
         <span className={clsx('hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex', ACCENT[accent])}>{icon}</span>
         <div className="min-w-0 flex-1">
+          <span className="block truncate text-[12.5px] font-medium text-ink-2">{label}</span>
+          {/* Source sits beside the number, so the title never has to share its line and wrap. */}
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[12.5px] font-medium text-ink-2">{label}</span>
+            <span className={clsx('tabular text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.02em] text-navy', value === null && 'text-ink-4', tone === 'warn' && '!text-attention')}>
+              {value === null ? '—' : value}
+            </span>
             <span className="hidden sm:inline"><SourceTag source={source} tip={false} /></span>
-          </div>
-          <div className={clsx('tabular text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.02em] text-navy', value === null && 'text-ink-4', tone === 'warn' && '!text-attention')}>
-            {value === null ? '—' : value}
           </div>
         </div>
       </div>
