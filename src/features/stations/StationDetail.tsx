@@ -10,7 +10,7 @@ import { actions, useOps } from '../../state/ops';
 import { distanceM, useVmm } from '../../data/vmm';
 import { useNow, useStationView } from '../../state/selectors';
 import {
-  IconActivity, IconBattery, IconChevronRight, IconClock, IconDatabase, IconDroplet, IconPin, IconPlus, IconWrench, IconX,
+  IconSearch, IconActivity, IconBattery, IconChevronRight, IconClock, IconDatabase, IconDroplet, IconPin, IconPlus, IconWrench, IconX,
 } from '../../ui/icons';
 import { LineChart } from '../../ui/LineChart';
 import {
@@ -20,6 +20,13 @@ import { CreateInterventionDialog, type CreateTarget } from '../interventions/Cr
 import { SituationAnalysis } from './SituationAnalysis';
 
 const MAINT_LABEL = { bait_refill: 'Bait refill', battery_swap: 'Battery swap', inspection: 'Inspection', repair: 'Repair' } as const;
+/** One icon and tint per kind of visit, so the history reads at a glance (proposal A tints). */
+const MAINT_ICON = {
+  bait_refill: { Icon: IconDroplet, cls: 'bg-teal-soft text-[#06606a]' },
+  battery_swap: { Icon: IconBattery, cls: 'bg-[#e3f9ea] text-[#1f6b3f]' },
+  inspection: { Icon: IconSearch, cls: 'bg-[#e4e9f0] text-navy' },
+  repair: { Icon: IconWrench, cls: 'bg-attention-soft text-attention' },
+} as const;
 
 export function StationDetail({ stationId, onClose }: { stationId: string; onClose?: () => void }) {
   const st = useStationView(stationId);
@@ -233,7 +240,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
           <ol className="mt-3 flex flex-col gap-3">
             {[...st.maintenance].reverse().map((m, i) => (
               <li key={i} className="flex gap-3 text-[13px]">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-3"><IconWrench size={12} /></span>
+                {(() => { const k = MAINT_ICON[m.kind]; return <span className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg', k.cls)}><k.Icon size={16} /></span>; })()}
                 <div className="min-w-0">
                   <p><span className="font-medium">{MAINT_LABEL[m.kind]}</span> <span className="text-ink-3">· {m.by} · {fmtDate(m.at)}</span></p>
                   {m.note && <p className="text-ink-3">{m.note}</p>}
