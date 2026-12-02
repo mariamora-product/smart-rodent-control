@@ -1,17 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 22 170 170" fill="none" stroke="#0A2342" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round">
-  <!-- soft background -->
-  <circle cx="88" cy="108" r="46" fill="#E3F6EE" stroke="none"/>
-  <circle cx="150" cy="136" r="22" fill="#E3F6EE" stroke="none"/>
-  <!-- bait station: white body, mint panel inset low-left, deeper-mint entrance, teal sensor light -->
-  <rect x="44" y="94" width="100" height="64" rx="12" fill="#fff"/>
-  <path d="M50 110c0-6 4-10 10-10h68c5 0 8 4 7 9l-4 33c-1 5-5 9-10 9H60c-6 0-10-4-10-10z" fill="#CDEFE2" stroke="none"/>
-  <rect x="44" y="94" width="100" height="64" rx="12"/>
-  <path d="M64 158v-16a12 12 0 0 1 24 0v16" fill="#8FD3C0"/>
-  <circle cx="118" cy="116" r="5" fill="#087E8B" stroke="none"/>
-  <path d="M64 94V78"/>
-  <path d="M55 72a13 13 0 0 1 18 0"/>
-  <line x1="30" y1="158" x2="182" y2="158"/>
-  <!-- done -->
-  <circle cx="146" cy="92" r="16" fill="#087E8B" stroke="#fff" stroke-width="3"/>
-  <path d="M139 92l5 5 9-10" stroke="#fff" stroke-width="2.9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 17 170 170" fill="none" stroke="#0A2342" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round">
+  <!-- one soft organic blob behind -->
+  <path d="M42 120c-8-26 16-48 42-44c16 2 28 8 34 20c26 0 46 14 42 38c-4 20-28 26-46 20c-18 12-52 10-64-6c-6-8-6-18-8-28z" fill="#E3F6EE" stroke="none"/>
+  <!-- bait station: pale mint body, deeper-mint entrance, teal sensor light -->
+  <rect x="60" y="104" width="80" height="56" rx="12" fill="#DDF3EA"/>
+  <path d="M77 160v-15a12 12 0 0 1 24 0v15" fill="#A9DFCB"/>
+  <circle cx="124" cy="120" r="5" fill="#087E8B" stroke="none"/>
+  <path d="M78 104V93"/>
+  <path d="M68 88a14 14 0 0 1 20 0"/>
+  <circle cx="140" cy="92" r="20" fill="#fff" stroke="none"/>
+  <circle cx="140" cy="92" r="16" fill="#0E9A9A" stroke="none"/>
+  <path d="M133 92l5 5 9-10" stroke="#fff" stroke-width="3"/>
+  <path d="M151 52l2.5-8M158 59l7-6.5M163 69l8-3"/>
 </svg>
