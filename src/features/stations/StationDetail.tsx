@@ -51,7 +51,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
   return (
     <div className="flex h-full flex-col">
       {/* Header */}
-      <div className="border-b border-line bg-gradient-to-b from-teal-soft/70 to-surface px-5 pb-4 pt-4">
+      <div className="border-b border-line bg-surface px-5 pb-4 pt-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
