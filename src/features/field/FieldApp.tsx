@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView } from '../../state/selectors';
-import { IconArrowLeft, IconBattery, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconExternal, IconPin, IconPlus, IconX } from '../../ui/icons';
+import { IconArrowLeft, IconBattery, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconPin, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -370,7 +370,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
             <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconBattery size={13} />Battery</span><span className="tabular text-[17px] font-semibold">{st.batteryPct}%</span></div>
           </div>
           <a href={maps} target="_blank" rel="noreferrer" className="mt-3 flex h-11 items-center justify-center gap-2 rounded-lg border border-line-strong text-[14px] font-medium text-ink active:bg-sunken">
-            <IconExternal size={16} />Navigate in Maps
+            Navigate in Maps
           </a>
         </section>
 
@@ -466,7 +466,7 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
         {editable && photos.length < 3 && (
           <button type="button" onClick={() => input.current?.click()} disabled={busy}
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line-strong text-[12px] font-medium text-ink-2 active:bg-sunken">
-            <IconPlus size={20} />{busy ? 'Adding…' : 'Add photo'}
+            {busy ? 'Adding…' : 'Add photo'}
           </button>
         )}
       </div>

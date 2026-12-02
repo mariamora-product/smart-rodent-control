@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { actions } from '../state/ops';
 import { navigate } from '../lib/router';
 import { Button } from '../ui/primitives';
-import { IconActivity, IconDroplet, IconReset, IconSignalOff } from '../ui/icons';
+import { IconActivity, IconDroplet, IconSignalOff } from '../ui/icons';
 import { toast } from '../ui/toast';
 
 const SCENARIOS = [
@@ -74,7 +74,7 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
             <Button size="sm" variant="danger" onClick={() => { actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info' }); navigate('/overview'); }}>Reset</Button>
           </div>
         ) : (
-          <Button size="sm" variant="ghost" icon={<IconReset />} onClick={() => setConfirmReset(true)}>Reset data</Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}>Reset data</Button>
         )}
       </div>
     </div>

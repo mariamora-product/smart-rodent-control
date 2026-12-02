@@ -130,11 +130,12 @@ function TestEvents({ inSidebar }: { inSidebar?: boolean }) {
         className={clsx(
           'inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[13px] font-medium transition-colors',
           inSidebar
-            ? clsx('w-full justify-center border-white/25 text-white/75 hover:bg-white/5 hover:text-white lg:justify-start', open && 'bg-white/10 text-white')
+            ? clsx('w-full justify-center border-white/25 text-white/75 hover:bg-white/5 hover:text-white', open && 'bg-white/10 text-white')
             : clsx('border-brand/60 text-[#06606a] hover:bg-teal-soft', open && 'border-brand bg-teal-soft'),
         )}
       >
-        <IconFlask className="shrink-0" />
+        {/* Icon only where the button has no room for its label (icon sidebar on tablet). */}
+        <IconFlask className={inSidebar ? 'shrink-0 lg:hidden' : 'hidden'} />
         <span className={inSidebar ? 'sr-only lg:not-sr-only' : undefined}>Test events</span>
       </button>
       {open && <DemoControls className={inSidebar ? 'fixed bottom-16 left-[76px] lg:left-[248px]' : undefined} onClose={() => { setOpen(false); btnRef.current?.focus(); }} />}

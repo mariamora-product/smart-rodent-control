@@ -6,7 +6,6 @@ import { actions, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../
 import { Button, DateTimeField, Field, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
-import { IconCheck, IconPlay } from '../../ui/icons';
 
 /** Suggest the field action that matches the originating alert. */
 export function defaultResolution(alertType?: string): ResolutionAction {
@@ -60,7 +59,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
           {(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="e.g. Replaced both inserts, no damage to housing." autoFocus />}
         </Field>
         <div className="flex gap-2">
-          <Button type="submit" variant="primary" icon={<IconCheck />} className={compact ? 'h-11 flex-1 text-[15px]' : ''}>Mark completed</Button>
+          <Button type="submit" variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''}>Mark completed</Button>
           <Button variant="ghost" onClick={() => { setMode(null); setError(null); }} className={compact ? 'h-11' : ''}>Back</Button>
         </div>
       </form>
@@ -128,12 +127,12 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
       )}
       <div className="flex flex-wrap gap-2">
         {wo.status === 'assigned' && (
-          <Button variant="primary" icon={<IconPlay />} className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
+          <Button variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
             Start work
           </Button>
         )}
         {wo.status === 'in_progress' && (compact || fieldDone) && (
-          <Button variant="primary" icon={<IconCheck />} className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
+          <Button variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
             Complete
           </Button>
         )}

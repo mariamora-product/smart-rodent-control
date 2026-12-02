@@ -10,7 +10,7 @@ import { useOps } from '../../state/ops';
 import { distanceM, useVmm } from '../../data/vmm';
 import { useNow, useStationView } from '../../state/selectors';
 import {
-  IconSearch, IconActivity, IconBattery, IconChevronRight, IconClock, IconDatabase, IconDroplet, IconPin, IconPlus, IconWrench, IconX,
+  IconSearch, IconActivity, IconBattery, IconChevronRight, IconClock, IconDatabase, IconDroplet, IconPin, IconWrench, IconX,
 } from '../../ui/icons';
 import { LineChart } from '../../ui/LineChart';
 import {
@@ -71,7 +71,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
           {/* While an alert waits for a work order, its own button is the one to use: one action, one place. */}
           {!st.openAlerts.some((a) => !st.openWorkOrders.some((w) => w.alertId === a.id)) && (
             <Tooltip interactive content="Creates a work order to send an operator to this station. You choose the task, who goes and by when.">
-              <Button variant="primary" size="sm" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id })}>
+              <Button variant="primary" size="sm" onClick={() => setCreate({ stationId: st.id })}>
                 Create intervention
               </Button>
             </Tooltip>
@@ -118,7 +118,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                         </Link>
                       ) : (
                         <>
-                          <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" variant="primary" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id, alertId: a.id })}>Create intervention</Button></Tooltip>
+                          <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" variant="primary" onClick={() => setCreate({ stationId: st.id, alertId: a.id })}>Create intervention</Button></Tooltip>
                         </>
                       )}
                     </div>
@@ -132,10 +132,10 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
 
         {/* Current readings */}
         <section className="border-t border-line px-5 py-4">
-          <SectionTitle action={<span className="text-[11.5px] text-ink-3">{isOffline ? 'Last known values' : `As of ${fmtDateTime(st.lastSeenAt)}`}</span>}>
+          <SectionTitle action={<span className={clsx('text-[11.5px]', isOffline ? 'font-medium text-ink-2' : 'text-ink-3')}>{isOffline ? `Last known values, ${fmtRelative(st.lastSeenAt, now)}` : `As of ${fmtDateTime(st.lastSeenAt)}`}</span>}>
             Telemetry
           </SectionTitle>
-          <dl className={clsx('mt-3 grid grid-cols-3 gap-2', isOffline && 'opacity-60')}>
+          <dl className="mt-3 grid grid-cols-3 gap-2">
             <Metric icon={<IconActivity size={14} />} label="Activity index" value={String(st.activityIndex)}
               sub={`${ratio.toFixed(1)}× baseline (${st.activityBaseline})`} warn={ratio >= THRESHOLDS.activityAttentionRatio && st.activityIndex >= THRESHOLDS.activityAttentionMin} />
             <Metric icon={<IconDroplet size={14} />} label="Bait level" value={`${st.baitPct}%`} sub="of 1.1 L" warn={st.baitPct <= THRESHOLDS.baitAttentionPct} />
