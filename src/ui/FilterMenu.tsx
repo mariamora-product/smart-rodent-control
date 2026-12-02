@@ -10,8 +10,9 @@ export type FilterSection = { id: string; title: string; options: FilterOption[]
  * Each section filters on its own; inside a section, ticked options combine with OR.
  * Keyboard: the button opens it, Tab moves through the checkboxes, Escape closes and returns focus.
  */
-export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'Filter' }: {
-  sections: FilterSection[]; onReset: () => void; resetLabel?: string; label?: string;
+/** With `summary`, the button reads "Label: summary" (one filter per button); without, it shows a count. */
+export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'Filter', summary, isDefault }: {
+  sections: FilterSection[]; onReset: () => void; resetLabel?: string; label?: string; summary?: string; isDefault?: boolean;
 }) {
   const id = useId();
   const btn = useRef<HTMLButtonElement>(null);
@@ -19,6 +20,7 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; maxH: number } | null>(null);
   const active = sections.reduce((n, s) => n + s.selected.size, 0);
+  const highlighted = summary !== undefined ? !isDefault : active > 0;
 
   useLayoutEffect(() => {
     if (!open || !btn.current || !pop.current) return;
@@ -55,11 +57,11 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
         onClick={() => setOpen((o) => !o)}
         className={clsx(
           'inline-flex h-8 items-center gap-2 rounded-lg border bg-surface px-3 text-[13px] font-medium transition-colors',
-          open || active ? 'border-navy text-navy' : 'border-line-strong text-ink-2 hover:border-ink-4',
+          open || highlighted ? 'border-navy text-navy' : 'border-line-strong text-ink-2 hover:border-ink-4',
         )}
       >
-        {label}
-        {active > 0 && <span className="tabular inline-flex min-w-[18px] justify-center rounded-full bg-navy px-1 text-[11px] font-semibold leading-[18px] text-white" aria-label={`${active} active`}>{active}</span>}
+        {summary !== undefined ? <span><span className="font-normal text-ink-3">{label}:</span> {summary}</span> : label}
+        {summary === undefined && active > 0 && <span className="tabular inline-flex min-w-[18px] justify-center rounded-full bg-navy px-1 text-[11px] font-semibold leading-[18px] text-white" aria-label={`${active} active`}>{active}</span>}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={clsx('transition-transform', open && 'rotate-180')}><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && createPortal(
@@ -70,11 +72,11 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
           aria-label={label}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } }}
           style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, maxHeight: pos?.maxH }}
-          className="scrollbar-thin fixed z-[70] w-[280px] overflow-y-auto rounded-xl border border-line bg-surface py-1.5 text-ink shadow-[0_1px_2px_rgba(10,35,66,0.06),0_10px_28px_rgba(10,35,66,0.12)]"
+          className="scrollbar-thin fixed z-[70] w-[260px] overflow-y-auto rounded-xl border border-line bg-surface py-1.5 text-ink shadow-[0_1px_2px_rgba(10,35,66,0.06),0_10px_28px_rgba(10,35,66,0.12)]"
         >
           {sections.map((s, i) => (
             <fieldset key={s.id} className={clsx('px-1.5 pb-1', i > 0 && 'mt-1 border-t border-line pt-1')}>
-              <legend className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3">{s.title}</legend>
+              <legend className={clsx('px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3', sections.length === 1 && 'sr-only')}>{s.title}</legend>
               {s.options.map((o) => (
                 <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-[13px] hover:bg-sunken">
                   <input type="checkbox" checked={s.selected.has(o.value)} onChange={() => toggle(s, o.value)} aria-label={o.text}

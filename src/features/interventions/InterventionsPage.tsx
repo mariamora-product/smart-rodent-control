@@ -87,26 +87,36 @@ export function InterventionsPage() {
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
             ]} />
             {view === 'orders' && (
-              <div className="ml-auto flex items-center gap-2">
-                <div className="relative w-[240px]">
-                  <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
-                  <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
-                </div>
-                <FilterMenu resetLabel="Reset to open work" onReset={resetFilters} sections={[
+              <>
+              <div className="flex flex-wrap items-center gap-2">
+                {/* One filter per dimension, each saying what it is set to. */}
+                <FilterMenu label="Status" isDefault={onlyOpen && statuses.size === OPEN_STATUSES.length}
+                  summary={onlyOpen && statuses.size === OPEN_STATUSES.length ? 'Open' : statuses.size === 0 || statuses.size === STATUS_ORDER_WO.length ? 'All' : statuses.size === 1 ? WO_STATUS_META[[...statuses][0] as WorkOrderStatus].label : `${statuses.size} selected`}
+                  resetLabel="Reset to open" onReset={() => setStatuses(new Set(OPEN_STATUSES))} sections={[
                   { id: 'status', title: 'Status', selected: statuses, onChange: setStatuses,
-                    options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: <WorkOrderStatusBadge status={st} />, count: counts.byStatus[st] })) },
+                    options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: <WorkOrderStatusBadge status={st} />, count: counts.byStatus[st] })) }]} />
+                <FilterMenu label="Operator" isDefault={who.size === 0}
+                  summary={who.size === 0 ? 'Anyone' : who.size === 1 ? ([...who][0] === 'unassigned' ? 'Unassigned' : op([...who][0])?.name ?? '1 selected') : `${who.size} selected`}
+                  resetLabel="Clear" onReset={() => setWho(new Set())} sections={[
                   { id: 'operator', title: 'Operator', selected: who, onChange: setWho,
                     options: [
                       ...load.map(({ op: o, open, overdue }) => ({ value: o.id, text: o.name, label: o.name, count: `${open} open${overdue ? ` · ${overdue} late` : ''}` })),
                       ...(unassigned > 0 ? [{ value: 'unassigned', text: 'Unassigned', label: 'Unassigned', count: `${unassigned} open` }] : []),
-                    ] },
+                    ] }]} />
+                <FilterMenu label="Due" isDefault={due.size === 0}
+                  summary={due.size === 0 ? 'Any' : due.size === 2 ? 'Overdue, today' : due.has('overdue') ? 'Overdue' : 'Today'}
+                  resetLabel="Clear" onReset={() => setDue(new Set())} sections={[
                   { id: 'due', title: 'Due', selected: due, onChange: setDue,
                     options: [
                       { value: 'overdue', text: 'Overdue', label: 'Overdue', count: counts.overdue },
                       { value: 'today', text: 'Due today', label: 'Due today', count: counts.today },
-                    ] },
-                ]} />
+                    ] }]} />
               </div>
+              <div className="relative ml-auto w-[240px]">
+                <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
+                <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
+              </div>
+              </>
             )}
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
