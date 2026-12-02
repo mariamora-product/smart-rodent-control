@@ -11,7 +11,7 @@
   <path d="M77 95V84"/>
   <path d="M66 80a13 13 0 0 1 22 0"/>
   <!-- big magnifier over the station's corner -->
-  <circle cx="137" cy="74" r="27" fill="#fff" stroke="none"/>
+  <circle cx="137" cy="74" r="28.5" fill="#fff" stroke="none"/>
   <circle cx="137" cy="74" r="23" fill="#E3F6EE"/>
   <path d="M129 66l16 16M145 66l-16 16"/>
   <path d="M155 92l18 20" stroke-width="8"/>

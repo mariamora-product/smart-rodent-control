@@ -10,8 +10,8 @@
   <circle cx="123" cy="114" r="4.8" fill="#0E9A9A" stroke="none"/>
   <path d="M77 95V84"/>
   <path d="M66 80a13 13 0 0 1 22 0"/>
-  <circle cx="142" cy="84" r="24" fill="#fff" stroke="none"/>
-  <circle cx="142" cy="84" r="20" fill="#0E9A9A" stroke="none"/>
-  <path d="M133 84l6.5 6.5L152 78" stroke="#fff" stroke-width="3.6"/>
+  <circle cx="137" cy="74" r="28.5" fill="#fff" stroke="none"/>
+  <circle cx="137" cy="74" r="24.7" fill="#0E9A9A" stroke="none"/>
+  <path d="M126.5 74l7.5 7.5 14-14" stroke="#fff" stroke-width="3.8"/>
   
 </svg>
