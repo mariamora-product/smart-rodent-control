@@ -24,7 +24,7 @@ export function App() {
         {page === 'analytics' && <AnalyticsPage />}
         {page === 'about' && <AboutPage />}
         {!['overview', 'stations', 'interventions', 'analytics', 'about'].includes(page) && (
-          <EmptyState title="Page not found" action={<Link to="/overview" className="font-medium text-brand-strong">Go to Overview</Link>} />
+          <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Page not found" action={<Link to="/overview" className="font-medium text-brand-strong">Go to Overview</Link>} />
         )}
       </AppShell>
       <Toaster />

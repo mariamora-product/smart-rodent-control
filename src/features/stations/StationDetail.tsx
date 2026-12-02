@@ -38,7 +38,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
   const vmm = useVmm();
 
   if (!st) {
-    return <EmptyState title="Station not found" body={`No station with id ${stationId}.`} />;
+    return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Station not found" body={`No station with id ${stationId}.`} />;
   }
 
   const readings = range === '7d' ? st.readings : st.readings.filter((r) => now - new Date(r.at).getTime() <= 24 * 3_600_000);

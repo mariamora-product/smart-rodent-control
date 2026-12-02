@@ -276,7 +276,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
             options={[{ value: 'todo', label: `To do ${open.length}` }, { value: 'done', label: 'Completed' }]} />
         </div>
         {list.length === 0 ? (
-          <EmptyState icon={<IconClipboard />} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
+          <EmptyState {...(tab === 'todo' ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/tools-down.svg`.replace('//illustrations', '/illustrations') } : { icon: <IconClipboard /> })} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
             body={tab === 'todo' ? 'New assignments from your supervisor will appear here.' : undefined} />
         ) : (
           <ul className="flex flex-col gap-2">
@@ -323,7 +323,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo?.alertId));
   const st = useStationView(wo?.stationId);
   const now = useNow();
-  if (!wo || !st) return <EmptyState title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
+  if (!wo || !st) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
   const maps = `https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lng}`;
   const checklist = wo.checklist ?? defaultChecklist(alert?.type);
   const left = checklist.filter((c) => !c.done).length;

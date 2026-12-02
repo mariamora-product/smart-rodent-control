@@ -12,7 +12,7 @@ const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m
 import { useVmm } from '../../data/vmm';
 import { useOps } from '../../state/ops';
 import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
-import { IconAlert, IconCheck, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
+import { IconAlert, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
 import { Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
 import { StationDetail } from '../stations/StationDetail';
 import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
@@ -205,7 +205,7 @@ export function OverviewPage() {
               </div>
               <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto">
                 {scopedQueue.length === 0 ? (
-                  <EmptyState icon={<IconCheck />} title="Nothing needs attention" body="No open alerts for the current filters." />
+                  <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/quiet-city.svg`.replace('//illustrations', '/illustrations')} title="Nothing needs attention" body="No open alerts for the current filters." />
                 ) : (
                   <ul className="divide-y divide-line">
                     {scopedQueue.map(({ alert, station, workOrder }) => {

@@ -123,7 +123,7 @@ export function InterventionsPage() {
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
             {view === 'dispatch' ? (
               toDispatch.length === 0 ? (
-                <EmptyState icon={<IconCheck />} title="Nothing to dispatch" body="Every open alert has a work order." />
+                <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/on-the-road.svg`.replace('//illustrations', '/illustrations')} title="Nothing to dispatch" body="Every open alert has a work order." />
               ) : (
                 <table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
                   <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
@@ -211,7 +211,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
   const now = useNow();
   const [note, setNote] = useState('');
 
-  if (!wo) return <EmptyState title="Work order not found" body={`${id} doesn't exist. It may have been removed by a data reset.`} />;
+  if (!wo) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Work order not found" body={`${id} doesn't exist. It may have been removed by a data reset.`} />;
   const op = operators.find((o) => o.id === wo.assignedTo);
 
   return (
