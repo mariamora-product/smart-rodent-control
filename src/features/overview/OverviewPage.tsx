@@ -1,3 +1,4 @@
+import { Checkbox } from '../../ui/Checkbox';
 import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
@@ -162,7 +163,7 @@ export function OverviewPage() {
             )}
             <div className="mt-2 border-t border-line pt-2">
               <label className="flex h-7 cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12.5px] hover:bg-sunken">
-                <input type="checkbox" checked={showRecords} onChange={(e) => setShowRecords(e.target.checked)} className="size-3.5 accent-[#0a2342]" />
+                <Checkbox size={14} checked={showRecords} onChange={(e) => setShowRecords(e.target.checked)} />
                 <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect x="1.5" y="1.5" width="8" height="8" rx="1" fill="white" stroke="#0a2342" strokeWidth="2" /></svg>
                 Public rat records
                 <span className="tabular ml-auto pl-4 text-ink-3">{vmm.state === 'ready' ? records.length : '…'}</span>

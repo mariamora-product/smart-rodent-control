@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Checkbox } from './Checkbox';
 
 export type FilterOption = { value: string; label: ReactNode; text: string; count?: ReactNode };
 export type FilterSection = { id: string; title: string; options: FilterOption[]; selected: Set<string>; onChange: (next: Set<string>) => void };
@@ -79,18 +80,24 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
               <legend className={clsx('px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3', sections.length === 1 && 'sr-only')}>{s.title}</legend>
               {s.options.map((o) => (
                 <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-[13px] hover:bg-sunken">
-                  <input type="checkbox" checked={s.selected.has(o.value)} onChange={() => toggle(s, o.value)} aria-label={o.text}
-                    className="size-[15px] shrink-0 accent-[#0a2342]" />
+                  <Checkbox checked={s.selected.has(o.value)} onChange={() => toggle(s, o.value)} aria-label={o.text} />
                   <span className="min-w-0 flex-1">{o.label}</span>
-                  {o.count !== undefined && <span className="tabular text-[12px] text-ink-3">{o.count}</span>}
+                  {/* Count as a soft pill, the same counter style as the rest of the product; an empty option reads quieter. */}
+                  {o.count !== undefined && (
+                    <span className={clsx('tabular inline-flex h-5 min-w-6 items-center justify-center rounded-full px-1.5 text-[11.5px] font-medium',
+                      o.count !== 0 && o.count !== '0' ? 'bg-[#dbe5f4] text-navy' : 'bg-sunken text-ink-4')}>{o.count}</span>
+                  )}
                 </label>
               ))}
             </fieldset>
           ))}
-          <div className="mt-1 flex items-center justify-between border-t border-line px-4 pb-1 pt-2.5 text-[13px]">
-            <button type="button" className="text-ink-3 hover:text-ink" onClick={onReset}>{resetLabel}</button>
-            <button type="button" className="font-medium text-navy hover:underline" onClick={close}>Done</button>
-          </div>
+          {/* Choices apply at once, so there is no Done: clicking outside or Escape closes, as in GitHub or Linear.
+              The reset link appears only once something differs from the default. */}
+          {highlighted && (
+            <div className="mt-1 border-t border-line px-1.5 pt-1">
+              <button type="button" className="flex min-h-8 w-full items-center rounded-lg px-2.5 text-left text-[13px] text-ink-2 hover:bg-sunken hover:text-ink" onClick={onReset}>{resetLabel}</button>
+            </div>
+          )}
         </div>,
         btn.current?.closest('dialog, [role=dialog], main, aside, nav, header') ?? document.body,
       )}
