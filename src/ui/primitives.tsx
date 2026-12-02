@@ -273,7 +273,7 @@ export function EmptyState({ icon, illustration, title, body, action }: { icon?:
 const control =
   'rounded-lg border border-line-strong bg-surface px-3 text-[13.5px] text-ink placeholder:text-ink-4 hover:border-ink-4 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-sunken';
 
-/** Field messages share one look: hint in grey, error in critical with an icon, both linked to the control. */
+/** Field messages share one look: hint in grey, error in critical text (no icon), both linked to the control. */
 export type FieldA11y = { 'aria-describedby'?: string; 'aria-invalid'?: true; 'aria-required'?: true };
 export function Field({ label, hint, error, required, children }: {
   label: string; hint?: string; error?: string | null; required?: boolean;
@@ -289,9 +289,7 @@ export function Field({ label, hint, error, required, children }: {
       </label>
       {children(id, a11y)}
       {error ? (
-        <p id={msg} className="flex items-start gap-1.5 text-[12.5px] font-medium text-critical">
-          <IconOctagon size={14} strokeWidth={2} className="mt-px shrink-0" />{error}
-        </p>
+        <p id={msg} className="text-[12.5px] font-medium text-critical">{error}</p>
       ) : hint ? <p id={msg} className="text-[12px] text-ink-3">{hint}</p> : null}
     </div>
   );
