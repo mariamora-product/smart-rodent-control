@@ -253,11 +253,15 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
   detail?: React.ReactNode; tone?: 'warn'; icon: React.ReactNode; accent: keyof typeof ACCENT;
 }) {
   return (
-    <Link to={to} className="min-w-0 rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] outline-offset-2 transition-shadow hover:shadow-[var(--shadow-pop)] sm:px-4 sm:py-3.5">
+    <Link to={to} className="group min-w-0 rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] outline-offset-2 ring-1 ring-transparent transition-[box-shadow,background-color] hover:bg-[#fbfcfd] hover:ring-brand/25 sm:px-4 sm:py-3.5">
       <div className="flex items-start gap-3">
         <span className={clsx('hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex', ACCENT[accent])}>{icon}</span>
         <div className="min-w-0 flex-1">
-          <span className="block truncate text-[12.5px] font-medium text-ink-2">{label}</span>
+          {/* Hover: a soft teal edge and an arrow say "this opens", without lifting the card. */}
+          <span className="flex items-center gap-1 text-[12.5px] font-medium text-ink-2">
+            <span className="truncate">{label}</span>
+            <IconChevronRight size={13} className="shrink-0 -translate-x-1 text-brand opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+          </span>
           {/* Source sits beside the number, so the title never has to share its line and wrap. */}
           <div className="flex items-center justify-between gap-2">
             <span className={clsx('tabular text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.02em] text-navy', value === null && 'text-ink-4', tone === 'warn' && '!text-attention')}>
