@@ -65,7 +65,10 @@ export function Select({ value, onChange, children, className, id, disabled, ...
     const above = r.top - 12;
     const up = below < 220 && above > below;
     const maxH = Math.min(320, up ? above : below);
-    setPos({ left: r.left, width: Math.max(r.width, 200), top: up ? r.top - 6 - Math.min(maxH, opts.length * 36 + 8) : r.bottom + 6, maxH });
+    // Fixed width; if it would run past the viewport, align it to the button's right edge (and never off-screen).
+    const width = Math.min(Math.max(r.width, 200), window.innerWidth - 16);
+    const left = r.left + width > window.innerWidth - 8 ? Math.max(8, Math.min(r.right, window.innerWidth - 8) - width) : r.left;
+    setPos({ left, width, top: up ? r.top - 6 - Math.min(maxH, opts.length * 36 + 8) : r.bottom + 6, maxH });
   }, [open, opts.length]);
 
   useEffect(() => {
@@ -135,7 +138,7 @@ export function Select({ value, onChange, children, className, id, disabled, ...
           role="listbox"
           aria-label={rest['aria-label']}
           tabIndex={-1}
-          style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, minWidth: pos?.width, maxHeight: pos?.maxH }}
+          style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: pos?.width, maxHeight: pos?.maxH }}
           className="scrollbar-thin fixed z-[70] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-pop)]"
         >
           {opts.map((o, i) => (

@@ -195,7 +195,11 @@ export function OverviewPage() {
           ) : (
             <>
               <div className="border-b border-line bg-gradient-to-b from-teal-soft/70 to-surface px-5 py-3.5">
-                <SectionTitle level={2} action={<span className="text-[12px] text-ink-3">{scopedQueue.length} open</span>}>Needs attention</SectionTitle>
+                <SectionTitle level={2}>
+                  <span className="inline-flex items-center gap-2">Needs attention
+                    <span className="tabular rounded-full bg-[#dbe5f4] px-2 text-[11.5px] font-semibold leading-5 tracking-normal text-navy" aria-label={`${scopedQueue.length} open`}>{scopedQueue.length}</span>
+                  </span>
+                </SectionTitle>
                 <p className="mt-1 text-[12px] text-ink-3">Without a work order first, then by severity and age.</p>
               </div>
               <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto">
