@@ -225,3 +225,5 @@ Hover and keyboard highlight are neutral grey (`sunken`) everywhere. Selected is
 picked day or quick pick, a navy check in lists, a navy tint with a left bar on table rows, a navy ring on the map. Teal,
 the secondary colour, is kept for focus rings, data marks and the SRC sensors tag, so a teal tint never has to mean both
 "data" and "you're pointing here". Tea Green stays on dark surfaces only (logo tile, sidebar avatar, counters).
+Row and card hover uses `canvas` (the lightest grey), never `sunken`, so soft badges inside a hovered row keep their
+edge. Option highlight in menus stays `sunken`, since menus hold no badges.

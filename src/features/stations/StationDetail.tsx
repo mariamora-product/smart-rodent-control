@@ -112,8 +112,9 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                     {!wo && <p className="mt-1.5 text-[13px] text-ink"><span className="font-medium text-[#06606a]">Suggested:</span> {alertSuggestion(a.type, a.severity)}</p>}
                     <div className="mt-2 flex items-center gap-2 text-[12.5px]">
                       {wo ? (
-                        <Link to={`/interventions/${wo.id}`} className="inline-flex items-center gap-1.5 font-medium text-brand-strong hover:underline">
-                          {wo.id} <WorkOrderStatusBadge status={wo.status} />
+                        <Link to={`/interventions/${wo.id}`} className="group inline-flex items-center gap-1.5 font-medium text-brand-strong">
+                          {/* Only the id underlines on hover; the status badge is not link text. */}
+                          <span className="underline-offset-2 group-hover:underline">{wo.id}</span> <WorkOrderStatusBadge status={wo.status} />
                         </Link>
                       ) : (
                         <>
@@ -221,7 +222,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
             <ul className="mt-2 flex flex-col divide-y divide-line">
               {st.openWorkOrders.map((w) => (
                 <li key={w.id}>
-                  <Link to={`/interventions/${w.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-sunken">
+                  <Link to={`/interventions/${w.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-canvas">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium">{w.title}</span>
                       <span className="text-[12px] text-ink-3">{w.id} · <PriorityBadge priority={w.priority} /></span>

@@ -113,7 +113,7 @@ export function StationsPage() {
                     {th('status', 'Status', 'pl-5')}
                     {th('id', 'Station')}
                     {th('neighborhood', 'District', secondary)}
-                    {th('activity', 'Activity', '', <Tooltip content={<><strong className="font-semibold">Activity index</strong> (0–100) from the motion sensors, then how it compares with this station’s usual level over the last 7 days. “2.0×” means twice as busy as usual. Not a count of rats.</>}><span className="inline-flex size-4 items-center justify-center rounded-full border border-line-strong text-[10px] font-semibold text-ink-2" aria-label="What is activity?">?</span></Tooltip>)}
+                    {th('activity', 'Activity', '', <Tooltip title="Activity index" content={<>A 0–100 score from the motion sensors. The second number compares it with this station’s usual level over the last 7 days: “2.0×” means twice as busy. Not a count of rats.</>}><span className="inline-flex size-4 items-center justify-center rounded-full border border-line-strong text-[10px] font-semibold text-ink-2" aria-label="What is activity?">?</span></Tooltip>)}
                     {th('bait', 'Bait')}
                     {th('battery', 'Battery', secondary)}
                     {th('lastSeen', 'Last check-in', secondary)}

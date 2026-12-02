@@ -238,7 +238,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         {st && (
           <section className="px-5 py-4">
             <SectionTitle action={<SourceTag source="simulated" />}>Station</SectionTitle>
-            <Link to={`/overview?station=${st.id}`} className="mt-2.5 flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 hover:bg-sunken">
+            <Link to={`/overview?station=${st.id}`} className="mt-2.5 flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 hover:bg-canvas">
               <IconPin className="text-ink-3" />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{st.name}</span>

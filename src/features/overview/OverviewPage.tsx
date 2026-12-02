@@ -184,7 +184,7 @@ export function OverviewPage() {
           {selected ? (
             <>
               {pos >= 0 && (
-                <nav aria-label="Move through the attention queue" className="flex items-center justify-between gap-2 border-b border-line bg-canvas px-3 py-1.5 text-[12.5px]">
+                <nav aria-label="Move through the attention queue" className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1.5 text-[12.5px]">
                   <Button size="sm" variant="ghost" onClick={() => step(-1)} aria-keyshortcuts="k">‹ Previous</Button>
                   <span className="tabular text-ink-3">Alert {pos + 1} of {queueStations.length} · <kbd className="font-sans">J</kbd>/<kbd className="font-sans">K</kbd></span>
                   <Button size="sm" variant="ghost" onClick={() => step(1)} aria-keyshortcuts="j">Next ›</Button>

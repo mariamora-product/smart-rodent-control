@@ -119,7 +119,7 @@ export function StatusBadge({ status, className, tip = true }: { status: Station
       {m.label}
     </span>
   );
-  return tip ? <Tooltip content={<><strong className="font-semibold">{m.label}.</strong> {STATUS_HELP[status]}</>}>{badge}</Tooltip> : badge;
+  return tip ? <Tooltip title={<span className="inline-flex items-center gap-1.5"><StatusGlyph status={status} />{m.label}</span>} content={STATUS_HELP[status]}>{badge}</Tooltip> : badge;
 }
 
 // Badge style A: soft tint background, icon + label in the dark tone of the same hue.
@@ -144,7 +144,7 @@ export function SeverityBadge({ severity, tip = true }: { severity: Severity; ti
       {s.label}
     </span>
   );
-  return tip ? <Tooltip content={<><strong className="font-semibold">{s.label} severity.</strong> {SEV_HELP[severity]}</>}>{badge}</Tooltip> : badge;
+  return tip ? <Tooltip title={`${s.label} severity`} content={SEV_HELP[severity]}>{badge}</Tooltip> : badge;
 }
 
 /** Generic feedback badge (style A) for error / warning / success messages. */
@@ -181,13 +181,13 @@ export function PriorityBadge({ priority, tip = true }: { priority: Priority; ti
     </span>
   );
   return tip
-    ? <Tooltip content={<><strong className="font-semibold">{p.label} priority.</strong> How soon the team should do this work. Suggested from the alert’s severity; the supervisor can change it.</>}>{badge}</Tooltip>
+    ? <Tooltip title={`${p.label} priority`} content={<>How soon the team should do this work. Suggested from the alert’s severity; the supervisor can change it.</>}>{badge}</Tooltip>
     : badge;
 }
 
 export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: string; dot: string }> = {
   new: { label: 'New', cls: 'bg-teal-soft text-[#06606a]', dot: 'bg-brand' },
-  assigned: { label: 'Assigned', cls: 'bg-[#e4e9f0] text-navy ring-1 ring-inset ring-navy/10', dot: 'bg-navy' },
+  assigned: { label: 'Assigned', cls: 'bg-[#dbe5f4] text-navy', dot: 'bg-navy' },
   in_progress: { label: 'In progress', cls: 'bg-attention-soft text-attention', dot: 'bg-attention-fill' },
   completed: { label: 'Completed', cls: 'bg-healthy-soft text-healthy', dot: 'bg-healthy-fill' },
   cancelled: { label: 'Cancelled', cls: 'bg-surface text-ink-3 ring-1 ring-inset ring-line-strong line-through decoration-ink-4', dot: 'bg-ink-4' },
@@ -230,7 +230,7 @@ export function SourceTag({ source, label, className, tip = true }: { source: So
       {label ?? s.label}
     </span>
   );
-  return tip ? <Tooltip className="inline-flex rounded-full outline-offset-2" content={<><strong className="font-semibold">Source: {s.label}.</strong> {s.title}</>}>{tag}</Tooltip> : tag;
+  return tip ? <Tooltip className="inline-flex rounded-full outline-offset-2" title={<span className="inline-flex items-center gap-1.5"><s.Icon size={13} className="text-ink-3" />{s.label}</span>} content={s.title}>{tag}</Tooltip> : tag;
 }
 
 // ── Data display ───────────────────────────────────────────────────────────
