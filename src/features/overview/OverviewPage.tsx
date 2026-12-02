@@ -117,6 +117,15 @@ export function OverviewPage() {
 
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         <div className="relative h-[460px] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
+          <label className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-3 focus-within:top-3 focus-within:z-20 focus-within:flex focus-within:flex-col focus-within:gap-1 focus-within:rounded-xl focus-within:bg-surface focus-within:p-2.5 focus-within:text-[12px] focus-within:font-medium focus-within:shadow-[var(--shadow-pop)]">
+            Go to a station on the map
+            <select className="h-8 rounded-lg border border-line-strong bg-surface px-2 text-[13px]" value={selected ?? ''} onChange={(e) => select(e.target.value || undefined)}>
+              <option value="">Choose a station ({visible.length})</option>
+              {[...visible].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name)).map((v) => (
+                <option key={v.id} value={v.id}>{STATUS_META[v.status].label}: {v.name} ({v.id})</option>
+              ))}
+            </select>
+          </label>
           <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
           {/* Legend + status filter in one control */}
           <div className="absolute bottom-3 left-3 rounded-xl bg-surface/95 p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
@@ -175,7 +184,7 @@ export function OverviewPage() {
           ) : (
             <>
               <div className="border-b border-line bg-gradient-to-b from-teal-soft/70 to-surface px-5 py-3.5">
-                <SectionTitle action={<span className="text-[12px] text-ink-3">{scopedQueue.length} open</span>}>Needs attention</SectionTitle>
+                <SectionTitle level={2} action={<span className="text-[12px] text-ink-3">{scopedQueue.length} open</span>}>Needs attention</SectionTitle>
                 <p className="mt-1 text-[12px] text-ink-3">Untriaged first, then by severity and age.</p>
               </div>
               <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto">

@@ -61,10 +61,11 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
   );
 }
 
-export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
+export function SectionTitle({ children, action, className, level = 3 }: { children: ReactNode; action?: ReactNode; className?: string; level?: 2 | 3 }) {
+  const H = level === 2 ? 'h2' : 'h3';
   return (
     <div className={clsx('flex items-center justify-between gap-3', className)}>
-      <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{children}</h3>
+      <H className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{children}</H>
       {action}
     </div>
   );
@@ -281,7 +282,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
           onClick={() => onChange(o.value)}
           className={clsx(
             touch ? 'h-11 rounded-md px-4 text-[14px] font-medium transition-colors' : 'h-7 rounded-md px-2.5 text-[12.5px] font-medium transition-colors',
-            value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-ink shadow-[var(--shadow-card)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-3 hover:text-ink',
+            value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-ink shadow-[var(--shadow-card)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink',
           )}
         >
           {o.label}

@@ -111,7 +111,7 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
                 <tr key={r.id}>
                   <td className="tabular whitespace-nowrap">{fmtDate(r.date)}</td>
                   <td className="text-ink-2">{r.method ?? '—'}</td>
-                  <td className="text-ink-2">{r.waterBody ? titleCase(r.waterBody) : <span className="text-ink-4">Not recorded</span>}</td>
+                  <td className="text-ink-2">{r.waterBody ? titleCase(r.waterBody) : <span className="text-ink-3">Not recorded</span>}</td>
                   <td className="tabular text-right text-ink-2">{r.individualCount ?? <span className="text-ink-4">—</span>}</td>
                 </tr>
               ))}
@@ -247,7 +247,7 @@ function BarRows({ data, ariaLabel }: { data: { label: string; value: number; no
         <li key={d.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-[13px]">
           <span className="truncate text-ink-2" title={d.label}>{d.label}</span>
           <span className="h-2 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${(d.value / max) * 100}%` }} /></span>
-          <span className="tabular min-w-8 text-right font-medium">{d.value}{d.note && <span className="ml-1 font-normal text-ink-4">{d.note}</span>}</span>
+          <span className="tabular min-w-8 text-right font-medium">{d.value}{d.note && <span className="ml-1 font-normal text-ink-3">{d.note}</span>}</span>
         </li>
       ))}
     </ul>

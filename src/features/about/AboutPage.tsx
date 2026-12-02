@@ -8,7 +8,7 @@ export function AboutPage() {
   return (
     <>
       <PageHeader title="About" meta="Data sources, status rules and methodology" />
-      <div className="scrollbar-thin flex-1 overflow-y-auto">
+      <div className="scrollbar-thin flex-1 overflow-y-auto" tabIndex={0} role="region" aria-label="About this prototype">
         <div className="mx-auto flex max-w-[860px] flex-col gap-5 px-5 py-6">
           <Card className="p-6">
             <h2 className="text-[16px] font-semibold">Smart Rodent Control</h2>

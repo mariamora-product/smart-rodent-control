@@ -108,7 +108,7 @@ export function StationsPage() {
                     {th('status', 'Status', 'pl-5')}
                     {th('id', 'Station')}
                     {th('neighborhood', 'District', secondary)}
-                    {th('activity', <span title="Activity index (0–100) and how it compares with this station's own baseline">Activity <span className="font-normal text-ink-4">· vs usual</span></span>)}
+                    {th('activity', <span title="Activity index (0–100) and how it compares with this station's own baseline">Activity <span className="font-normal text-ink-3">· vs usual</span></span>)}
                     {th('bait', 'Bait')}
                     {th('battery', 'Battery', secondary)}
                     {th('lastSeen', 'Last check-in', secondary)}
