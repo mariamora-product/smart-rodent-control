@@ -65,7 +65,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
               <span className="inline-flex items-center gap-1"><IconClock size={13} />Last check-in {fmtRelative(st.lastSeenAt, now)}</span>
             </p>
           </div>
-          {onClose && <IconButton label="Close station details" onClick={onClose}><IconX /></IconButton>}
+          {onClose && <IconButton label="Close station details" onClick={onClose} className="max-lg:hidden"><IconX /></IconButton>}
         </div>
         <div className="mt-3.5 flex gap-2">
           {/* While an alert waits for a work order, its own button is the one to use: one action, one place. */}

@@ -15,7 +15,7 @@ import { CreateInterventionDialog, type CreateTarget } from './CreateInterventio
 import { LOCAL_TZ } from '../../lib/time';
 import { IconCheck, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
-  Avatar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
+  Avatar, BackBar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
 import { useStationView } from '../../state/selectors';
 import { WorkOrderActions } from './WorkOrderActions';
@@ -241,8 +241,9 @@ export function InterventionsPage() {
         </div>
         <CreateInterventionDialog target={create} onClose={() => setCreate(null)} onCreated={(id) => navigate(`/interventions/${id}`)} />
         {selected && (
-          <aside aria-label="Work order details" className="fixed inset-0 z-40 bg-surface lg:static lg:z-auto lg:w-[460px] lg:shrink-0 lg:border-l lg:border-line">
-            <WorkOrderDetail id={selected} onClose={() => navigate('/interventions')} />
+          <aside aria-label="Work order details" className="fixed inset-0 z-40 flex flex-col bg-surface lg:static lg:z-auto lg:w-[460px] lg:shrink-0 lg:border-l lg:border-line">
+            <BackBar label="Work orders" onBack={() => navigate('/interventions')} />
+            <div className="min-h-0 flex-1"><WorkOrderDetail id={selected} onClose={() => navigate('/interventions')} /></div>
           </aside>
         )}
       </div>
@@ -272,7 +273,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
             <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.015em]">{wo.title}</h2>
             <p className="mt-0.5 font-mono text-[12px] text-ink-3">{wo.id}</p>
           </div>
-          <IconButton label="Close work order" onClick={onClose}><IconX /></IconButton>
+          <IconButton label="Close work order" onClick={onClose} className="max-lg:hidden"><IconX /></IconButton>
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
           <div><dt className="text-[12px] text-ink-3">Assignee</dt><dd className="mt-0.5">{op ? <span className="inline-flex items-center gap-1.5"><Avatar initials={op.initials} />{op.name}</span> : <span className="text-attention">Unassigned</span>}</dd></div>

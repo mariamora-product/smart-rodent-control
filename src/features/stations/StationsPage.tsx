@@ -8,7 +8,7 @@ import { navigate, useRoute } from '../../lib/router';
 import { fmtRelative } from '../../lib/time';
 import { useNow, useStationViews, type StationView } from '../../state/selectors';
 import { IconArrowDown, IconArrowUp, IconSearch } from '../../ui/icons';
-import { Button, EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
+import { BackBar, Button, EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
 import { StationDetail } from './StationDetail';
 
 type SortKey = 'status' | 'id' | 'neighborhood' | 'activity' | 'bait' | 'battery' | 'lastSeen';
@@ -204,8 +204,9 @@ export function StationsPage() {
           </div>
         </div>
         {selected && (
-          <aside aria-label="Station details" className="fixed inset-0 z-40 bg-surface lg:absolute lg:inset-y-0 lg:left-auto lg:right-0 lg:z-20 lg:w-[440px] lg:border-l lg:border-line lg:shadow-[-12px_0_32px_rgba(10,35,66,0.08)]">
-            <StationDetail stationId={selected} onClose={() => navigate('/stations')} />
+          <aside aria-label="Station details" className="fixed inset-0 z-40 flex flex-col bg-surface lg:absolute lg:inset-y-0 lg:left-auto lg:right-0 lg:z-20 lg:w-[440px] lg:border-l lg:border-line lg:shadow-[-12px_0_32px_rgba(10,35,66,0.08)]">
+            <BackBar label="Stations" onBack={() => navigate('/stations')} />
+            <div className="min-h-0 flex-1"><StationDetail stationId={selected} onClose={() => navigate('/stations')} /></div>
           </aside>
         )}
       </div>

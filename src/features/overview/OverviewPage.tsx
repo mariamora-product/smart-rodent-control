@@ -13,7 +13,7 @@ import { useVmm } from '../../data/vmm';
 import { useOps } from '../../state/ops';
 import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
 import { IconAlert, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
-import { Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
+import { BackBar, Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
 import { StationDetail } from '../stations/StationDetail';
 import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
 
@@ -201,8 +201,19 @@ export function OverviewPage() {
         <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex-col border-line bg-surface lg:flex lg:border-l', selected ? 'fixed inset-0 z-40 flex lg:static lg:z-auto lg:w-[440px]' : clsx('md:flex md:border-t lg:w-[380px] lg:border-t-0', pane === 'list' ? 'flex' : 'hidden'))}>
           {selected ? (
             <>
+              <BackBar label={pane === 'map' ? 'Map' : 'Needs attention'} onBack={() => select()}>
+                {pos >= 0 && <>
+                  <button type="button" aria-label="Previous alert" onClick={() => step(-1)} className="inline-flex size-10 items-center justify-center rounded-lg text-ink-2 active:bg-canvas">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  <span className="tabular text-[12.5px] text-ink-3">{pos + 1} / {queueStations.length}</span>
+                  <button type="button" aria-label="Next alert" onClick={() => step(1)} className="inline-flex size-10 items-center justify-center rounded-lg text-ink-2 active:bg-canvas">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
+                </>}
+              </BackBar>
               {pos >= 0 && (
-                <nav aria-label="Move through the attention queue" className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1.5 text-[12.5px]">
+                <nav aria-label="Move through the attention queue" className="hidden lg:flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1.5 text-[12.5px]">
                   <Button size="sm" variant="ghost" onClick={() => step(-1)} aria-keyshortcuts="k">‹ Previous</Button>
                   <span className="tabular text-ink-3">Alert {pos + 1} of {queueStations.length}<span className="hidden lg:inline"> · <kbd className="font-sans">J</kbd>/<kbd className="font-sans">K</kbd></span></span>
                   <Button size="sm" variant="ghost" onClick={() => step(1)} aria-keyshortcuts="j">Next ›</Button>
