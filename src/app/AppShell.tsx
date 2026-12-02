@@ -31,19 +31,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh">
-      <aside className="relative hidden w-[240px] shrink-0 flex-col overflow-hidden bg-navy text-white md:flex">
+      {/* Icons only on tablet (md), full labels from lg */}
+      <aside className="relative hidden w-[68px] shrink-0 flex-col overflow-hidden bg-navy text-white md:flex lg:w-[240px]">
         {/* Soft brand glow, purely decorative */}
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(8_126_139/0.45),transparent_65%)]" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(199_255_218/0.10),transparent_65%)]" />
         <div className="relative flex h-16 items-center gap-2.5 px-4">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
-          <div className="leading-tight">
+          <div className="hidden leading-tight lg:block">
             <div className="whitespace-nowrap text-[13.5px] font-semibold tracking-[-0.01em]">Smart Rodent Control</div>
             <div className="text-[11px] text-mint/70">Operations · Antwerp</div>
           </div>
         </div>
         <nav aria-label="Primary" className="relative flex flex-col gap-0.5 px-3 pt-3">
-          <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35">Workspace</p>
+          <p className="hidden px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35 lg:block">Workspace</p>
           {NAV.map((n) => {
             const active = segments[0] === n.match;
             const Icon = n.icon;
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={n.to}
                 to={n.to}
                 aria-current={active ? 'page' : undefined}
+                title={n.label}
                 className={clsx(
                   'group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
                   active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white',
@@ -59,9 +61,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {active && <span aria-hidden="true" className="absolute -left-3 top-1.5 h-6 w-[3px] rounded-r-full bg-mint" />}
                 <Icon className={active ? 'text-mint' : 'text-white/45 group-hover:text-white/80'} />
-                {n.label}
+                <span className="sr-only lg:not-sr-only">{n.label}</span>
                 {n.badge && openWos > 0 && (
-                  <span className="tabular ml-auto rounded-full bg-mint px-1.5 text-[11px] font-semibold text-navy">{openWos}</span>
+                  <span className="tabular absolute left-6 top-0.5 rounded-full bg-mint px-1.5 text-[11px] font-semibold text-navy lg:static lg:ml-auto">{openWos}</span>
                 )}
               </Link>
             );
@@ -70,14 +72,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="relative mt-auto flex flex-col gap-2.5 p-3">
           <div className="flex items-center gap-2.5 px-1 pt-1">
             <span className="inline-flex size-8 items-center justify-center rounded-full bg-teal text-[11px] font-semibold text-white ring-2 ring-white/10">AS</span>
-            <span className="leading-tight">
+            <span className="hidden leading-tight lg:inline">
               <span className="block text-[12.5px] font-medium">Alex Santos</span>
               <span className="text-[11.5px] text-white/50">Pest control supervisor</span>
             </span>
           </div>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto md:overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
         <MobileNav />
         {children}
       </div>

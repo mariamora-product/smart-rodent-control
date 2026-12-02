@@ -37,6 +37,8 @@ export function OverviewPage() {
   const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
   const [showRecords, setShowRecords] = useState(true);
   const [create, setCreate] = useState<CreateTarget | null>(null);
+  // The legend covers part of the map: folded by default on smaller screens.
+  const [legendOpen, setLegendOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches);
   const vmm = useVmm();
   const records = vmm.state === 'ready' ? vmm.data.antwerp : [];
 
@@ -113,15 +115,19 @@ export function OverviewPage() {
             : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
       </div>
 
-      <div className="flex min-h-[520px] flex-1 lg:min-h-0">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+        <div className="relative h-[460px] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
           <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
           {/* Legend + status filter in one control */}
           <div className="absolute bottom-3 left-3 rounded-xl bg-surface/95 p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
-            <div className="mb-1.5 flex items-center justify-between gap-4 px-1">
-              <span className="text-[11.5px] font-semibold text-ink-2">Smart stations</span>
+            <div className={clsx('flex items-center justify-between gap-4 px-1', legendOpen && 'mb-1.5')}>
+              <button className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink-2" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
+                <IconChevronRight className={clsx('transition-transform', legendOpen && 'rotate-90')} size={13} />
+                Smart stations{!legendOpen && statuses.size > 0 && <span className="font-normal text-ink-3">· filtered</span>}
+              </button>
               <SourceTag source="simulated" />
             </div>
+            {legendOpen && <>
             <div className="flex flex-col">
               {STATUS_ORDER.map((s) => {
                 const on = statuses.size === 0 || statuses.has(s);
@@ -150,10 +156,11 @@ export function OverviewPage() {
                 <SourceTag source="official" />
               </div>
             </div>
+            </>}
           </div>
         </div>
 
-        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex flex-col border-l border-line bg-surface', selected ? 'fixed inset-0 z-30 lg:static lg:z-auto lg:w-[440px]' : 'hidden w-[380px] lg:flex')}>
+        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex flex-col border-line bg-surface lg:border-l', selected ? 'fixed inset-0 z-30 lg:static lg:z-auto lg:w-[440px]' : 'border-t lg:w-[380px] lg:border-t-0')}>
           {selected ? (
             <>
               {pos >= 0 && (
@@ -171,7 +178,7 @@ export function OverviewPage() {
                 <SectionTitle action={<span className="text-[12px] text-ink-3">{scopedQueue.length} open</span>}>Needs attention</SectionTitle>
                 <p className="mt-1 text-[12px] text-ink-3">Untriaged first, then by severity and age.</p>
               </div>
-              <div className="scrollbar-thin flex-1 overflow-y-auto">
+              <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto">
                 {scopedQueue.length === 0 ? (
                   <EmptyState icon={<IconCheck />} title="Nothing needs attention" body="No open alerts for the current filters." />
                 ) : (
