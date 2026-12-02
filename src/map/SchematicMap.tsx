@@ -66,11 +66,13 @@ export function SchematicMap({ stations, records = [], selectedId, onSelect }: {
           const sel = s.id === selectedId;
           const r = s.status === 'healthy' ? 7 : 10;
           return (
-            <g key={s.id} transform={`translate(${x},${y})`} className="cursor-pointer" role="button" tabIndex={0}
+            <g key={s.id} transform={`translate(${x},${y})`} className="group cursor-pointer outline-none" role="button" tabIndex={0}
               aria-label={`${s.name}, ${STATUS_META[s.status].label}`} aria-pressed={sel}
               onClick={() => onSelect(s.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(s.id))}>
+              {/* Selection ring in the station's own colour. Keyboard focus gets a round ring, not the browser's square. */}
               {sel && <circle r={r + 16} fill={c} opacity="0.18" />}
-              {sel && <circle r={r + 9} fill="none" stroke="#16181d" strokeWidth="4" />}
+              {sel && <circle r={r + 9} fill="none" stroke={c} strokeWidth="4" />}
+              <circle r={r + 13} fill="none" stroke="#087e8b" strokeWidth="2.5" strokeDasharray="4 3" className="opacity-0 group-focus-visible:opacity-100" />
               {s.status === 'healthy' && <circle r={r} fill={c} stroke="white" strokeWidth="3" />}
               {s.status === 'attention' && <path d={`M0 ${-r - 1} L${r + 1} ${r - 1} L${-r - 1} ${r - 1}Z`} fill={c} stroke="white" strokeWidth="3" strokeLinejoin="round" />}
               {s.status === 'critical' && <path d={`M0 ${-r - 1} L${r + 1} 0 L0 ${r + 1} L${-r - 1} 0Z`} fill={c} stroke="white" strokeWidth="3" strokeLinejoin="round" />}

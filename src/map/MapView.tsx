@@ -24,8 +24,10 @@ function glyph(status: StationStatus | 'record', selected = false): ImageData {
   g.lineJoin = 'round';
   if (selected) {
     g.beginPath(); g.arc(m, m, m - 3 * px, 0, Math.PI * 2);
-    g.lineWidth = 3 * px; g.strokeStyle = '#0a2342'; g.stroke();
-    g.fillStyle = 'rgba(8,126,139,0.14)'; g.fill();
+    // Ring and halo in the station's own status colour.
+    const hex = status === 'record' ? '#0a2342' : STATUS_META[status].hex;
+    g.fillStyle = hex + '2e'; g.fill();
+    g.lineWidth = 3 * px; g.strokeStyle = hex; g.stroke();
     return g.getImageData(0, 0, size, size);
   }
   if (status === 'record') {
@@ -115,7 +117,7 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
       }
       (['healthy', 'attention', 'critical', 'offline'] as StationStatus[]).forEach((s) => m.addImage(`st-${s}`, glyph(s), { pixelRatio: 2 }));
       m.addImage('rec', glyph('record'), { pixelRatio: 2 });
-      m.addImage('sel', glyph('healthy', true), { pixelRatio: 2 });
+      (['healthy', 'attention', 'critical', 'offline'] as StationStatus[]).forEach((s) => m.addImage(`sel-${s}`, glyph(s, true), { pixelRatio: 2 }));
 
       // City of Antwerp boundary (NGI/IGN, municipality 11002): the area SRC covers.
       // Everything outside is dimmed so neighbouring towns on the basemap don't read as covered.
@@ -127,7 +129,7 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
       m.addSource('selected', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 
       m.addLayer({ id: 'records', type: 'symbol', source: 'records', layout: { 'icon-image': 'rec', 'icon-allow-overlap': true } });
-      m.addLayer({ id: 'selected', type: 'symbol', source: 'selected', layout: { 'icon-image': 'sel', 'icon-allow-overlap': true } });
+      m.addLayer({ id: 'selected', type: 'symbol', source: 'selected', layout: { 'icon-image': ['concat', 'sel-', ['get', 'status']], 'icon-allow-overlap': true } });
       m.addLayer({
         id: 'stations', type: 'symbol', source: 'stations',
         layout: {
@@ -173,7 +175,7 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
     const s = stations.find((x) => x.id === selectedId);
     (map.current.getSource('selected') as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: s ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: {} }] : [],
+      features: s ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { status: s.status } }] : [],
     });
     if (s) {
       const b = map.current.getBounds();
