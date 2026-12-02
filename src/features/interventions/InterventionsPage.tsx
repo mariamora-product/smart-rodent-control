@@ -47,6 +47,9 @@ export function InterventionsPage() {
     const mine = wos.filter((w) => w.assignedTo === o.id && isOpenWorkOrder(w));
     return { op: o, open: mine.length, overdue: mine.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length };
   }), [operators, wos, now]);
+  const unassigned = useMemo(() => wos.filter((w) => !w.assignedTo && isOpenWorkOrder(w)).length, [wos]);
+  // The operator cards are the one operator filter: they show load and filter the list. Click again to clear.
+  const pickWho = (id: string) => { if (tab === 'dispatch') setTab('open'); setWho(who === id ? 'any' : id); };
 
   const counts = useMemo(() => ({
     dispatch: toDispatch.length,
@@ -89,11 +92,6 @@ export function InterventionsPage() {
               <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
               <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
             </div>
-            {tab !== 'dispatch' && <Select aria-label="Filter by operator" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-[190px]">
-              <option value="any">Any operator</option>
-              <option value="unassigned">Unassigned</option>
-              {operators.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-            </Select>}
             {tab === 'open' && (
               <Select aria-label="Filter by due date" value={due} onChange={(e) => setDue(e.target.value as Due)} className="h-8 w-[150px]">
                 <option value="any">Any due date</option>
@@ -102,10 +100,10 @@ export function InterventionsPage() {
               </Select>
             )}
           </div>
-          {(tab === 'open' || tab === 'dispatch') && (
-            <div className="flex gap-2 overflow-x-auto border-b border-line bg-canvas px-5 py-2" role="group" aria-label="Open work by operator">
+          {(
+            <div className="flex gap-2 overflow-x-auto border-b border-line bg-canvas px-5 py-2" role="group" aria-label="Filter by operator (open work shown)">
               {load.map(({ op: o, open, overdue }) => (
-                <button key={o.id} onClick={() => { setTab('open'); setWho(who === o.id ? 'any' : o.id); }} aria-pressed={who === o.id}
+                <button key={o.id} onClick={() => pickWho(o.id)} aria-pressed={who === o.id}
                   className={clsx('flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px]', who === o.id ? 'border-navy bg-navy text-white [&_.sub]:text-white/75' : 'border-line bg-surface hover:border-line-strong')}>
                   <Avatar initials={o.initials} />
                   <span>
@@ -116,6 +114,15 @@ export function InterventionsPage() {
                   </span>
                 </button>
               ))}
+              {unassigned > 0 && (
+                <button onClick={() => pickWho('unassigned')} aria-pressed={who === 'unassigned'}
+                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-left text-[12.5px]', who === 'unassigned' ? 'border-navy bg-navy text-white [&_.sub]:text-white/75' : 'border-line-strong bg-surface hover:border-ink-4')}>
+                  <span>
+                    <span className="block font-medium leading-tight">Unassigned</span>
+                    <span className="sub block text-[11.5px] leading-tight text-ink-3">{unassigned} open</span>
+                  </span>
+                </button>
+              )}
             </div>
           )}
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
