@@ -125,7 +125,11 @@ export function OverviewPage() {
         {(['list', 'map'] as const).map((v) => (
           <button key={v} role="tab" aria-selected={pane === v} onClick={() => setPane(v)}
             className={clsx('h-9 flex-1 rounded-lg text-[13px] font-medium', pane === v ? 'bg-navy text-white' : 'text-ink-2 hover:bg-canvas')}>
-            {v === 'list' ? <>Needs attention <span className="tabular opacity-70">{scopedQueue.length}</span></> : 'Map'}
+            {v === 'list'
+              ? <span className="inline-flex items-center gap-1.5">Needs attention
+                  <span className={clsx('tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11.5px] font-semibold', pane === 'list' ? 'bg-white/20 text-white' : 'bg-[#dbe5f4] text-navy')}>{scopedQueue.length}</span>
+                </span>
+              : 'Map'}
           </button>
         ))}
       </div>
