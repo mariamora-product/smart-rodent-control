@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { STATUS_ORDER, isOpenWorkOrder } from '../../domain/rules';
@@ -9,11 +9,15 @@ import { fmtRelative } from '../../lib/time';
 import { lazy, Suspense } from 'react';
 const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m.MapView })));
 import { useVmm } from '../../data/vmm';
-import { useOps } from '../../state/ops';
+import { actions, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
 import { IconAlert, IconCheck, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
-import { EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
+import { Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
 import { StationDetail } from '../stations/StationDetail';
+import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
+
+/** An alert with no work order after this long gets flagged in the queue. */
+const STALE_HOURS = 24;
 
 const SEV_STRIPE = {
   critical: 'before:bg-critical-fill',
@@ -32,6 +36,7 @@ export function OverviewPage() {
   const [district, setDistrict] = useState<'all' | District>('all');
   const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
   const [showRecords, setShowRecords] = useState(true);
+  const [create, setCreate] = useState<CreateTarget | null>(null);
   const vmm = useVmm();
   const records = vmm.state === 'ready' ? vmm.data.antwerp : [];
 
@@ -57,6 +62,25 @@ export function OverviewPage() {
   const untriaged = scopedQueue.filter((q) => !q.workOrder).length;
 
   const select = (id?: string) => navigate(id ? `/overview?station=${id}` : '/overview');
+
+  // Move through the queue without closing the station panel: buttons, or J / K.
+  const queueStations = [...new Set(scopedQueue.map((q) => q.station.id))];
+  const pos = selected ? queueStations.indexOf(selected) : -1;
+  const step = (d: 1 | -1) => {
+    if (!queueStations.length) return;
+    const i = pos < 0 ? 0 : (pos + d + queueStations.length) % queueStations.length;
+    select(queueStations[i]);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable="true"], dialog')) return;
+      if (e.key === 'j') step(1);
+      if (e.key === 'k') step(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const toggle = (s: StationStatus) => setStatuses((p) => { const n = new Set(p); n.has(s) ? n.delete(s) : n.add(s); return n; });
 
   return (
@@ -131,7 +155,16 @@ export function OverviewPage() {
 
         <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex flex-col border-l border-line bg-surface', selected ? 'fixed inset-0 z-30 lg:static lg:z-auto lg:w-[440px]' : 'hidden w-[380px] lg:flex')}>
           {selected ? (
-            <StationDetail stationId={selected} onClose={() => select()} />
+            <>
+              {pos >= 0 && (
+                <nav aria-label="Move through the attention queue" className="flex items-center justify-between gap-2 border-b border-line bg-canvas px-3 py-1.5 text-[12.5px]">
+                  <Button size="sm" variant="ghost" onClick={() => step(-1)} aria-keyshortcuts="k">‹ Previous</Button>
+                  <span className="tabular text-ink-3">Alert {pos + 1} of {queueStations.length} · <kbd className="font-sans">J</kbd>/<kbd className="font-sans">K</kbd></span>
+                  <Button size="sm" variant="ghost" onClick={() => step(1)} aria-keyshortcuts="j">Next ›</Button>
+                </nav>
+              )}
+              <div className="min-h-0 flex-1"><StationDetail stationId={selected} onClose={() => select()} /></div>
+            </>
           ) : (
             <>
               <div className="border-b border-line bg-gradient-to-b from-teal-soft/70 to-surface px-5 py-3.5">
@@ -143,25 +176,37 @@ export function OverviewPage() {
                   <EmptyState icon={<IconCheck />} title="Nothing needs attention" body="No open alerts for the current filters." />
                 ) : (
                   <ul className="divide-y divide-line">
-                    {scopedQueue.map(({ alert, station, workOrder }) => (
-                      <li key={alert.id}>
-                        <button onClick={() => select(station.id)} className={clsx('relative flex w-full items-start gap-3 py-3 pl-5 pr-5 text-left hover:bg-canvas', 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full', SEV_STRIPE[alert.severity])}>
-                          <span className="mt-1"><StatusGlyph status={station.status} size={11} /></span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2">
-                              <span className="truncate text-[13.5px] font-medium">{ALERT_LABEL[alert.type]}</span>
-                              <SeverityBadge severity={alert.severity} />
+                    {scopedQueue.map(({ alert, station, workOrder }) => {
+                      const stale = !workOrder && now - new Date(alert.createdAt).getTime() > STALE_HOURS * 3_600_000;
+                      return (
+                        <li key={alert.id} className={clsx('relative', 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full', SEV_STRIPE[alert.severity])}>
+                          <button onClick={() => select(station.id)} className="flex w-full items-start gap-3 py-3 pl-5 pr-5 text-left hover:bg-canvas">
+                            <span className="mt-1"><StatusGlyph status={station.status} size={11} /></span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-2">
+                                <span className="truncate text-[13.5px] font-medium">{ALERT_LABEL[alert.type]}</span>
+                                <SeverityBadge severity={alert.severity} />
+                              </span>
+                              <span className="block truncate text-[12.5px] text-ink-2">{station.name} · <span className="font-mono text-[11.5px] text-ink-3">{station.id}</span></span>
+                              <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
+                                {fmtRelative(alert.createdAt, now)}
+                                {workOrder ? <WorkOrderStatusBadge status={workOrder.status} />
+                                  : stale ? <span className="rounded-full bg-attention-soft px-2 py-0.5 font-medium text-attention">Over {STALE_HOURS} h, no work order</span>
+                                  : alert.acknowledgedAt ? <span>Acknowledged · no work order</span>
+                                  : <span>No work order</span>}
+                              </span>
                             </span>
-                            <span className="block truncate text-[12.5px] text-ink-2">{station.name} · <span className="font-mono text-[11.5px] text-ink-3">{station.id}</span></span>
-                            <span className="mt-1 flex items-center gap-2 text-[12px] text-ink-3">
-                              {fmtRelative(alert.createdAt, now)}
-                              {workOrder ? <WorkOrderStatusBadge status={workOrder.status} /> : <span className="font-medium text-attention">No work order</span>}
-                            </span>
-                          </span>
-                          <IconChevronRight className="mt-1 text-ink-4" />
-                        </button>
-                      </li>
-                    ))}
+                            <IconChevronRight className="mt-1 text-ink-4" />
+                          </button>
+                          {!workOrder && (
+                            <div className="-mt-1 flex gap-1 pb-2.5 pl-[42px] pr-5">
+                              <Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
+                              {!alert.acknowledgedAt && <Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button>}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
@@ -169,6 +214,7 @@ export function OverviewPage() {
           )}
         </aside>
       </div>
+      <CreateInterventionDialog target={create} onClose={() => setCreate(null)} />
     </>
   );
 }
