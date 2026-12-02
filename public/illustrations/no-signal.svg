@@ -1,14 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#0A2342" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M58 92a18 18 0 0 1 4-35a26 26 0 0 1 50-6a20 20 0 0 1 22 41z" fill="#CDEFE2" stroke="none"/>
-  <path d="M64 98a18 18 0 0 1 4-35a26 26 0 0 1 50-6a20 20 0 0 1 22 41z"/>
-  <path d="M102 98v10"/>
-  <rect x="94" y="108" width="16" height="9" rx="2.5" fill="#fff"/>
-  <path d="M98 117v4M106 117v4"/>
-  <path d="M90 128l-6-4M114 128l6-4M102 131v-5" />
-  <rect x="94" y="134" width="16" height="6" rx="2" fill="#fff"/>
-  <path d="M102 140v4"/>
-  <ellipse cx="102" cy="150" rx="26" ry="7" fill="#fff"/>
-  <path d="M76 150v16c0 4 12 7 26 7s26-3 26-7v-16"/>
-  <circle cx="118" cy="162" r="3.5" fill="#087E8B" stroke="none"/>
-  <line x1="50" y1="180" x2="154" y2="180"/>
+  <!-- a report whose chart never arrived: empty bars, and a retry badge -->
+  <rect x="44" y="34" width="96" height="124" rx="10" fill="#CDEFE2" stroke="none"/>
+  <rect x="50" y="40" width="96" height="124" rx="10"/>
+  <path d="M66 60h40M66 72h26"/>
+  <path d="M66 140v-22M84 140v-36M102 140v-14M120 140v-28" stroke="#B9C6D6" stroke-width="10"/>
+  <path d="M62 146h72"/>
+  <circle cx="146" cy="148" r="20" fill="#087E8B" stroke="none"/>
+  <path d="M154 144a9 9 0 1 0-1.5 9" stroke="#fff"/>
+  <path d="M155 137v8h-8" stroke="#fff"/>
+  <line x1="34" y1="172" x2="170" y2="172"/>
 </svg>

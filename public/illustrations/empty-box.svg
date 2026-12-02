@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#0A2342" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M30 66l40-14 40 14 52-14v86l-52 14-40-14-40 14z" fill="#CDEFE2" stroke="none"/>
-  <path d="M36 72l40-14 40 14 52-14v86l-52 14-40-14-40 14z"/>
-  <path d="M76 58v86M116 72v86"/>
-  <path d="M100 132s-24-20-24-38a24 24 0 0 1 48 0c0 18-24 38-24 38z" fill="#fff"/>
-  <path d="M93 88a7.5 7.5 0 1 1 9.5 7.2c-1.6.6-2.5 1.8-2.5 3.6v1.4"/>
-  <circle cx="100" cy="109" r="3" fill="#087E8B" stroke="none"/>
-  <line x1="26" y1="172" x2="174" y2="172"/>
+  <!-- signpost pointing two ways: whatever you were after isn't on either road -->
+  <rect x="44" y="52" width="70" height="26" rx="6" fill="#CDEFE2" stroke="none"/>
+  <rect x="84" y="88" width="70" height="26" rx="6" fill="#CDEFE2" stroke="none"/>
+  <line x1="100" y1="44" x2="100" y2="168"/>
+  <path d="M60 58h62l12 13-12 13H60a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6z" fill="#fff"/>
+  <path d="M140 94H78l-12 13 12 13h62a6 6 0 0 0 6-6v-14a6 6 0 0 0-6-6z" fill="#fff"/>
+  <path d="M70 71h36M88 107h40"/>
+  <circle cx="100" cy="40" r="4" fill="#087E8B" stroke="none"/>
+  <path d="M84 168h32"/>
+  <line x1="36" y1="168" x2="164" y2="168"/>
 </svg>
