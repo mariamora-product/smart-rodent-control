@@ -20,7 +20,6 @@
   <path d="M76 102v8M90 102v8M76 122v8M90 122v8" stroke-width="2.6"/>
   <path d="M116 76v8M116 98v8M136 98v8M116 120v8M136 120v8" stroke-width="2.6"/>
   <path d="M160 114h16M160 126h16" stroke-width="2.6"/>
-  <circle cx="136" cy="80" r="5" fill="#087E8B" stroke="none"/>
 
   <!-- trees -->
   <line x1="40" y1="148" x2="40" y2="132"/>
