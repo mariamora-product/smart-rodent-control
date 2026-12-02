@@ -150,7 +150,10 @@ export function InterventionsPage() {
                 </table>
               )
             ) : rows.length === 0 ? (
-              <EmptyState icon={<IconClipboard />}
+              <EmptyState
+                {...(q || who.size || due.size || !onlyOpen
+                  ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/no-work-orders.webp`.replace('//illustrations', '/illustrations') }
+                  : { icon: <IconClipboard /> })}
                 title={q || who.size || due.size || !onlyOpen ? 'No work orders match' : 'No open work orders'}
                 body={q || who.size || due.size || !onlyOpen ? 'Try another filter, or reset to open work.' : 'Create one from a station or an alert on the Overview.'}
                 action={q || who.size || due.size || !onlyOpen
