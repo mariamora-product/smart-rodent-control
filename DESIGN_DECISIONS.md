@@ -209,3 +209,12 @@ dotted). The dashes had a reason: telling the sources apart without colour. But 
 noise, and "dashed" also hints at "placeholder". Everything now uses one soft style: a light tint of the hue with text
 in the dark tone of the same hue and a hairline in its own colour. Source tags keep the no-colour distinction through
 an icon each. Violet is used only for Derived, because no state in the console uses it.
+
+## 27. The suggested next step moves onto the alert
+
+Decision 18 added an "Analyze situation" panel (later "Explain this station"). In review it mostly repeated what the
+station panel already showed: the alert reason, the readings and the evidence. Its only new piece was the next step,
+and it offered a second "Create intervention" next to the alert's own. It is gone. Each open alert without a work order
+now shows one line, "Suggested: …", from the same rules, and the alert's "Create intervention" opens the dialog with the
+matching title. One place, one action, nothing to open or close; healthy stations show nothing extra. The rule-based
+analysis in `domain/insight.ts` and its tests stay, so it can come back as a report if supervisors ask for it.

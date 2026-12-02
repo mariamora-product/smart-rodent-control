@@ -23,9 +23,10 @@ export function Tooltip({ content, children, className, interactive }: { content
     if (!open || !ref.current || !tipRef.current) return;
     const r = ref.current.getBoundingClientRect();
     const t = tipRef.current.getBoundingClientRect();
-    const below = r.bottom + 8 + t.height < window.innerHeight;
+    // Prefer above the trigger, so the tip doesn't cover what you read next; fall back to below.
+    const above = r.top - 8 - t.height > 8;
     const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
-    setPos({ left, top: below ? r.bottom + 8 : r.top - 8 - t.height });
+    setPos({ left, top: above ? r.top - 8 - t.height : r.bottom + 8 });
   }, [open]);
 
   return (
@@ -52,7 +53,7 @@ export function Tooltip({ content, children, className, interactive }: { content
           onMouseEnter={show}
           onMouseLeave={hide}
           style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}
-          className="fixed z-[60] block max-w-[280px] rounded-lg bg-navy px-3 py-2 text-left text-[12.5px] font-normal leading-snug text-white shadow-[var(--shadow-pop)]"
+          className="fixed z-[60] block max-w-[280px] rounded-lg border border-line bg-surface px-3 py-2 text-left text-[12.5px] font-normal leading-snug text-ink-2 shadow-[var(--shadow-pop)] [&_strong]:text-ink"
         >
           {content}
         </span>,

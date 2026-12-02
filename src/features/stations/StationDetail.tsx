@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Tooltip } from '../../ui/Tooltip';
 import { HELP } from '../../ui/help';
 import { useState } from 'react';
-import { ALERT_LABEL } from '../../domain/labels';
+import { ALERT_LABEL, alertSuggestion } from '../../domain/labels';
 import { THRESHOLDS } from '../../domain/rules';
 import { Link, useRoute } from '../../lib/router';
 import { fmtDate, fmtDateTime, fmtRelative } from '../../lib/time';
@@ -17,7 +17,6 @@ import {
   Avatar, Button, EmptyState, IconButton, PriorityBadge, SectionTitle, SeverityBadge, Segmented, SourceTag, StatusBadge, WorkOrderStatusBadge,
 } from '../../ui/primitives';
 import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
-import { SituationAnalysis } from './SituationAnalysis';
 
 const MAINT_LABEL = { bait_refill: 'Bait refill', battery_swap: 'Battery swap', inspection: 'Inspection', repair: 'Repair' } as const;
 /** One icon and tint per kind of visit, so the history reads at a glance (proposal A tints). */
@@ -109,6 +108,8 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                       <span className="ml-auto text-[12px] text-ink-3">{fmtRelative(a.createdAt, now)}</span>
                     </div>
                     <p className="mt-1 text-[13px] text-ink-2">{a.reason}</p>
+                    {/* The suggested next step lives on the alert itself; the button creates the matching work order. */}
+                    {!wo && <p className="mt-1.5 text-[13px] text-ink"><span className="font-medium text-[#06606a]">Suggested:</span> {alertSuggestion(a.type, a.severity)}</p>}
                     <div className="mt-2 flex items-center gap-2 text-[12.5px]">
                       {wo ? (
                         <Link to={`/interventions/${wo.id}`} className="inline-flex items-center gap-1.5 font-medium text-brand-strong hover:underline">
@@ -129,7 +130,6 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
           )}
         </section>
 
-        <SituationAnalysis key={st.id} station={st} onCreate={setCreate} />
 
         {/* Current readings */}
         <section className="border-t border-line px-5 py-4">
