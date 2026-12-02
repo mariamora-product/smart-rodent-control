@@ -35,7 +35,8 @@ export function InterventionsPage() {
   const toDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
   const [tab, setTab] = useState<Tab>(() => {
     const t = params.get('tab');
-    return t === 'dispatch' || t === 'open' ? t : toDispatch.length ? 'dispatch' : 'open';
+    // Interventions opens on the work in progress; dispatching alerts starts from Overview or the first tab.
+    return t === 'dispatch' || t === 'open' ? t : 'open';
   });
   const [q, setQ] = useState('');
   const [who, setWho] = useState('any');
@@ -48,8 +49,6 @@ export function InterventionsPage() {
     return { op: o, open: mine.length, overdue: mine.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length };
   }), [operators, wos, now]);
   const unassigned = useMemo(() => wos.filter((w) => !w.assignedTo && isOpenWorkOrder(w)).length, [wos]);
-  // The operator cards are the one operator filter: they show load and filter the list. Click again to clear.
-  const pickWho = (id: string) => { if (tab === 'dispatch') setTab('open'); setWho(who === id ? 'any' : id); };
 
   const counts = useMemo(() => ({
     dispatch: toDispatch.length,
@@ -92,6 +91,14 @@ export function InterventionsPage() {
               <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
               <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
             </div>
+            {/* One operator filter; each option carries that person's open load, so you still see who has room. */}
+            {tab !== 'dispatch' && <Select aria-label="Filter by operator" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-[260px]">
+              <option value="any">Any operator</option>
+              {load.map(({ op: o, open, overdue }) => (
+                <option key={o.id} value={o.id}>{`${o.name} · ${open} open${overdue ? ` · ${overdue} overdue` : ''}`}</option>
+              ))}
+              {unassigned > 0 && <option value="unassigned">{`Unassigned · ${unassigned} open`}</option>}
+            </Select>}
             {tab === 'open' && (
               <Select aria-label="Filter by due date" value={due} onChange={(e) => setDue(e.target.value as Due)} className="h-8 w-[150px]">
                 <option value="any">Any due date</option>
@@ -100,31 +107,6 @@ export function InterventionsPage() {
               </Select>
             )}
           </div>
-          {(
-            <div className="flex gap-2 overflow-x-auto border-b border-line bg-canvas px-5 py-2" role="group" aria-label="Filter by operator (open work shown)">
-              {load.map(({ op: o, open, overdue }) => (
-                <button key={o.id} onClick={() => pickWho(o.id)} aria-pressed={who === o.id}
-                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px]', who === o.id ? 'border-navy bg-navy text-white [&_.sub]:text-white/75' : 'border-line bg-surface hover:border-line-strong')}>
-                  <Avatar initials={o.initials} />
-                  <span>
-                    <span className="block font-medium leading-tight">{o.name}</span>
-                    <span className="sub block text-[11.5px] leading-tight text-ink-3">
-                      {open} open{overdue ? <span className="font-medium text-critical"> · {overdue} overdue</span> : ''} · {o.zone.join(', ')}
-                    </span>
-                  </span>
-                </button>
-              ))}
-              {unassigned > 0 && (
-                <button onClick={() => pickWho('unassigned')} aria-pressed={who === 'unassigned'}
-                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-left text-[12.5px]', who === 'unassigned' ? 'border-navy bg-navy text-white [&_.sub]:text-white/75' : 'border-line-strong bg-surface hover:border-ink-4')}>
-                  <span>
-                    <span className="block font-medium leading-tight">Unassigned</span>
-                    <span className="sub block text-[11.5px] leading-tight text-ink-3">{unassigned} open</span>
-                  </span>
-                </button>
-              )}
-            </div>
-          )}
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
             {tab === 'dispatch' ? (
               toDispatch.length === 0 ? (
