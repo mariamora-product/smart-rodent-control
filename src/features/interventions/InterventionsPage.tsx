@@ -13,7 +13,7 @@ import { actions, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
-import { IconCheck, IconClipboard, IconPin, IconSearch, IconX } from '../../ui/icons';
+import { IconCheck, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
   Avatar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
@@ -152,8 +152,8 @@ export function InterventionsPage() {
             ) : rows.length === 0 ? (
               <EmptyState
                 {...(q || who.size || due.size || !onlyOpen
-                  ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/no-work-orders.webp`.replace('//illustrations', '/illustrations') }
-                  : { icon: <IconClipboard /> })}
+                  ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/no-results.svg`.replace('//illustrations', '/illustrations') }
+                  : { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/tools-down.svg`.replace('//illustrations', '/illustrations') })}
                 title={q || who.size || due.size || !onlyOpen ? 'No work orders match' : 'No open work orders'}
                 body={q || who.size || due.size || !onlyOpen ? 'Try another filter, or reset to open work.' : 'Create one from a station or an alert on the Overview.'}
                 action={q || who.size || due.size || !onlyOpen

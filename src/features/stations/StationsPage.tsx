@@ -116,7 +116,7 @@ export function StationsPage() {
 
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
             {rows.length === 0 ? (
-              <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-stations.webp`.replace('//illustrations', '/illustrations')} title="No stations match these filters" body="Try another search, district or status."
+              <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-results.svg`.replace('//illustrations', '/illustrations')} title="No stations match these filters" body="Try another search, district or status."
                 action={<Button onClick={() => { setQ(''); setDistrict('all'); setStatuses(new Set()); }}>Clear filters</Button>} />
             ) : (
               <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">

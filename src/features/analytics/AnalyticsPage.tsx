@@ -10,7 +10,7 @@ import { useVmm } from '../../data/vmm';
 import { fmtDate } from '../../lib/time';
 import { useOps } from '../../state/ops';
 import { useStationViews } from '../../state/selectors';
-import { IconDatabase, IconDroplet } from '../../ui/icons';
+import { IconDroplet } from '../../ui/icons';
 import { Button, Card, EmptyState, SectionTitle, SourceTag, STATUS_META, WO_STATUS_META } from '../../ui/primitives';
 import { STATUS_ORDER } from '../../domain/rules';
 
@@ -26,7 +26,7 @@ export function AnalyticsPage() {
               body="Records from Flanders Environment Agency trappers. They show where trappers looked and acted, not how many rats live in an area." />
             {vmm.state === 'loading' && <Card className="h-48 animate-pulse bg-sunken" aria-busy="true" />}
             {vmm.state === 'error' && (
-              <Card><EmptyState icon={<IconDatabase />} title="Couldn't load the public dataset" body={vmm.error} action={<Button onClick={vmm.retry}>Retry</Button>} /></Card>
+              <Card><EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-signal.svg`.replace('//illustrations', '/illustrations')} title="Couldn't load the public dataset" body={vmm.error} action={<Button onClick={vmm.retry}>Retry</Button>} /></Card>
             )}
             {vmm.state === 'ready' && <PublicRecords data={vmm.data} />}
           </section>
