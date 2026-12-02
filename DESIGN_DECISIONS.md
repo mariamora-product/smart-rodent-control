@@ -35,7 +35,7 @@ minimum absolute index.
 **Why.** It avoids duplicate, misleading alerts; the actionable problem is connectivity.
 
 ### 5. Alerts and work orders have separate lifecycles
-**Decision.** Alerts are *events* (open → acknowledged → resolved). Work orders are *tasks*
+**Decision.** Alerts are *events* (open → resolved; there is no separate "acknowledged" step, see decision 29). Work orders are *tasks*
 (new → assigned → in progress → completed / cancelled). Explicit rule: completing a work order resolves
 its linked alert. Nothing is deleted.
 **Why.** This matches how operations teams actually work: one alert may need no task, and one task may
@@ -227,3 +227,10 @@ the secondary colour, is kept for focus rings, data marks and the SRC sensors ta
 "data" and "you're pointing here". Tea Green stays on dark surfaces only (logo tile, sidebar avatar, counters).
 Row and card hover uses `canvas` (the lightest grey), never `sunken`, so soft badges inside a hovered row keep their
 edge. Option highlight in menus stays `sunken`, since menus hold no badges.
+
+## 29. No "Acknowledge"
+
+Acknowledge marked an alert as seen without sending anyone. It sat next to Create intervention on every alert, split the
+queue into "untriaged" and "acknowledged" and added a state the supervisor had to learn, but changed nothing on the
+street: the alert stayed open either way. An open alert now has one action, Create intervention, and the queue orders
+alerts without a work order first. (The data model still records when an alert was first handled, through its work order.)

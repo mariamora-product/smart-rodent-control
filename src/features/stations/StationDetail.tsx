@@ -6,7 +6,7 @@ import { ALERT_LABEL, alertSuggestion } from '../../domain/labels';
 import { THRESHOLDS } from '../../domain/rules';
 import { Link, useRoute } from '../../lib/router';
 import { fmtDate, fmtDateTime, fmtRelative } from '../../lib/time';
-import { actions, useOps } from '../../state/ops';
+import { useOps } from '../../state/ops';
 import { distanceM, useVmm } from '../../data/vmm';
 import { useNow, useStationView } from '../../state/selectors';
 import {
@@ -119,8 +119,6 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                       ) : (
                         <>
                           <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" variant="primary" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id, alertId: a.id })}>Create intervention</Button></Tooltip>
-                          {!a.acknowledgedAt && <Tooltip interactive content={HELP.acknowledge}><Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(a.id)}>Acknowledge</Button></Tooltip>}
-                          {a.acknowledgedAt && <span className="text-ink-3">Acknowledged {fmtRelative(a.acknowledgedAt, now)}</span>}
                         </>
                       )}
                     </div>

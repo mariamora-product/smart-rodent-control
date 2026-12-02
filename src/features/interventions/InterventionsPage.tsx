@@ -136,11 +136,10 @@ export function InterventionsPage() {
                         </td>
                         <td className="text-ink-2">{station.name}<div className="font-mono text-[11.5px] text-ink-3">{station.id}</div></td>
                         <td><SeverityBadge severity={alert.severity} /></td>
-                        <td className="text-ink-2">{fmtRelative(alert.createdAt, now)}{alert.acknowledgedAt && <div className="text-[11.5px] text-ink-3">Acknowledged</div>}</td>
+                        <td className="text-ink-2">{fmtRelative(alert.createdAt, now)}</td>
                         <td className="!pr-5 text-right">
                           <span className="inline-flex gap-1">
                             <Tooltip interactive content={HELP.createFromAlert}><Button size="sm" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button></Tooltip>
-                            {!alert.acknowledgedAt && <Tooltip interactive content={HELP.acknowledge}><Button size="sm" variant="ghost" onClick={() => actions.acknowledgeAlert(alert.id)}>Acknowledge</Button></Tooltip>}
                           </span>
                         </td>
                       </tr>

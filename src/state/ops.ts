@@ -114,16 +114,6 @@ export interface NewWorkOrder {
 export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string };
 
 export const actions = {
-  acknowledgeAlert(alertId: string) {
-    opsStore.set((s) => {
-      const a = s.alerts.find((x) => x.id === alertId);
-      if (!a || a.acknowledgedAt || a.resolvedAt) return {};
-      return {
-        alerts: s.alerts.map((x) => (x.id === alertId ? { ...x, acknowledgedAt: iso() } : x)),
-        ...log(s, { kind: 'alert', text: `${SUPERVISOR} acknowledged ${alertId}`, alertId, stationId: a.stationId }),
-      };
-    });
-  },
 
   createWorkOrder(input: NewWorkOrder): Result<string> {
     const s = opsStore.get();
