@@ -276,7 +276,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
             options={[{ value: 'todo', label: `To do ${open.length}` }, { value: 'done', label: 'Completed' }]} />
         </div>
         {list.length === 0 ? (
-          <EmptyState {...(tab === 'todo' ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/tools-down.svg`.replace('//illustrations', '/illustrations') } : { icon: <IconClipboard /> })} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
+          <EmptyState {...(tab === 'todo' ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/all-done.svg`.replace('//illustrations', '/illustrations') } : { icon: <IconClipboard /> })} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
             body={tab === 'todo' ? 'New assignments from your supervisor will appear here.' : undefined} />
         ) : (
           <ul className="flex flex-col gap-2">

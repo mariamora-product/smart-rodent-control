@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 210 210" fill="none" stroke="#0A2342" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft blob behind -->
+  <path d="M34 112C28 80 52 52 86 50c24-2 40 8 50 22l18 14c20 10 32 28 26 50c-6 18-24 24-44 22H86c-32 2-48-14-52-46z" fill="#E3F6EE" stroke="none"/>
+  <!-- the day's checklist: every task ticked -->
+  <rect x="62" y="56" width="84" height="106" rx="11" fill="#DDF3EA" stroke="none"/>
+  <rect x="67" y="61" width="74" height="96" rx="7" stroke="#fff" stroke-width="2" opacity=".8"/>
+  <rect x="62" y="56" width="84" height="106" rx="11"/>
+  <rect x="84" y="47" width="40" height="17" rx="5" fill="#A9DFCB"/>
+  <circle cx="83" cy="84" r="8.5" fill="#0E9A9A" stroke="none"/>
+  <path d="M79 84l3 3 5.5-6" stroke="#fff" stroke-width="2.6"/>
+  <path d="M99 84h30"/>
+  <circle cx="83" cy="108" r="8.5" fill="#0E9A9A" stroke="none"/>
+  <path d="M79 108l3 3 5.5-6" stroke="#fff" stroke-width="2.6"/>
+  <path d="M99 108h24"/>
+  <circle cx="83" cy="132" r="8.5" fill="#0E9A9A" stroke="none"/>
+  <path d="M79 132l3 3 5.5-6" stroke="#fff" stroke-width="2.6"/>
+  <path d="M99 132h28"/>
+</svg>
