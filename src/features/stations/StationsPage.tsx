@@ -23,11 +23,14 @@ export function StationsPage() {
   const [statuses, setStatuses] = useState<Set<StationStatus>>(new Set());
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'status', dir: 1 });
 
+  // Counts follow the search and district, so each chip says how many rows it would show.
   const counts = useMemo(() => {
+    const needle = q.trim().toLowerCase();
     const c: Record<StationStatus, number> = { offline: 0, critical: 0, attention: 0, healthy: 0 };
-    all.filter((s) => district === 'all' || s.district === district).forEach((s) => c[s.status]++);
+    all.filter((s) => (district === 'all' || s.district === district) && (!needle || `${s.id} ${s.name} ${s.area}`.toLowerCase().includes(needle)))
+      .forEach((s) => c[s.status]++);
     return c;
-  }, [all, district]);
+  }, [all, district, q]);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
