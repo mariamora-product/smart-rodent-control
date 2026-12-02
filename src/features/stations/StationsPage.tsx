@@ -59,8 +59,8 @@ export function StationsPage() {
       return n;
     });
 
-  // With the details drawer open the table is narrower: drop the columns the drawer already shows.
-  const secondary = selected ? 'lg:hidden' : '';
+  // The details drawer floats over the table, so the table keeps its columns and nothing reflows on click.
+  const secondary = '';
   const th = (key: SortKey, label: React.ReactNode, cls = '', help?: React.ReactNode) => (
     <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
       <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
@@ -74,7 +74,7 @@ export function StationsPage() {
   return (
     <>
       <PageHeader title="Stations" meta={<span className="inline-flex items-center gap-2">{all.length} stations <SourceTag source="simulated" /></span>} />
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
@@ -104,7 +104,7 @@ export function StationsPage() {
             {rows.length === 0 ? (
               <EmptyState icon={<IconStation />} title="No stations match these filters" body="Clear the search or status filters to see the full network." />
             ) : (
-              <table className={clsx('w-full border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]', selected ? 'min-w-[860px] lg:min-w-0' : 'min-w-[860px]')}>
+              <table className="w-full min-w-[860px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line">
                   <tr>
                     {th('status', 'Status', 'pl-5')}
@@ -157,7 +157,7 @@ export function StationsPage() {
           </div>
         </div>
         {selected && (
-          <aside aria-label="Station details" className="fixed inset-0 z-30 bg-surface lg:static lg:z-auto lg:w-[440px] lg:shrink-0 lg:border-l lg:border-line">
+          <aside aria-label="Station details" className="fixed inset-0 z-30 bg-surface lg:absolute lg:inset-y-0 lg:left-auto lg:right-0 lg:z-20 lg:w-[440px] lg:border-l lg:border-line lg:shadow-[-12px_0_32px_rgba(10,35,66,0.08)]">
             <StationDetail stationId={selected} onClose={() => navigate('/stations')} />
           </aside>
         )}

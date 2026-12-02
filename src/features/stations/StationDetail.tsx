@@ -4,7 +4,7 @@ import { HELP } from '../../ui/help';
 import { useState } from 'react';
 import { ALERT_LABEL } from '../../domain/labels';
 import { THRESHOLDS } from '../../domain/rules';
-import { Link } from '../../lib/router';
+import { Link, useRoute } from '../../lib/router';
 import { fmtDate, fmtDateTime, fmtRelative } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { distanceM, useVmm } from '../../data/vmm';
@@ -30,6 +30,7 @@ const MAINT_ICON = {
 
 export function StationDetail({ stationId, onClose }: { stationId: string; onClose?: () => void }) {
   const st = useStationView(stationId);
+  const { segments } = useRoute();
   const operators = useOps((s) => s.operators);
   const alerts = useOps((s) => s.alerts);
   const now = useNow();
@@ -76,9 +77,9 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
               </Button>
             </Tooltip>
           )}
-          <Tooltip interactive content="Opens this station in the Stations list, next to the rest of the network. Same details, more room.">
+          {segments[0] !== 'stations' && <Tooltip interactive content="Opens this station in the Stations list, next to the rest of the network. Same details, more room.">
             <Link to={`/stations/${st.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sunken">Show in station list</Link>
-          </Tooltip>
+          </Tooltip>}
         </div>
       </div>
 
