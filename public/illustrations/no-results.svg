@@ -1,14 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7.8 -5.3 225.5 225.5" fill="none" stroke="#0A2342" stroke-width="3.61" stroke-linecap="round" stroke-linejoin="round">
-  <line x1="30" y1="170" x2="166" y2="170" stroke="#0A2342" stroke-width="3.61"/>
-  <rect x="32" y="94" width="94" height="58" rx="10" fill="#CDEFE2" stroke="none"/>
-  <rect x="40" y="102" width="94" height="58" rx="10"/>
-  <path d="M60 160v-14a12 12 0 0 1 24 0v14" fill="#8FD3C0"/>
-  <line x1="58" y1="102" x2="58" y2="86"/>
-  <path d="M48 80a14 14 0 0 1 20 0"/>
-  <circle cx="114" cy="120" r="6" fill="#087E8B" stroke="none"/>
-  <path d="M155 81l17 17" stroke-width="3.61"/>
-  <path d="M163 89l14 14" stroke-width="11.28"/>
-  <circle cx="140" cy="66" r="21" fill="#fff"/>
-  <circle cx="137" cy="63" r="15" fill="#CDEFE2" stroke="none"/>
-  <circle cx="140" cy="66" r="21"/>
-  <path d="M133 59l14 14M147 59l-14 14"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 22 170 170" fill="none" stroke="#0A2342" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft background -->
+  <circle cx="88" cy="108" r="46" fill="#E3F6EE" stroke="none"/>
+  <circle cx="150" cy="136" r="22" fill="#E3F6EE" stroke="none"/>
+  <!-- bait station: white body, mint panel inset low-left, deeper-mint entrance, teal sensor light -->
+  <rect x="44" y="94" width="100" height="64" rx="12" fill="#fff"/>
+  <path d="M50 110c0-6 4-10 10-10h68c5 0 8 4 7 9l-4 33c-1 5-5 9-10 9H60c-6 0-10-4-10-10z" fill="#CDEFE2" stroke="none"/>
+  <rect x="44" y="94" width="100" height="64" rx="12"/>
+  <path d="M64 158v-16a12 12 0 0 1 24 0v16" fill="#8FD3C0"/>
+  <circle cx="124" cy="112" r="5" fill="#087E8B" stroke="none"/>
+  <path d="M64 94V78"/>
+  <path d="M55 72a13 13 0 0 1 18 0"/>
+  <line x1="30" y1="158" x2="182" y2="158"/>
+  <!-- magnifier: nothing matches -->
+  <circle cx="150" cy="66" r="20" fill="#fff"/>
+  <circle cx="147" cy="63" r="14" fill="#CDEFE2" stroke="none"/>
+  <circle cx="150" cy="66" r="20"/>
+  <path d="M143 59l14 14M157 59l-14 14"/>
+  <path d="M164.5 80.5l5 5"/>
+  <path d="M170 86l11 11" stroke-width="8"/>
+</svg>

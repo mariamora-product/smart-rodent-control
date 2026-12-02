@@ -1,5 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="7.9 25.9 184.2 184.2" fill="none" stroke="#0A2342" stroke-width="2.95" stroke-linecap="round" stroke-linejoin="round"><line x1="30" y1="162" x2="170" y2="162"/><rect x="46" y="94" width="96" height="62" rx="10" fill="#CDEFE2" stroke="none"/>
-<rect x="52" y="100" width="96" height="62" rx="10"/>
-<path d="M72 162v-14a12 12 0 0 1 24 0v14" fill="#8FD3C0"/>
-<line x1="70" y1="100" x2="70" y2="84"/>
-<path d="M60 78a14 14 0 0 1 20 0"/><circle cx="144" cy="98" r="17" fill="#087E8B" stroke="none"/><path d="M136.9 98.0l5.1 5.1 9.4 -10.2" stroke="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 22 170 170" fill="none" stroke="#0A2342" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft background -->
+  <circle cx="88" cy="108" r="46" fill="#E3F6EE" stroke="none"/>
+  <circle cx="150" cy="136" r="22" fill="#E3F6EE" stroke="none"/>
+  <!-- bait station: white body, mint panel inset low-left, deeper-mint entrance, teal sensor light -->
+  <rect x="44" y="94" width="100" height="64" rx="12" fill="#fff"/>
+  <path d="M50 110c0-6 4-10 10-10h68c5 0 8 4 7 9l-4 33c-1 5-5 9-10 9H60c-6 0-10-4-10-10z" fill="#CDEFE2" stroke="none"/>
+  <rect x="44" y="94" width="100" height="64" rx="12"/>
+  <path d="M64 158v-16a12 12 0 0 1 24 0v16" fill="#8FD3C0"/>
+  <circle cx="118" cy="116" r="5" fill="#087E8B" stroke="none"/>
+  <path d="M64 94V78"/>
+  <path d="M55 72a13 13 0 0 1 18 0"/>
+  <line x1="30" y1="158" x2="182" y2="158"/>
+  <!-- done -->
+  <circle cx="146" cy="92" r="16" fill="#087E8B" stroke="#fff" stroke-width="3"/>
+  <path d="M139 92l5 5 9-10" stroke="#fff" stroke-width="2.9"/>
+</svg>
