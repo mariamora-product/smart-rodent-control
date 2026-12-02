@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="text-[11px] text-mint/70">Operations · Antwerp</div>
           </div>
         </div>
-        <nav aria-label="Primary" className="relative flex flex-col gap-0.5 px-3 pt-3">
+        <nav aria-label="Primary" className="relative flex flex-col items-center gap-1.5 px-3 pt-3 lg:items-stretch lg:gap-0.5">
           <p className="hidden px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35 lg:block">Workspace</p>
           {NAV.map((n) => {
             const active = segments[0] === n.match;
@@ -59,15 +59,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-current={active ? 'page' : undefined}
                 title={n.label}
                 className={clsx(
-                  'group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
+                  // Tablet: a square icon button with the counter on its corner. Desktop: full-width row with label.
+                  'group relative flex size-10 items-center justify-center rounded-lg text-[13.5px] font-medium transition-colors lg:h-9 lg:w-auto lg:justify-start lg:gap-2.5 lg:px-2.5',
                   active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white',
                 )}
               >
-                {active && <span aria-hidden="true" className="absolute -left-3 top-1.5 h-6 w-[3px] rounded-r-full bg-mint" />}
+                {active && <span aria-hidden="true" className="absolute -left-3 top-1.5 hidden h-6 w-[3px] rounded-r-full bg-mint lg:block" />}
                 <Icon className={active ? 'text-mint' : 'text-white/45 group-hover:text-white/80'} />
                 <span className="sr-only lg:not-sr-only">{n.label}</span>
                 {n.badge && openWos > 0 && (
-                  <span className="tabular absolute left-6 top-0.5 rounded-full bg-mint px-1.5 text-[11px] font-semibold text-navy lg:static lg:ml-auto">{openWos}</span>
+                  <span className="tabular absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-mint px-1 text-center text-[11px] font-semibold leading-[18px] text-navy ring-2 ring-navy lg:static lg:ml-auto lg:min-w-0 lg:px-1.5 lg:leading-normal lg:ring-0">{openWos}</span>
                 )}
               </Link>
             );
