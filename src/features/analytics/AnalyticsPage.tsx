@@ -86,7 +86,7 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
             line up with the list on the right. */}
         <Card className="flex flex-col p-5">
           <SectionTitle action={<SourceTag source="official" />}>Flanders · records per year</SectionTitle>
-          <BarColumns
+          <BarColumns source="official"
             data={years.map(([y, v]) => ({ label: y, value: v, note: y === lastYear ? 'partial' : undefined }))}
             ariaLabel="Brown rat records in Flanders per year"
           />
@@ -96,7 +96,7 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
         </Card>
         <Card className="flex flex-col p-5">
           <SectionTitle action={<SourceTag source="official" />}>Flanders · top municipalities</SectionTitle>
-          <BarRows data={f.topMunicipalities.map(([m, v]) => ({ label: m, value: v }))} ariaLabel="Municipalities with most brown rat records" />
+          <BarRows source="official" data={f.topMunicipalities.map(([m, v]) => ({ label: m, value: v }))} ariaLabel="Municipalities with most brown rat records" />
           <p className="mt-auto pt-3 text-[12px] text-ink-3">Coastal and canal municipalities lead because VMM prospects watercourses. Not a ranking of infestation.</p>
         </Card>
       </div>
@@ -212,7 +212,10 @@ function Stat({ label, value, foot }: { label: string; value: React.ReactNode; f
   );
 }
 
-function BarColumns({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string }) {
+// Chart marks take their source's colour, like the source tags: teal = SRC sensors, blue = VMM open data.
+const MARK = { simulated: { solid: 'bg-brand', soft: 'bg-brand/45' }, official: { solid: 'bg-[#3b5b8c]', soft: 'bg-[#3b5b8c]/45' } } as const;
+
+function BarColumns({ data, ariaLabel, source = 'simulated' }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: keyof typeof MARK }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
     <figure className="mt-4 flex flex-1 flex-col" aria-label={ariaLabel}>
@@ -220,7 +223,7 @@ function BarColumns({ data, ariaLabel }: { data: { label: string; value: number;
         {data.map((d) => (
           <div key={d.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
             <span className="tabular text-[11px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{d.value}</span>
-            <div className={`w-full rounded-t ${d.note ? 'bg-brand/45 [background-image:repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.5)_3px_5px)]' : 'bg-brand'}`}
+            <div className={`w-full rounded-t ${d.note ? `${MARK[source].soft} [background-image:repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.5)_3px_5px)]` : MARK[source].solid}`}
               style={{ height: `${(d.value / max) * 100}%` }} title={`${d.label}: ${d.value}${d.note ? ` (${d.note})` : ''}`} />
           </div>
         ))}
@@ -231,14 +234,14 @@ function BarColumns({ data, ariaLabel }: { data: { label: string; value: number;
   );
 }
 
-function BarRows({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string }) {
+function BarRows({ data, ariaLabel, source = 'simulated' }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: keyof typeof MARK }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
     <ul className="mt-3 flex flex-col gap-1.5" aria-label={ariaLabel}>
       {data.map((d) => (
         <li key={d.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-[13px]">
           <span className="truncate text-ink-2" title={d.label}>{d.label}</span>
-          <span className="h-2 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${(d.value / max) * 100}%` }} /></span>
+          <span className="h-2 overflow-hidden rounded-full bg-sunken"><span className={`block h-full rounded-full ${MARK[source].solid}`} style={{ width: `${(d.value / max) * 100}%` }} /></span>
           <span className="tabular min-w-8 text-right font-medium">{d.value}{d.note && <span className="ml-1 font-normal text-ink-3">{d.note}</span>}</span>
         </li>
       ))}
