@@ -259,7 +259,7 @@ export function EmptyState({ icon, illustration, title, body, action }: { icon?:
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
       {/* Illustrations are transparent PNG/WebP, so they sit on any background. */}
-      {illustration && <img src={illustration} alt="" className="mb-2 w-[280px] max-w-full" />}
+      {illustration && <img src={illustration} alt="" className="mb-2 w-[200px] max-w-full" />}
       {!illustration && icon && <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-sunken text-ink-3">{icon}</div>}
       <p className="font-medium text-ink">{title}</p>
       {body && <p className="max-w-sm text-[13px] text-ink-3">{body}</p>}
