@@ -7,7 +7,7 @@ import { DISTRICTS, type District, type StationStatus } from '../../domain/types
 import { navigate, useRoute } from '../../lib/router';
 import { fmtRelative } from '../../lib/time';
 import { useNow, useStationViews, type StationView } from '../../state/selectors';
-import { IconArrowDown, IconArrowUp, IconInfo, IconSearch } from '../../ui/icons';
+import { IconArrowDown, IconArrowUp, IconSearch } from '../../ui/icons';
 import { Button, EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
 import { StationDetail } from './StationDetail';
 
@@ -64,20 +64,25 @@ export function StationsPage() {
 
   // The details drawer floats over the table, so the table keeps its columns and nothing reflows on click.
   const secondary = '';
-  const th = (key: SortKey, label: React.ReactNode, cls = '', help?: React.ReactNode) => (
-    <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
-      {/* Common pattern: the whole header is the button; only the sorted column shows an arrow (its direction),
-          the others show a faint one on hover or focus so you know they can be sorted. */}
-      <button className={clsx('group -mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-sunken hover:text-ink', sort.key === key && 'text-ink')}
+  const th = (key: SortKey, label: React.ReactNode, cls = '', help?: { title: string; content: string }) => {
+    // Material Design's data-table pattern: the whole header is the button, no background on hover.
+    // The sorted column shows its arrow; the others show it faintly on hover or focus.
+    const button = (
+      <button className={clsx('group inline-flex items-center gap-1 rounded-sm hover:text-ink', sort.key === key && 'text-ink')}
         onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
         {label}
         {sort.key === key
           ? (sort.dir === 1 ? <IconArrowUp size={14} strokeWidth={2} /> : <IconArrowDown size={14} strokeWidth={2} />)
           : <IconArrowUp size={14} strokeWidth={2} className="text-ink-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />}
       </button>
-      {help && <span className="ml-1.5 align-middle">{help}</span>}
-    </th>
-  );
+    );
+    return (
+      <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+        {/* A header that needs explaining carries it as a tooltip on the header itself, with no extra icon. */}
+        {help ? <Tooltip interactive title={help.title} content={help.content}>{button}</Tooltip> : button}
+      </th>
+    );
+  };
 
   return (
     <>
@@ -119,7 +124,7 @@ export function StationsPage() {
                     {th('status', 'Status', 'pl-5')}
                     {th('id', 'Station')}
                     {th('neighborhood', 'District', secondary)}
-                    {th('activity', 'Activity', '', <Tooltip className="inline-flex rounded-full outline-offset-2" title="Activity index" content={<>A 0–100 score from the motion sensors. The second number compares it with this station’s usual level over the last 7 days: “2.0×” means twice as busy. Not a count of rats.</>}><span className="inline-flex text-ink-4 hover:text-ink-2" aria-label="What is activity?"><IconInfo size={14} /></span></Tooltip>)}
+                    {th('activity', 'Activity', '', { title: 'Activity index', content: 'A 0–100 score from the motion sensors. The second number compares it with this station’s usual level over the last 7 days: “2.0×” means twice as busy. Not a count of rats.' })}
                     {th('bait', 'Bait')}
                     {th('battery', 'Battery', secondary)}
                     {th('lastSeen', 'Last check-in', secondary)}
