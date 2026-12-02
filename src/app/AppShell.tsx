@@ -104,6 +104,7 @@ function MobileTopBar() {
         <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-navy">Smart Rodent Control</span>
       </Link>
       <div className="ml-auto flex items-center gap-2">
+        <AboutLink />
         <TestEvents compact />
         <span aria-label="Alex Santos, pest control supervisor" role="img" className="inline-flex size-8 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-mint">AS</span>
       </div>
@@ -111,11 +112,23 @@ function MobileTopBar() {
   );
 }
 
+function AboutLink() {
+  const { segments } = useRoute();
+  const active = segments[0] === 'about';
+  return (
+    <Link to="/about" aria-label="About: data sources and rules" aria-current={active ? 'page' : undefined}
+      className={clsx('inline-flex size-9 items-center justify-center rounded-lg', active ? 'bg-brand-soft text-navy' : 'text-ink-2 hover:bg-canvas')}>
+      <IconInfo size={20} />
+    </Link>
+  );
+}
+
 function MobileTabBar({ openWos }: { openWos: number }) {
   const { segments } = useRoute();
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      {NAV.map((n) => {
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      {/* Only the four working sections; About is reference, reached from the info button in the top bar. */}
+      {NAV.filter((n) => n.match !== 'about').map((n) => {
         const active = segments[0] === n.match;
         const Icon = n.icon;
         return (
