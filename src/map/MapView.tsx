@@ -14,42 +14,47 @@ const ANTWERP: [number, number] = [4.412, 51.213];
 const STATUS_DRAW_ORDER: Record<StationStatus, number> = { healthy: 0, attention: 1, offline: 2, critical: 3 };
 
 /** Draw the status glyphs as map images, so map and UI share one shape language. */
-function glyph(status: StationStatus | 'record', selected = false): ImageData {
-  const px = 2; // pixel ratio
-  const size = (selected ? 40 : status === 'healthy' ? 18 : status === 'record' ? 16 : 24) * px;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d')!;
-  const m = size / 2;
-  g.lineJoin = 'round';
-  if (selected) {
-    g.beginPath(); g.arc(m, m, m - 3 * px, 0, Math.PI * 2);
-    // Ring and halo in the station's own status colour.
-    const hex = status === 'record' ? '#0a2342' : STATUS_META[status].hex;
-    g.fillStyle = hex + '2e'; g.fill();
-    g.lineWidth = 3 * px; g.strokeStyle = hex; g.stroke();
-    return g.getImageData(0, 0, size, size);
-  }
-  if (status === 'record') {
-    const s = size - 6 * px;
-    g.fillStyle = '#ffffff'; g.strokeStyle = '#0a2342'; g.lineWidth = 2.5 * px;
-    g.beginPath(); g.roundRect(3 * px, 3 * px, s, s, 2 * px); g.fill(); g.stroke();
-    return g.getImageData(0, 0, size, size);
-  }
+/** Draws a status shape centred at (m, m) with radius r. White edge only when it sits on the map. */
+function drawShape(g: CanvasRenderingContext2D, status: StationStatus, m: number, r: number, px: number, edge: boolean) {
   const col = STATUS_META[status].hex;
-  const r = m - 2.5 * px;
+  g.lineJoin = 'round';
   g.lineWidth = 2.5 * px; g.strokeStyle = '#ffffff'; g.fillStyle = col;
   g.beginPath();
-  if (status === 'healthy') g.arc(m, m, r, 0, Math.PI * 2);
-  if (status === 'attention') { g.moveTo(m, m - r); g.lineTo(m + r, m + r * 0.8); g.lineTo(m - r, m + r * 0.8); g.closePath(); }
-  if (status === 'critical') { g.moveTo(m, m - r); g.lineTo(m + r, m); g.lineTo(m, m + r); g.lineTo(m - r, m); g.closePath(); }
   if (status === 'offline') {
     g.arc(m, m, r - px, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
     g.lineWidth = 3 * px; g.strokeStyle = col; g.stroke();
     g.beginPath(); g.moveTo(m - r * 0.55, m + r * 0.55); g.lineTo(m + r * 0.55, m - r * 0.55); g.stroke();
+    return;
+  }
+  if (status === 'healthy') g.arc(m, m, r, 0, Math.PI * 2);
+  if (status === 'attention') { g.moveTo(m, m - r); g.lineTo(m + r, m + r * 0.8); g.lineTo(m - r, m + r * 0.8); g.closePath(); }
+  if (status === 'critical') { g.moveTo(m, m - r); g.lineTo(m + r, m); g.lineTo(m, m + r); g.lineTo(m - r, m); g.closePath(); }
+  if (edge) g.stroke();
+  g.fill();
+}
+
+function glyph(status: StationStatus | 'record', selected = false): ImageData {
+  const px = 2; // pixel ratio
+  const size = (selected ? 34 : status === 'healthy' ? 18 : status === 'record' ? 16 : 24) * px;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const m = size / 2;
+  if (status === 'record') {
+    const sq = size - 6 * px;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#0a2342'; g.lineWidth = 2.5 * px;
+    g.beginPath(); g.roundRect(3 * px, 3 * px, sq, sq, 2 * px); g.fill(); g.stroke();
     return g.getImageData(0, 0, size, size);
   }
-  g.stroke(); g.fill();
+  if (selected) {
+    // Selection is an interaction state, not a fifth status: white disc, 2 px navy ring, the shape inside. No halo.
+    g.beginPath(); g.arc(m, m, m - 1.5 * px, 0, Math.PI * 2);
+    g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = 2 * px; g.strokeStyle = '#0c2340'; g.stroke();
+    drawShape(g, status, m, status === 'healthy' ? 6 * px : 8.5 * px, px, false);
+    return g.getImageData(0, 0, size, size);
+  }
+  drawShape(g, status, m, m - 2.5 * px, px, true);
   return g.getImageData(0, 0, size, size);
 }
 
@@ -129,7 +134,6 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
       m.addSource('selected', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 
       m.addLayer({ id: 'records', type: 'symbol', source: 'records', layout: { 'icon-image': 'rec', 'icon-allow-overlap': true } });
-      m.addLayer({ id: 'selected', type: 'symbol', source: 'selected', layout: { 'icon-image': ['concat', 'sel-', ['get', 'status']], 'icon-allow-overlap': true } });
       m.addLayer({
         id: 'stations', type: 'symbol', source: 'stations',
         layout: {
@@ -138,6 +142,9 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
           'symbol-sort-key': ['get', 'order'],
         },
       });
+
+      // Selected marker drawn last, so it always sits above neighbouring stations.
+      m.addLayer({ id: 'selected', type: 'symbol', source: 'selected', layout: { 'icon-image': ['concat', 'sel-', ['get', 'status']], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
 
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'src-tip' });
       const show = (html: string, at: maplibregl.LngLat) => tip.setLngLat(at).setHTML(html).addTo(m);
