@@ -1,8 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#0A2342" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-  <line x1="18" y1="170" x2="182" y2="170" stroke="#0A2342" stroke-width="3"/>
-  <rect x="22" y="96" width="156" height="68" rx="4" fill="#CDEFE2" stroke="none"/>
-  <path d="M30 170v-46h6v-8h6v-8h8v8h6v8h6v46"/>
-  <path d="M90 170v-66l8-10V70l7-18 7 18v24l8 10v66"/>
-  <path d="M136 170v-38h6v-8h8v-8h8v8h8v8h6v38"/>
-  <path d="M44 136v8M52 136v8M150 142v8M160 142v8" stroke-width="2.6"/>
-  <rect x="101" y="108" width="8" height="12" rx="2" fill="#087E8B" stroke="none"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" fill="none" stroke="#0A2342" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft mint cloud behind the city -->
+  <path d="M34 148c-16 0-20-24-4-32c-4-24 20-40 42-30c6-30 52-38 66-12c20-14 50-4 52 20c22 0 32 22 22 40c10 4 8 14 0 14z" fill="#E3F6EE" stroke="none"/>
+
+  <!-- buildings: white bodies, pale mint windows -->
+  <rect x="62" y="84" width="40" height="64" rx="2" fill="#fff"/>
+  <rect x="102" y="60" width="44" height="88" rx="2" fill="#fff"/>
+  <rect x="112" y="44" width="24" height="16" rx="2" fill="#CDEFE2"/>
+  <line x1="124" y1="44" x2="124" y2="28"/>
+  <rect x="146" y="98" width="38" height="50" rx="2" fill="#fff"/>
+  <rect x="158" y="91" width="14" height="7" rx="2" fill="#fff" stroke-width="2.6"/>
+  <g stroke="#BFE8D8" stroke-width="3.4">
+    <path d="M74 98v8M88 98v8M74 116v8M88 116v8M74 134v6M88 134v6"/>
+    <path d="M114 72v8M124 72v8M134 72v8M114 90v8M124 90v8M134 90v8M114 108v8M124 108v8M134 108v8M114 126v8M124 126v8M134 126v8"/>
+    <path d="M156 112h20M156 122h20M156 132h20"/>
+  </g>
+
+  <!-- trees -->
+  <line x1="42" y1="148" x2="42" y2="128"/>
+  <path d="M42 130c-10 0-13-8-9-13c-2-8 6-13 11-9c5-4 12 1 10 8c4 6 0 14-12 14z" fill="#CDEFE2"/>
+  <line x1="206" y1="148" x2="206" y2="128"/>
+  <path d="M206 130c-10 0-13-8-9-13c-2-8 6-13 11-9c5-4 12 1 10 8c4 6 0 14-12 14z" fill="#CDEFE2"/>
+
+  <!-- shield -->
+  <path d="M190 22c-9 6-18 8-26 8v20c0 18 11 28 26 35c15-7 26-17 26-35V30c-8 0-17-2-26-8z" fill="#CDEFE2"/>
+  <path d="M180 50l7 7 13-13"/>
+
+  <line x1="26" y1="148" x2="222" y2="148"/>
+</svg>
