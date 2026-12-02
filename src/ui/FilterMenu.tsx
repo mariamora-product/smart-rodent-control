@@ -79,13 +79,13 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
             <fieldset key={s.id} className={clsx('px-1.5 pb-1', i > 0 && 'mt-1 border-t border-line pt-1')}>
               <legend className={clsx('px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3', sections.length === 1 && 'sr-only')}>{s.title}</legend>
               {s.options.map((o) => (
-                <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-[13px] hover:bg-sunken">
+                <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-[13px] hover:bg-canvas">
                   <Checkbox checked={s.selected.has(o.value)} onChange={() => toggle(s, o.value)} aria-label={o.text} />
                   <span className="min-w-0 flex-1">{o.label}</span>
                   {/* Count as a soft pill, the same counter style as the rest of the product; an empty option reads quieter. */}
                   {o.count !== undefined && (
                     <span className={clsx('tabular inline-flex h-5 min-w-6 items-center justify-center rounded-full px-1.5 text-[11.5px] font-medium',
-                      o.count !== 0 && o.count !== '0' ? 'bg-[#dbe5f4] text-navy' : 'bg-sunken text-ink-4')}>{o.count}</span>
+                      o.count !== 0 && o.count !== '0' ? 'bg-[#dbe5f4] text-navy' : 'bg-surface text-ink-4 ring-1 ring-inset ring-line')}>{o.count}</span>
                   )}
                 </label>
               ))}

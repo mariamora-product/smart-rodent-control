@@ -121,12 +121,12 @@ export function OverviewPage() {
         <div className="relative h-[460px] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
           <label className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-3 focus-within:top-3 focus-within:z-20 focus-within:flex focus-within:flex-col focus-within:gap-1 focus-within:rounded-xl focus-within:bg-surface focus-within:p-2.5 focus-within:text-[12px] focus-within:font-medium focus-within:shadow-[var(--shadow-pop)]">
             Go to a station on the map
-            <select className="h-8 rounded-lg border border-line-strong bg-surface px-2 text-[13px]" value={selected ?? ''} onChange={(e) => select(e.target.value || undefined)}>
+            <Select aria-label="Go to a station on the map" className="h-8 w-[340px]" value={selected ?? ''} onChange={(e) => select(e.target.value || undefined)}>
               <option value="">Choose a station ({visible.length})</option>
               {[...visible].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name)).map((v) => (
                 <option key={v.id} value={v.id}>{STATUS_META[v.status].label}: {v.name} ({v.id})</option>
               ))}
-            </select>
+            </Select>
           </label>
           <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
           {/* Legend + status filter in one control */}
