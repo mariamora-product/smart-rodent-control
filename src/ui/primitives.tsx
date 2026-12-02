@@ -255,10 +255,12 @@ export function Avatar({ initials, className }: { initials: string; className?: 
   );
 }
 
-export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon, illustration, title, body, action }: { icon?: ReactNode; illustration?: string; title: string; body?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-      {icon && <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-sunken text-ink-3">{icon}</div>}
+      {/* Illustrations are transparent PNG/WebP, so they sit on any background. */}
+      {illustration && <img src={illustration} alt="" className="mb-2 w-[280px] max-w-full" />}
+      {!illustration && icon && <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-sunken text-ink-3">{icon}</div>}
       <p className="font-medium text-ink">{title}</p>
       {body && <p className="max-w-sm text-[13px] text-ink-3">{body}</p>}
       {action && <div className="mt-2">{action}</div>}

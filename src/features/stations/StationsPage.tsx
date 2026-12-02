@@ -7,8 +7,8 @@ import { DISTRICTS, type District, type StationStatus } from '../../domain/types
 import { navigate, useRoute } from '../../lib/router';
 import { fmtRelative } from '../../lib/time';
 import { useNow, useStationViews, type StationView } from '../../state/selectors';
-import { IconSearch, IconSort, IconStation } from '../../ui/icons';
-import { EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
+import { IconSearch, IconSort } from '../../ui/icons';
+import { Button, EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
 import { StationDetail } from './StationDetail';
 
 type SortKey = 'status' | 'id' | 'neighborhood' | 'activity' | 'bait' | 'battery' | 'lastSeen';
@@ -105,7 +105,8 @@ export function StationsPage() {
 
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
             {rows.length === 0 ? (
-              <EmptyState icon={<IconStation />} title="No stations match these filters" body="Clear the search or status filters to see the full network." />
+              <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-stations.webp`.replace('//illustrations', '/illustrations')} title="No stations match these filters" body="Try another search, district or status."
+                action={<Button onClick={() => { setQ(''); setDistrict('all'); setStatuses(new Set()); }}>Clear filters</Button>} />
             ) : (
               <table className="w-full min-w-[860px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line">
