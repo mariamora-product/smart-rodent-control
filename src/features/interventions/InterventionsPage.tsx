@@ -153,7 +153,7 @@ export function InterventionsPage() {
               <EmptyState
                 {...(q || who.size || due.size || !onlyOpen
                   ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/no-results.svg`.replace('//illustrations', '/illustrations') }
-                  : { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/tools-down.svg`.replace('//illustrations', '/illustrations') })}
+                  : { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/station-done.svg`.replace('//illustrations', '/illustrations') })}
                 title={q || who.size || due.size || !onlyOpen ? 'No work orders match' : 'No open work orders'}
                 body={q || who.size || due.size || !onlyOpen ? 'Try another filter, or reset to open work.' : 'Create one from a station or an alert on the Overview.'}
                 action={q || who.size || due.size || !onlyOpen
