@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
-import type { Priority, WorkOrder } from '../../domain/types';
+import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
+import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
@@ -14,13 +15,14 @@ import { CreateInterventionDialog, type CreateTarget } from './CreateInterventio
 import { LOCAL_TZ } from '../../lib/time';
 import { IconCheck, IconClipboard, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
-  Avatar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, Select, SeverityBadge, SourceTag, StatusBadge, Textarea, WorkOrderStatusBadge,
+  Avatar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
 import { useStationView } from '../../state/selectors';
 import { WorkOrderActions } from './WorkOrderActions';
 
-type Tab = 'dispatch' | 'open' | 'completed' | 'cancelled' | 'all';
-type Due = 'any' | 'overdue' | 'today';
+type View = 'dispatch' | 'orders';
+const STATUS_ORDER_WO: WorkOrderStatus[] = ['new', 'assigned', 'in_progress', 'completed', 'cancelled'];
+const OPEN_STATUSES: WorkOrderStatus[] = ['new', 'assigned', 'in_progress'];
 const dayKey = (t: string | number) => new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(t));
 const PRI_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
@@ -33,14 +35,14 @@ export function InterventionsPage() {
   const now = useNow();
   const queue = useAttentionQueue();
   const toDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
-  const [tab, setTab] = useState<Tab>(() => {
-    const t = params.get('tab');
-    // Interventions opens on the work in progress; dispatching alerts starts from Overview or the first tab.
-    return t === 'dispatch' || t === 'open' ? t : 'open';
-  });
+  // Two views: work orders (opens on the open ones) and alerts that still need one. ?tab=dispatch opens the second.
+  const [view, setView] = useState<View>(() => (params.get('tab') === 'dispatch' ? 'dispatch' : 'orders'));
   const [q, setQ] = useState('');
-  const [who, setWho] = useState('any');
-  const [due, setDue] = useState<Due>('any');
+  const [statuses, setStatuses] = useState<Set<string>>(() => new Set(OPEN_STATUSES));
+  const [who, setWho] = useState<Set<string>>(() => new Set());
+  const [due, setDue] = useState<Set<string>>(() => new Set());
+  const resetFilters = () => { setStatuses(new Set(OPEN_STATUSES)); setWho(new Set()); setDue(new Set()); };
+  const onlyOpen = statuses.size > 0 && [...statuses].every((x) => (OPEN_STATUSES as string[]).includes(x));
   const [create, setCreate] = useState<CreateTarget | null>(null);
 
   // Open load per operator, so the supervisor sees who has room before assigning.
@@ -53,24 +55,24 @@ export function InterventionsPage() {
   const counts = useMemo(() => ({
     dispatch: toDispatch.length,
     open: wos.filter(isOpenWorkOrder).length,
-    completed: wos.filter((w) => w.status === 'completed').length,
-    cancelled: wos.filter((w) => w.status === 'cancelled').length,
-    all: wos.length,
-  }), [wos, toDispatch]);
+    byStatus: Object.fromEntries(STATUS_ORDER_WO.map((st) => [st, wos.filter((w) => w.status === st).length])) as Record<WorkOrderStatus, number>,
+    overdue: wos.filter((w) => isOpenWorkOrder(w) && !!w.dueAt && Date.parse(w.dueAt) < now).length,
+    today: wos.filter((w) => isOpenWorkOrder(w) && !!w.dueAt && dayKey(w.dueAt) === dayKey(now)).length,
+  }), [wos, toDispatch, now]);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const stName = (id: string) => stations.find((s) => s.id === id)?.name ?? '';
     return wos
-      .filter((w) => tab === 'all' || (tab === 'open' ? isOpenWorkOrder(w) : w.status === tab))
-      .filter((w) => who === 'any' || (who === 'unassigned' ? !w.assignedTo : w.assignedTo === who))
-      .filter((w) => due === 'any' || (isOpenWorkOrder(w) && !!w.dueAt && (due === 'overdue' ? Date.parse(w.dueAt) < now : dayKey(w.dueAt) === dayKey(now))))
+      .filter((w) => statuses.size === 0 || statuses.has(w.status))
+      .filter((w) => who.size === 0 || who.has(w.assignedTo ?? 'unassigned'))
+      .filter((w) => due.size === 0 || (isOpenWorkOrder(w) && !!w.dueAt && ((due.has('overdue') && Date.parse(w.dueAt) < now) || (due.has('today') && dayKey(w.dueAt) === dayKey(now)))))
       .filter((w) => !needle || `${w.id} ${w.title} ${w.stationId} ${stName(w.stationId)}`.toLowerCase().includes(needle))
       .sort((a, b) =>
-        tab === 'open'
+        onlyOpen
           ? PRI_RANK[a.priority] - PRI_RANK[b.priority] || (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9')
           : (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt));
-  }, [wos, stations, tab, who, q, due, now]);
+  }, [wos, stations, statuses, who, q, due, now, onlyOpen]);
 
   const op = (id?: string) => operators.find((o) => o.id === id);
 
@@ -80,35 +82,35 @@ export function InterventionsPage() {
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
-            <Segmented label="Status" value={tab} onChange={setTab} options={[
+            <Segmented label="View" value={view} onChange={setView} options={[
+              { value: 'orders', label: `Work orders ${counts.open}` },
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
-              { value: 'open', label: `Open ${counts.open}` },
-              { value: 'completed', label: `Completed ${counts.completed}` },
-              { value: 'cancelled', label: `Cancelled ${counts.cancelled}` },
-              { value: 'all', label: 'All' },
             ]} />
-            <div className="relative w-full max-w-[240px]">
-              <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
-              <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
-            </div>
-            {/* One operator filter; each option carries that person's open load, so you still see who has room. */}
-            {tab !== 'dispatch' && <Select aria-label="Filter by operator" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-[260px]">
-              <option value="any">Any operator</option>
-              {load.map(({ op: o, open, overdue }) => (
-                <option key={o.id} value={o.id}>{`${o.name} · ${open} open${overdue ? ` · ${overdue} overdue` : ''}`}</option>
-              ))}
-              {unassigned > 0 && <option value="unassigned">{`Unassigned · ${unassigned} open`}</option>}
-            </Select>}
-            {tab === 'open' && (
-              <Select aria-label="Filter by due date" value={due} onChange={(e) => setDue(e.target.value as Due)} className="h-8 w-[150px]">
-                <option value="any">Any due date</option>
-                <option value="overdue">Overdue</option>
-                <option value="today">Due today</option>
-              </Select>
+            {view === 'orders' && (
+              <div className="ml-auto flex items-center gap-2">
+                <div className="relative w-[240px]">
+                  <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
+                  <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8" />
+                </div>
+                <FilterMenu resetLabel="Reset to open work" onReset={resetFilters} sections={[
+                  { id: 'status', title: 'Status', selected: statuses, onChange: setStatuses,
+                    options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: <WorkOrderStatusBadge status={st} />, count: counts.byStatus[st] })) },
+                  { id: 'operator', title: 'Operator', selected: who, onChange: setWho,
+                    options: [
+                      ...load.map(({ op: o, open, overdue }) => ({ value: o.id, text: o.name, label: o.name, count: `${open} open${overdue ? ` · ${overdue} late` : ''}` })),
+                      ...(unassigned > 0 ? [{ value: 'unassigned', text: 'Unassigned', label: 'Unassigned', count: `${unassigned} open` }] : []),
+                    ] },
+                  { id: 'due', title: 'Due', selected: due, onChange: setDue,
+                    options: [
+                      { value: 'overdue', text: 'Overdue', label: 'Overdue', count: counts.overdue },
+                      { value: 'today', text: 'Due today', label: 'Due today', count: counts.today },
+                    ] },
+                ]} />
+              </div>
             )}
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
-            {tab === 'dispatch' ? (
+            {view === 'dispatch' ? (
               toDispatch.length === 0 ? (
                 <EmptyState icon={<IconCheck />} title="Nothing to dispatch" body="Every open alert has a work order." />
               ) : (
@@ -138,15 +140,15 @@ export function InterventionsPage() {
               )
             ) : rows.length === 0 ? (
               <EmptyState icon={<IconClipboard />}
-                title={q || who !== 'any' || due !== 'any' ? 'No work orders match' : tab === 'open' ? 'No open work orders' : 'Nothing here yet'}
-                body={q || who !== 'any' || due !== 'any' ? 'Try another filter, or clear them.' : tab === 'open' ? 'Create one from a station or an alert on the Overview.' : 'Try a different status or clear the filters.'}
-                action={q || who !== 'any' || due !== 'any'
-                  ? <button className="text-[13px] font-medium text-brand-strong hover:underline" onClick={() => { setQ(''); setWho('any'); setDue('any'); }}>Clear filters</button>
-                  : tab === 'open' ? <Link to="/overview" className="text-[13px] font-medium text-brand-strong hover:underline">Go to Overview</Link> : undefined} />
+                title={q || who.size || due.size || !onlyOpen ? 'No work orders match' : 'No open work orders'}
+                body={q || who.size || due.size || !onlyOpen ? 'Try another filter, or reset to open work.' : 'Create one from a station or an alert on the Overview.'}
+                action={q || who.size || due.size || !onlyOpen
+                  ? <Button onClick={() => { setQ(''); resetFilters(); }}>Reset to open work</Button>
+                  : <Link to="/overview" className="text-[13px] font-medium text-brand-strong hover:underline">Go to Overview</Link>} />
             ) : (
               <table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
-                  <tr><th className="!pl-5">Work order</th><th>Station</th><th>Priority</th><th>Status</th><th>Assignee</th><th className="!pr-5">{tab === 'open' ? 'Due' : 'Updated'}</th></tr>
+                  <tr><th className="!pl-5">Work order</th><th>Station</th><th>Priority</th><th>Status</th><th>Assignee</th><th className="!pr-5">{onlyOpen ? 'Due' : 'Updated'}</th></tr>
                 </thead>
                 <tbody>
                   {rows.map((w) => {
@@ -164,7 +166,7 @@ export function InterventionsPage() {
                         <td><WorkOrderStatusBadge status={w.status} /></td>
                         <td>{op(w.assignedTo) ? <span className="inline-flex items-center gap-2"><Avatar initials={op(w.assignedTo)!.initials} />{op(w.assignedTo)!.name}</span> : <span className="text-attention">Unassigned</span>}</td>
                         <td className={clsx('!pr-5', overdue ? 'font-medium text-critical' : 'text-ink-2')}>
-                          {tab === 'open' ? (w.dueAt ? `${overdue ? 'Overdue · ' : ''}${fmtRelative(w.dueAt, now)}` : '—') : fmtRelative(w.completedAt ?? w.createdAt, now)}
+                          {onlyOpen ? (w.dueAt ? `${overdue ? 'Overdue · ' : ''}${fmtRelative(w.dueAt, now)}` : '—') : fmtRelative(w.completedAt ?? w.createdAt, now)}
                         </td>
                       </tr>
                     );

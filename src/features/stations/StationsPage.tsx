@@ -7,7 +7,7 @@ import { DISTRICTS, type District, type StationStatus } from '../../domain/types
 import { navigate, useRoute } from '../../lib/router';
 import { fmtRelative } from '../../lib/time';
 import { useNow, useStationViews, type StationView } from '../../state/selectors';
-import { IconSearch, IconSort } from '../../ui/icons';
+import { IconArrowDown, IconArrowUp, IconInfo, IconSearch } from '../../ui/icons';
 import { Button, EmptyState, Input, Meter, Select, SourceTag, STATUS_META, StatusGlyph } from '../../ui/primitives';
 import { StationDetail } from './StationDetail';
 
@@ -66,9 +66,14 @@ export function StationsPage() {
   const secondary = '';
   const th = (key: SortKey, label: React.ReactNode, cls = '', help?: React.ReactNode) => (
     <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
-      <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
+      {/* Common pattern: the whole header is the button; only the sorted column shows an arrow (its direction),
+          the others show a faint one on hover or focus so you know they can be sorted. */}
+      <button className={clsx('group -mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-sunken hover:text-ink', sort.key === key && 'text-ink')}
+        onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
         {label}
-        <IconSort size={12} className={sort.key === key ? 'text-ink-2' : 'text-ink-4'} />
+        {sort.key === key
+          ? (sort.dir === 1 ? <IconArrowUp size={14} strokeWidth={2} /> : <IconArrowDown size={14} strokeWidth={2} />)
+          : <IconArrowUp size={14} strokeWidth={2} className="text-ink-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />}
       </button>
       {help && <span className="ml-1.5 align-middle">{help}</span>}
     </th>
@@ -114,7 +119,7 @@ export function StationsPage() {
                     {th('status', 'Status', 'pl-5')}
                     {th('id', 'Station')}
                     {th('neighborhood', 'District', secondary)}
-                    {th('activity', 'Activity', '', <Tooltip title="Activity index" content={<>A 0–100 score from the motion sensors. The second number compares it with this station’s usual level over the last 7 days: “2.0×” means twice as busy. Not a count of rats.</>}><span className="inline-flex size-4 items-center justify-center rounded-full border border-line-strong text-[10px] font-semibold text-ink-2" aria-label="What is activity?">?</span></Tooltip>)}
+                    {th('activity', 'Activity', '', <Tooltip className="inline-flex rounded-full outline-offset-2" title="Activity index" content={<>A 0–100 score from the motion sensors. The second number compares it with this station’s usual level over the last 7 days: “2.0×” means twice as busy. Not a count of rats.</>}><span className="inline-flex text-ink-4 hover:text-ink-2" aria-label="What is activity?"><IconInfo size={14} /></span></Tooltip>)}
                     {th('bait', 'Bait')}
                     {th('battery', 'Battery', secondary)}
                     {th('lastSeen', 'Last check-in', secondary)}
