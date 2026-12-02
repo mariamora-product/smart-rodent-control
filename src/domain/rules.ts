@@ -118,15 +118,21 @@ export function canTransition(wo: WorkOrder, to: WorkOrderStatus): boolean {
 export function validateTransition(
   wo: WorkOrder,
   to: WorkOrderStatus,
-  opts: { assignee?: string; note?: string } = {},
+  opts: { assignee?: string; note?: string; withoutEvidence?: boolean } = {},
 ): string | null {
   if (!canTransition(wo, to)) return `Can't move a ${label(wo.status)} work order to ${label(to)}.`;
   if (to === 'assigned' && !(opts.assignee ?? wo.assignedTo)) return 'Choose an operator before assigning.';
   if (to === 'in_progress' && !wo.assignedTo) return 'Assign an operator before starting work.';
-  if (to === 'completed' && !opts.note?.trim()) return 'Add a completion note describing what was done.';
+  if (to === 'completed' && !opts.withoutEvidence && !checklistDone(wo))
+    return 'Finish the field checklist first, or close without field evidence and give a reason.';
+  if (to === 'completed' && !opts.note?.trim())
+    return opts.withoutEvidence ? 'Say why this is closed without field evidence.' : 'Add a completion note describing what was done.';
   if (to === 'cancelled' && !opts.note?.trim()) return 'Add a reason for cancelling.';
   return null;
 }
+
+/** Every checklist step ticked in the field. No checklist yet means nothing was done on site. */
+export const checklistDone = (wo: WorkOrder) => !!wo.checklist?.length && wo.checklist.every((c) => c.done);
 
 export const isOpenWorkOrder = (wo: WorkOrder) => wo.status !== 'completed' && wo.status !== 'cancelled';
 

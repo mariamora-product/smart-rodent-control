@@ -102,9 +102,22 @@ describe('work-order transitions', () => {
   });
 
   it('requires a note to complete', () => {
-    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1', checklist: [{ id: 'c1', label: 'Open', done: true }] });
     assert.ok(validateTransition(w, 'completed'));
     assert.equal(validateTransition(w, 'completed', { note: 'Refilled' }), null);
+  });
+
+  it('cannot complete without the field checklist', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    assert.match(validateTransition(w, 'completed', { note: 'Refilled' })!, /checklist/);
+    const half = wo({ status: 'in_progress', assignedTo: 'op-1', checklist: [{ id: 'c1', label: 'Open', done: true }, { id: 'c2', label: 'Refill', done: false }] });
+    assert.match(validateTransition(half, 'completed', { note: 'Refilled' })!, /checklist/);
+  });
+
+  it('closing without field evidence needs a reason', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    assert.match(validateTransition(w, 'completed', { withoutEvidence: true })!, /why/i);
+    assert.equal(validateTransition(w, 'completed', { withoutEvidence: true, note: 'Confirmed by phone' }), null);
   });
 
   it('terminal states are final', () => {

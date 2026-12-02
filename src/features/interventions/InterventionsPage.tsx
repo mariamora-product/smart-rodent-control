@@ -179,6 +179,12 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
             )}
           </section>
         )}
+        {wo.closedWithoutEvidence && (
+          <section className="border-t border-line px-5 py-4">
+            <SectionTitle>Field evidence</SectionTitle>
+            <p className="mt-2 rounded-lg bg-attention-soft px-3 py-2 text-[12.5px] text-attention">Closed from the console without field evidence. The reason is in the notes.</p>
+          </section>
+        )}
         {(wo.checklist?.some((c) => c.done) || (wo.photos?.length ?? 0) > 0) && (
           <section className="border-t border-line px-5 py-4">
             <SectionTitle action={wo.checklist && <span className="tabular text-[12px] text-ink-3">{wo.checklist.filter((c) => c.done).length}/{wo.checklist.length} steps</span>}>Field evidence</SectionTitle>

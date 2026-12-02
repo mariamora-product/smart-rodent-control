@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
+import { checklistDone } from '../../domain/rules';
+import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
 import { actions, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
-import { Button, Field, Select, Textarea } from '../../ui/primitives';
+import { Button, Field, Input, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { IconCheck, IconPlay } from '../../ui/icons';
 
@@ -20,8 +22,11 @@ export function defaultResolution(alertType?: string): ResolutionAction {
 export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: WorkOrder; actor: string; compact?: boolean; completeBlocker?: string | null }) {
   const operators = useOps((s) => s.operators);
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo.alertId));
-  const [mode, setMode] = useState<null | 'complete' | 'cancel'>(null);
+  const [mode, setMode] = useState<null | 'complete' | 'close' | 'cancel'>(null);
   const [assignee, setAssignee] = useState(wo.assignedTo ?? '');
+  const [due, setDue] = useState(wo.dueAt ? toLocalInputValue(wo.dueAt) : '');
+  // The console can't stand in for the field: without a finished checklist it can only close with a reason.
+  const fieldDone = checklistDone(wo);
   const [note, setNote] = useState('');
   const [resolution, setResolution] = useState<ResolutionAction>(defaultResolution(alert?.type));
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +64,23 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
       </form>
     );
 
+  if (mode === 'close')
+    return (
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run('completed', { note, withoutEvidence: true }, `${wo.id} closed without field evidence`); }}>
+        <p className="rounded-lg bg-attention-soft px-3 py-2 text-[12.5px] text-attention">
+          The field checklist isn't finished, so there's no proof of the work. The reason stays in the history.
+        </p>
+        <Field label="Why close without field evidence?">
+          {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Operator confirmed by phone; station replaced by contractor." autoFocus required />}
+        </Field>
+        {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary">Close without evidence</Button>
+          <Button variant="ghost" onClick={() => { setMode(null); setError(null); }}>Back</Button>
+        </div>
+      </form>
+    );
+
   if (mode === 'cancel')
     return (
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run('cancelled', { note }, `${wo.id} cancelled`); }}>
@@ -73,10 +95,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
 
   return (
     <div className="flex flex-col gap-3">
-      {!compact && (wo.status === 'new' || wo.status === 'assigned') && (
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <Field label={wo.status === 'new' ? 'Assign to' : 'Reassign'}>
+      {!compact && (
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Field label={wo.assignedTo ? 'Assignee' : 'Assign to'}>
               {(id) => (
                 <Select id={id} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
                   <option value="">Choose operator…</option>
@@ -84,13 +106,24 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
                 </Select>
               )}
             </Field>
+            <Field label="Due (Antwerp time)">
+              {(id) => <Input id={id} type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />}
+            </Field>
           </div>
-          <Button
-            disabled={!assignee || assignee === wo.assignedTo}
-            onClick={() => run('assigned', { assignee }, `${wo.id} assigned to ${operators.find((o) => o.id === assignee)?.name}`)}
-          >
-            {wo.status === 'new' ? 'Assign' : 'Reassign'}
-          </Button>
+          <div>
+            <Button
+              disabled={!assignee || (assignee === wo.assignedTo && (!due || (!!wo.dueAt && due === toLocalInputValue(wo.dueAt))))}
+              onClick={() => {
+                const dueChanged = !!due && (!wo.dueAt || due !== toLocalInputValue(wo.dueAt));
+                const r = actions.updateWorkOrder(wo.id, { assignedTo: assignee || undefined, dueAt: dueChanged ? fromLocalInputValue(due) : undefined });
+                if (!r.ok) return setError(r.error);
+                setError(null);
+                toast(`${wo.id} updated`);
+              }}
+            >
+              Save changes
+            </Button>
+          </div>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
@@ -99,10 +132,13 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
             Start work
           </Button>
         )}
-        {wo.status === 'in_progress' && (
+        {wo.status === 'in_progress' && (compact || fieldDone) && (
           <Button variant="primary" icon={<IconCheck />} className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
             Complete…
           </Button>
+        )}
+        {!compact && wo.status === 'in_progress' && !fieldDone && (
+          <Button onClick={() => { setError(null); setMode('close'); }}>Close without field evidence…</Button>
         )}
         {!compact && <Button variant="ghost" onClick={() => setMode('cancel')}>Cancel work order…</Button>}
       </div>

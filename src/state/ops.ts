@@ -156,10 +156,37 @@ export const actions = {
     return { ok: true, value: id };
   },
 
+  /** Change who does an open work order, or when, without changing its status. */
+  updateWorkOrder(id: string, patch: { assignedTo?: string; dueAt?: string }, by = SUPERVISOR): Result {
+    const s = opsStore.get();
+    const wo = s.workOrders.find((w) => w.id === id);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    if (!isOpenWorkOrder(wo)) return { ok: false, error: 'Only open work orders can be changed.' };
+    const op = patch.assignedTo ? s.operators.find((o) => o.id === patch.assignedTo) : undefined;
+    if (patch.assignedTo && !op) return { ok: false, error: 'Choose an operator.' };
+    if (patch.dueAt && new Date(patch.dueAt).getTime() < Date.now() - 60_000) return { ok: false, error: 'Due date must be in the future.' };
+    if (patch.dueAt && isDayOff(patch.dueAt)) return { ok: false, error: 'Operators don’t work on Sundays. Pick another day.' };
+    const changes: string[] = [];
+    if (op && patch.assignedTo !== wo.assignedTo) changes.push(`reassigned to ${op.name}`);
+    if (patch.dueAt && patch.dueAt !== wo.dueAt) changes.push('due date changed');
+    if (!changes.length) return { ok: false, error: 'Nothing changed.' };
+    const next: WorkOrder = {
+      ...wo,
+      assignedTo: patch.assignedTo ?? wo.assignedTo,
+      dueAt: patch.dueAt ?? wo.dueAt,
+      status: wo.status === 'new' && patch.assignedTo ? 'assigned' : wo.status,
+    };
+    opsStore.set((st) => ({
+      workOrders: st.workOrders.map((w) => (w.id === id ? next : w)),
+      ...log(st, { kind: 'work_order', workOrderId: id, stationId: wo.stationId, text: `${id} ${changes.join(' and ')} by ${by}` }),
+    }));
+    return { ok: true, value: undefined };
+  },
+
   transitionWorkOrder(
     id: string,
     to: WorkOrderStatus,
-    opts: { assignee?: string; note?: string; by?: string; resolution?: ResolutionAction } = {},
+    opts: { assignee?: string; note?: string; by?: string; resolution?: ResolutionAction; withoutEvidence?: boolean } = {},
   ): Result {
     const s = opsStore.get();
     const wo = s.workOrders.find((w) => w.id === id);
@@ -173,8 +200,10 @@ export const actions = {
     if (to === 'assigned') next.assignedTo = opts.assignee ?? wo.assignedTo;
     if (to === 'in_progress') next.startedAt = now;
     if (to === 'completed') next.completedAt = now;
+    if (to === 'completed' && opts.withoutEvidence) next.closedWithoutEvidence = true;
     const noteText =
-      to === 'completed' && opts.resolution ? `${RESOLUTION_LABEL[opts.resolution]} — ${opts.note!.trim()}` : opts.note?.trim();
+      to === 'completed' && opts.withoutEvidence ? `Closed without field evidence: ${opts.note!.trim()}`
+      : to === 'completed' && opts.resolution ? `${RESOLUTION_LABEL[opts.resolution]} — ${opts.note!.trim()}` : opts.note?.trim();
     if (noteText) next.notes = [...wo.notes, { at: now, by, text: noteText }];
 
     let stations = s.stations;

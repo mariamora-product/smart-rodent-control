@@ -188,3 +188,6 @@ Coral (#EF6B73) and Emerald (#36B88E) follow the same model: 400 = swatch, 100 =
 
 ## 23. 44 px touch targets in the field app
 An expert review of the field app on a phone viewport measured every interactive element: 7 of 19 were under the 44 px minimum for one-handed use (task-list tabs at 28 px, the profile avatar, the back link and a 14 px toast dismiss). All now meet 44 px; the console keeps its compact controls. The primary action (Complete) already sat in the bottom thumb zone.
+
+## 24. The console can't close field work without evidence
+The field app blocked completion until the checklist was done, but the supervisor console could still press Complete with nothing from the field. That broke the prove step of the loop. The rule now lives in the domain: a work order completes only with its checklist finished. From the console, a supervisor can close an in-progress order without field evidence only by giving a reason; the order is flagged and the reason stays in its history. Assignee and due date can now be changed in any open state, logged as a change rather than a new status.

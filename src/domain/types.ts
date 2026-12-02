@@ -90,6 +90,8 @@ export interface WorkOrder {
   checklist?: ChecklistItem[];
   /** Photo evidence from the field app (downscaled JPEG data URLs). */
   photos?: WorkOrderPhoto[];
+  /** Closed from the console before the field checklist was complete; the reason is in the notes. */
+  closedWithoutEvidence?: boolean;
 }
 
 export interface ChecklistItem {
