@@ -13,7 +13,8 @@ for the case study.
 calculated summaries. Conflating them is the fastest way to lose a municipal buyer's trust.
 **Decision.** Every number and panel carries a provenance tag: `Simulated IoT` (dashed indigo),
 `VMM open data` (solid neutral), `Derived` (dotted teal). Tags sit next to the data, not in a footnote.
-**Why.** The border style differs per source, so tags stay distinguishable without colour.
+**Why.** Each source must stay distinguishable without colour. First done with border styles; since the
+badge unification (decision 26) each tag carries its own icon instead, which does the same job and reads faster.
 **Trade-off.** Slightly busier UI; accepted because trust is the product's core value.
 
 ### 2. Status is computed, never painted
@@ -59,7 +60,8 @@ operator (covers the station's district, lightest open load). The supervisor con
 
 ### 1b. Product presentation: sensors shown as a real source
 In the UI the station data is labelled **"SRC sensors"**, the way a production product would name its own feed. The
-three-source distinction is kept: SRC sensors (dashed teal), VMM open data (solid navy), Derived (dotted grey). That
+three-source distinction is kept: SRC sensors (teal, radio tower), VMM open data (blue, database), Derived (violet,
+calculator). That
 the MVP's station network is simulated is documented in README and DATA_SOURCES.
 
 ## UX
@@ -115,7 +117,8 @@ The thin public data is the argument for a sensor network.
 - These swatches are light. As text on white they fail WCAG AA (amber ≈ 2:1). So they are used as **fills** (map
   markers, bars, icons, severity stripes). Text uses a darker shade of the same hue (`#1B7155`, `#98500F`, `#B42A35`),
   which passes AA. Status never relies on colour alone: shapes and labels stay.
-- Each source tag has its own border style: dashed teal = simulated, solid navy = public, dotted grey = derived.
+- Each source tag has its own tint and icon: teal radio tower = SRC sensors, blue database = VMM open data,
+  violet calculator = derived. The icon, not the colour, is what tells them apart.
 
 ### 18. "Analyze situation": explainable, rule-based, human-approved
 **Context.** Supervisors need the "so what" of a station quickly, but a black-box score would erode trust.
@@ -198,3 +201,11 @@ The field app blocked completion until the checklist was done, but the superviso
 sat next to the page title on every screen, at the same weight as real
 actions. It now lives at the foot of the sidebar (in the header only on
 phones, which have no sidebar), and its toast names the event type.
+
+## 26. One soft style for badges and tags
+
+Icon tiles, source tags and status badges mixed dark fills, light fills and three border styles (dashed, solid,
+dotted). The dashes had a reason: telling the sources apart without colour. But next to everything else they read as
+noise, and "dashed" also hints at "placeholder". Everything now uses one soft style: a light tint of the hue with text
+in the dark tone of the same hue and a hairline in its own colour. Source tags keep the no-colour distinction through
+an icon each. Violet is used only for Derived, because no state in the console uses it.
