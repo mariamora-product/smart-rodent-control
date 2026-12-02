@@ -47,7 +47,7 @@ export function AnalyticsPage() {
 
 function SectionHeading({ title, body, source }: { title: string; body: string; source: 'official' | 'simulated' }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-3">
+    <div className="flex flex-wrap items-end justify-between gap-2">
       <div>
         <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
         <p className="mt-0.5 max-w-[640px] text-[13px] text-ink-3">{body}</p>
@@ -102,19 +102,22 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
 
       <Card>
         <div className="flex items-center justify-between px-5 pt-4">
-          <SectionTitle>Antwerp records</SectionTitle>
+          <SectionTitle>Antwerp · public rat records</SectionTitle>
           <span className="text-[12px] text-ink-3">{ant.length} records · shown on the Overview map</span>
         </div>
+        <p className="px-5 text-[12.5px] text-ink-3">
+          Every public rat-control record inside the City of Antwerp, newest first. Each row is one record: when, how the rat was found, near which watercourse, and how many were counted.
+        </p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead className="text-[12px] text-ink-3"><tr className="border-b border-line [&_th]:px-5 [&_th]:py-2 [&_th]:font-medium"><th>Date</th><th>Method</th><th>Watercourse</th><th className="text-right">Individuals</th></tr></thead>
+            <thead className="text-[12px] text-ink-3"><tr className="border-b border-line [&_th]:px-5 [&_th]:py-2 [&_th]:font-medium"><th>Date</th><th>How it was found</th><th>Watercourse</th><th className="text-right">Rats counted</th></tr></thead>
             <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-5 [&_td]:py-2">
               {[...ant].reverse().map((r) => (
                 <tr key={r.id}>
                   <td className="tabular whitespace-nowrap">{fmtDate(r.date)}</td>
-                  <td className="text-ink-2">{r.method ?? '—'}</td>
-                  <td className="text-ink-2">{r.waterBody ? titleCase(r.waterBody) : <span className="text-ink-3">Not recorded</span>}</td>
-                  <td className="tabular text-right text-ink-2">{r.individualCount ?? <span className="text-ink-4">—</span>}</td>
+                  <td className="text-ink-2">{methodLabel(r.method)}</td>
+                  <td className="text-ink-2">{r.waterBody ? titleCase(r.waterBody) : <span className="text-ink-3">None given</span>}</td>
+                  <td className="tabular text-right text-ink-2">{r.individualCount ?? <span className="text-ink-3">Not counted</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -263,3 +266,11 @@ const yearsSpan = (r: { date: string }[]) => {
   const a = r[0].date.slice(0, 4), b = r.at(-1)!.date.slice(0, 4);
   return `${Number(b) - Number(a) + 1} years (${a}–${b})`;
 };
+
+/** VMM's method field, in words a supervisor reads at a glance. */
+function methodLabel(m?: string | null) {
+  if (!m) return 'Not given';
+  if (/rat trap/i.test(m)) return 'Caught in a trap';
+  if (/casual observation/i.test(m)) return 'Seen, not trapped';
+  return m.charAt(0).toUpperCase() + m.slice(1);
+}
