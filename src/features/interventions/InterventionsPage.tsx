@@ -23,7 +23,7 @@ const dayKey = (t: string | number) => new Intl.DateTimeFormat('en-CA', { timeZo
 const PRI_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 export function InterventionsPage() {
-  const { segments } = useRoute();
+  const { segments, params } = useRoute();
   const selected = segments[1];
   const wos = useOps((s) => s.workOrders);
   const stations = useOps((s) => s.stations);
@@ -31,7 +31,10 @@ export function InterventionsPage() {
   const now = useNow();
   const queue = useAttentionQueue();
   const toDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
-  const [tab, setTab] = useState<Tab>(() => (toDispatch.length ? 'dispatch' : 'open'));
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = params.get('tab');
+    return t === 'dispatch' || t === 'open' ? t : toDispatch.length ? 'dispatch' : 'open';
+  });
   const [q, setQ] = useState('');
   const [who, setWho] = useState('any');
   const [due, setDue] = useState<Due>('any');

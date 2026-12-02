@@ -70,6 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="relative mt-auto flex flex-col gap-2.5 p-3">
+          <TestEvents inSidebar />
           <div className="flex items-center gap-2.5 px-1 pt-1">
             <span className="inline-flex size-8 items-center justify-center rounded-full bg-teal text-[11px] font-semibold text-white ring-2 ring-white/10">AS</span>
             <span className="hidden leading-tight lg:inline">
@@ -102,16 +103,42 @@ function MobileNav() {
   );
 }
 
-/** Page header with title, optional meta and actions. Test events live here on every page. */
-export function PageHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
-  const [demoOpen, setDemoOpen] = useState(false);
+/** Test events are a demo tool, not page content: they live at the foot of the sidebar
+ *  (and in the header only on phones, where there is no sidebar). */
+function TestEvents({ inSidebar }: { inSidebar?: boolean }) {
+  const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!demoOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDemoOpen(false);
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [demoOpen]);
+  }, [open]);
+  return (
+    <div className={inSidebar ? undefined : 'relative'}>
+      <button
+        ref={btnRef}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title="Test events"
+        className={clsx(
+          'inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[13px] font-medium transition-colors',
+          inSidebar
+            ? clsx('w-full justify-center border-white/25 text-white/75 hover:bg-white/5 hover:text-white lg:justify-start', open && 'bg-white/10 text-white')
+            : clsx('border-brand/60 text-[#06606a] hover:bg-teal-soft', open && 'border-brand bg-teal-soft'),
+        )}
+      >
+        <IconFlask className="shrink-0" />
+        <span className={inSidebar ? 'sr-only lg:not-sr-only' : undefined}>Test events</span>
+      </button>
+      {open && <DemoControls className={inSidebar ? 'fixed bottom-16 left-[76px] lg:left-[248px]' : undefined} onClose={() => { setOpen(false); btnRef.current?.focus(); }} />}
+    </div>
+  );
+}
+
+/** Page header with title, optional meta and actions. */
+export function PageHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-2.5">
       <div className="min-w-0">
@@ -120,22 +147,7 @@ export function PageHeader({ title, meta, actions }: { title: string; meta?: Rea
       </div>
       <div className="ml-auto flex items-center gap-2">
         {actions}
-        <div className="relative">
-          <button
-            ref={btnRef}
-            onClick={() => setDemoOpen((v) => !v)}
-            aria-expanded={demoOpen}
-            aria-haspopup="dialog"
-            className={clsx(
-              'inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[13px] font-medium transition-colors',
-              demoOpen ? 'border-brand bg-teal-soft text-[#06606a]' : 'border-brand/60 text-[#06606a] hover:bg-teal-soft',
-            )}
-          >
-            <IconFlask />
-            Test events
-          </button>
-          {demoOpen && <DemoControls onClose={() => { setDemoOpen(false); btnRef.current?.focus(); }} />}
-        </div>
+        <div className="md:hidden"><TestEvents /></div>
       </div>
     </header>
   );

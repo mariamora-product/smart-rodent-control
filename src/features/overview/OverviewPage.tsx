@@ -4,7 +4,7 @@ import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { STATUS_ORDER, isOpenWorkOrder } from '../../domain/rules';
 import { DISTRICTS, type District, type StationStatus } from '../../domain/types';
-import { navigate, useRoute } from '../../lib/router';
+import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtRelative } from '../../lib/time';
 import { lazy, Suspense } from 'react';
 const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m.MapView })));
@@ -100,16 +100,16 @@ export function OverviewPage() {
 
       {/* KPI strip — every number names its source */}
       <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-line bg-canvas p-2 sm:gap-3 sm:p-3 xl:grid-cols-4">
-        <Kpi icon={<IconStation size={17} />} accent="teal" label="Stations" source="simulated" value={total} detail={
+        <Kpi to="/stations" icon={<IconStation size={17} />} accent="teal" label="Stations" source="simulated" value={total} detail={
           <div className="mt-2.5 flex h-1.5 gap-[2px] overflow-hidden rounded-full" aria-hidden="true">
             {STATUS_ORDER.slice().reverse().map((s) => <span key={s} style={{ width: `${(counts[s] / Math.max(1, total)) * 100}%`, background: STATUS_META[s].hex }} />)}
           </div>
         } foot={`${counts.healthy} healthy · ${counts.attention + counts.critical} need attention · ${counts.offline} offline`} />
-        <Kpi icon={<IconAlert size={17} />} accent="amber" label="Open alerts" source="simulated" value={scopedQueue.length} tone={untriaged ? 'warn' : undefined}
+        <Kpi to="/interventions?tab=dispatch" icon={<IconAlert size={17} />} accent="amber" label="Open alerts" source="simulated" value={scopedQueue.length} tone={untriaged ? 'warn' : undefined}
           foot={untriaged ? `${untriaged} without a work order` : 'All alerts have a work order'} />
-        <Kpi icon={<IconClipboard size={17} />} accent="navy" label="Open work orders" source="derived" value={scopedWos.length}
+        <Kpi to="/interventions?tab=open" icon={<IconClipboard size={17} />} accent="navy" label="Open work orders" source="derived" value={scopedWos.length}
           foot={[unassigned && `${unassigned} unassigned`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ') || 'All assigned and on time'} tone={overdue ? 'warn' : undefined} />
-        <Kpi icon={<IconDatabase size={17} />} accent="mint" label="Public records" source="official" value={vmm.state === 'ready' ? records.length : null}
+        <Kpi to="/analytics" icon={<IconDatabase size={17} />} accent="mint" label="Public records" source="official" value={vmm.state === 'ready' ? records.length : null}
           foot={vmm.state === 'ready'
             ? <>All of Antwerp, {records[0]?.date.slice(0, 4)}–{records.at(-1)?.date.slice(0, 4)} · mostly watercourses</>
             : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
@@ -233,12 +233,12 @@ const ACCENT = {
   mint: 'bg-mint text-navy',
 } as const;
 
-function Kpi({ label, value, foot, source, detail, tone, icon, accent }: {
-  label: string; value: number | null; foot: React.ReactNode; source: 'simulated' | 'official' | 'derived';
+function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
+  to: string; label: string; value: number | null; foot: React.ReactNode; source: 'simulated' | 'official' | 'derived';
   detail?: React.ReactNode; tone?: 'warn'; icon: React.ReactNode; accent: keyof typeof ACCENT;
 }) {
   return (
-    <div className="min-w-0 rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] sm:px-4 sm:py-3.5">
+    <Link to={to} className="min-w-0 rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] outline-offset-2 transition-shadow hover:shadow-[var(--shadow-pop)] sm:px-4 sm:py-3.5">
       <div className="flex items-start gap-3">
         <span className={clsx('hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex', ACCENT[accent])}>{icon}</span>
         <div className="min-w-0 flex-1">
@@ -253,6 +253,6 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent }: {
       </div>
       {detail}
       <div className="mt-1.5 hidden text-[12px] text-ink-3 sm:block">{foot}</div>
-    </div>
+    </Link>
   );
 }

@@ -71,7 +71,7 @@ function PublicRecords({ data }: { data: import('../../data/vmm').VmmData }) {
             <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-mint">The data gap</p>
             <p className="mt-2 text-[15px] leading-snug">
               Antwerp has <strong className="text-mint">{ant.length}</strong> public brown-rat records in {yearsSpan(ant)}, for a city of more than half a million people.
-              Street-level rat activity is effectively unmeasured. That gap is the case for a sensor network.
+              Public records say little about rat activity at street level; use the sensor data below for that.
             </p>
           </div>
           <Stat label="Antwerp rat records" value={ant.length} foot={`${ant[0] ? fmtDate(ant[0].date) : '—'} – ${ant.at(-1) ? fmtDate(ant.at(-1)!.date) : '—'}`} />

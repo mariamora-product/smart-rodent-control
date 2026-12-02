@@ -34,7 +34,7 @@ export function StationsPage() {
       switch (sort.key) {
         case 'status': return STATUS_ORDER.indexOf(s.status) * 1000 - s.openAlerts.length;
         case 'id': return s.id;
-        case 'neighborhood': return s.area;
+        case 'neighborhood': return `${s.district} ${s.area}`;
         case 'activity': return s.activityIndex / Math.max(1, s.activityBaseline);
         case 'bait': return s.baitPct;
         case 'battery': return s.batteryPct;
@@ -58,7 +58,9 @@ export function StationsPage() {
       return n;
     });
 
-  const th = (key: SortKey, label: string, cls = '') => (
+  // With the details drawer open the table is narrower: drop the columns the drawer already shows.
+  const secondary = selected ? 'lg:hidden' : '';
+  const th = (key: SortKey, label: React.ReactNode, cls = '') => (
     <th scope="col" className={clsx('px-3 py-2 font-medium', cls)} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
       <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}>
         {label}
@@ -100,16 +102,16 @@ export function StationsPage() {
             {rows.length === 0 ? (
               <EmptyState icon={<IconStation />} title="No stations match these filters" body="Clear the search or status filters to see the full network." />
             ) : (
-              <table className="w-full min-w-[860px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]">
+              <table className={clsx('w-full border-separate border-spacing-0 whitespace-nowrap text-left text-[13px]', selected ? 'min-w-[860px] lg:min-w-0' : 'min-w-[860px]')}>
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line">
                   <tr>
                     {th('status', 'Status', 'pl-5')}
                     {th('id', 'Station')}
-                    {th('neighborhood', 'Location')}
-                    {th('activity', 'Activity')}
+                    {th('neighborhood', 'District', secondary)}
+                    {th('activity', <span title="Activity index (0–100) and how it compares with this station's own baseline">Activity <span className="font-normal text-ink-4">· vs usual</span></span>)}
                     {th('bait', 'Bait')}
-                    {th('battery', 'Battery')}
-                    {th('lastSeen', 'Last check-in')}
+                    {th('battery', 'Battery', secondary)}
+                    {th('lastSeen', 'Last check-in', secondary)}
                     <th scope="col" className="px-3 py-2 pr-5 font-medium">Open</th>
                   </tr>
                 </thead>
@@ -129,7 +131,7 @@ export function StationsPage() {
                           <a href={`#/stations/${s.id}`} className="font-medium text-ink outline-offset-2" onClick={(e) => e.stopPropagation()}>{s.name}</a>
                           <div className="font-mono text-[11.5px] text-ink-3">{s.id}</div>
                         </td>
-                        <td className="px-3 py-2 text-ink-2">{s.area}<div className="text-[11.5px] text-ink-3">{s.district}</div></td>
+                        <td className={clsx('px-3 py-2 text-ink-2', secondary)}>{s.district}</td>
                         <td className="tabular px-3 py-2">
                           {s.status === 'offline' ? <span className="text-ink-3">No recent data</span> : (
                             <span className={clsx(ratio >= THRESHOLDS.activityAttentionRatio && s.activityIndex >= THRESHOLDS.activityAttentionMin ? 'font-semibold text-attention' : 'text-ink-2')}>
@@ -138,8 +140,8 @@ export function StationsPage() {
                           )}
                         </td>
                         <td className="px-3 py-2"><Meter label="Bait level" value={s.baitPct} warn={THRESHOLDS.baitAttentionPct} crit={THRESHOLDS.baitCriticalPct} /></td>
-                        <td className="px-3 py-2"><Meter label="Battery" value={s.batteryPct} warn={THRESHOLDS.batteryAttentionPct} crit={THRESHOLDS.batteryCriticalPct} /></td>
-                        <td className={clsx('px-3 py-2', s.status === 'offline' ? 'font-medium text-offline' : 'text-ink-2')}>{fmtRelative(s.lastSeenAt, now)}</td>
+                        <td className={clsx('px-3 py-2', secondary)}><Meter label="Battery" value={s.batteryPct} warn={THRESHOLDS.batteryAttentionPct} crit={THRESHOLDS.batteryCriticalPct} /></td>
+                        <td className={clsx('px-3 py-2', secondary, s.status === 'offline' ? 'font-medium text-offline' : 'text-ink-2')}>{fmtRelative(s.lastSeenAt, now)}</td>
                         <td className="tabular px-3 py-2 pr-5 text-ink-2">
                           {s.openAlerts.length > 0 ? <span>{s.openAlerts.length} alert{s.openAlerts.length > 1 ? 's' : ''}</span> : <span className="text-ink-4">—</span>}
                           {s.openWorkOrders.length > 0 && <span className="text-ink-3"> · {s.openWorkOrders.length} WO</span>}

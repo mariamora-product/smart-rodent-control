@@ -59,9 +59,12 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
           {onClose && <IconButton label="Close station details" onClick={onClose}><IconX /></IconButton>}
         </div>
         <div className="mt-3.5 flex gap-2">
-          <Button variant="primary" size="sm" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id, alertId: st.openAlerts.find((a) => !st.openWorkOrders.some((w) => w.alertId === a.id))?.id })}>
-            Create intervention
-          </Button>
+          {/* While an alert waits for a work order, its own button is the one to use: one action, one place. */}
+          {!st.openAlerts.some((a) => !st.openWorkOrders.some((w) => w.alertId === a.id)) && (
+            <Button variant="primary" size="sm" icon={<IconPlus />} onClick={() => setCreate({ stationId: st.id })}>
+              Create intervention
+            </Button>
+          )}
           <Link to={`/stations/${st.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sunken">Full record</Link>
         </div>
       </div>

@@ -191,3 +191,10 @@ An expert review of the field app on a phone viewport measured every interactive
 
 ## 24. The console can't close field work without evidence
 The field app blocked completion until the checklist was done, but the supervisor console could still press Complete with nothing from the field. That broke the prove step of the loop. The rule now lives in the domain: a work order completes only with its checklist finished. From the console, a supervisor can close an in-progress order without field evidence only by giving a reason; the order is flagged and the reason stays in its history. Assignee and due date can now be changed in any open state, logged as a change rather than a new status.
+
+## 25. Demo tools stay out of the page header
+
+"Test events" is how a reviewer drives the demo, not a supervisor action. It
+sat next to the page title on every screen, at the same weight as real
+actions. It now lives at the foot of the sidebar (in the header only on
+phones, which have no sidebar), and its toast names the event type.

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { actions } from '../state/ops';
 import { navigate } from '../lib/router';
@@ -7,23 +8,23 @@ import { toast } from '../ui/toast';
 
 const SCENARIOS = [
   {
-    id: 'activity', icon: IconActivity, title: 'High activity in the Historic Centre',
+    id: 'activity', label: 'High activity', icon: IconActivity, title: 'High activity in the Historic Centre',
     body: 'A station near the Grote Markt reports a rising activity index (~3× its baseline).',
     run: () => actions.demoHighActivity(),
   },
   {
-    id: 'bait', icon: IconDroplet, title: 'Station bait low',
+    id: 'bait', label: 'Bait low', icon: IconDroplet, title: 'Station bait low',
     body: 'A Borgerhout station’s bait level drops to 7 %.',
     run: () => actions.demoBaitLow(),
   },
   {
-    id: 'offline', icon: IconSignalOff, title: 'Station goes offline',
+    id: 'offline', label: 'Station offline', icon: IconSignalOff, title: 'Station goes offline',
     body: 'A Deurne station stops checking in (no check-in for 7 h).',
     run: () => actions.demoOffline(),
   },
 ] as const;
 
-export function DemoControls({ onClose }: { onClose: () => void }) {
+export function DemoControls({ onClose, className }: { onClose: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -38,7 +39,7 @@ export function DemoControls({ onClose }: { onClose: () => void }) {
 
   return (
     <div ref={ref} role="dialog" aria-label="Test events"
-      className="absolute right-0 top-11 z-40 w-[340px] rounded-xl border border-dashed border-brand/50 bg-surface p-2 shadow-[var(--shadow-pop)]">
+      className={clsx('z-40 w-[340px] rounded-xl border border-dashed border-brand/50 bg-surface p-2 text-ink shadow-[var(--shadow-pop)]', className ?? 'absolute right-0 top-11')}>
       <div className="px-2 pb-2 pt-1.5">
         <p className="text-[13px] font-semibold">Test events</p>
         <p className="text-[12px] text-ink-3">Send a test event from a station to check the alert → work order flow.</p>
@@ -52,7 +53,7 @@ export function DemoControls({ onClose }: { onClose: () => void }) {
                 const id = s.run();
                 onClose();
                 if (!id) return toast('No healthy station available for this event. Reset the data first.', { tone: 'error' });
-                toast(`Sensor event at ${id}`, { tone: 'info', action: { label: 'View', href: `#/overview?station=${id}` } });
+                toast(`Test event: ${s.label} at ${id}`, { tone: 'info', action: { label: 'View', href: `#/overview?station=${id}` } });
                 navigate(`/overview?station=${id}`);
               }}
             >
