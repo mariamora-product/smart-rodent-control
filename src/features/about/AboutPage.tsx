@@ -21,11 +21,15 @@ export function AboutPage() {
 
           <Card className="p-6">
             <h2 className="text-[16px] font-semibold">Three kinds of evidence, always labelled</h2>
-            <ul className="mt-3 flex flex-col gap-3 text-ink-2">
-              <li className="flex gap-3"><SourceTag source="simulated" className="mt-0.5 shrink-0" /><span>Telemetry from SRC smart bait stations: motion activity, bait level and battery, reported over LoRa every 30 minutes, plus the alerts and work orders that follow.</span></li>
-              <li className="flex gap-3"><SourceTag source="official" className="mt-0.5 shrink-0" /><span>“VMM – Rat control occurrences in Flanders, Belgium”, published by the Flanders Environment Agency (VMM) via GBIF. Each record is an observation or control action by a trapper. Records are not population counts. Coverage is mainly along watercourses, so an area without records is not necessarily rat-free.</span></li>
-              <li className="flex gap-3"><SourceTag source="derived" className="mt-0.5 shrink-0" /><span>Counts and summaries calculated from the data on screen with the rules on this page. No predictive scores or accuracy figures are claimed.</span></li>
-            </ul>
+            {/* One tag column so every description starts on the same line, whatever the tag width. */}
+            <dl className="mt-3 grid gap-x-4 gap-y-1 text-ink-2 sm:grid-cols-[max-content_1fr] sm:gap-y-3">
+              <dt className="mt-3 sm:mt-0.5"><SourceTag source="simulated" /></dt>
+              <dd>Telemetry from SRC smart bait stations: motion activity, bait level and battery, reported over LoRa every 30 minutes, plus the alerts and work orders that follow.</dd>
+              <dt className="mt-3 sm:mt-0.5"><SourceTag source="official" /></dt>
+              <dd>“VMM – Rat control occurrences in Flanders, Belgium”, published by the Flanders Environment Agency (VMM) via GBIF. Each record is an observation or control action by a trapper. Records are not population counts. Coverage is mainly along watercourses, so an area without records is not necessarily rat-free.</dd>
+              <dt className="mt-3 sm:mt-0.5"><SourceTag source="derived" /></dt>
+              <dd>Counts and summaries calculated from the data on screen with the rules on this page. No predictive scores or accuracy figures are claimed.</dd>
+            </dl>
           </Card>
 
           <Card className="p-6">
