@@ -81,7 +81,8 @@ export function InterventionsPage() {
       <PageHeader title="Interventions" meta={`${counts.dispatch} alerts to dispatch · ${counts.open} open work orders`} />
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
+          {/* Fixed toolbar height: switching views or filters never moves the table. */}
+          <div className="flex min-h-[57px] flex-wrap items-center gap-2 border-b border-line bg-surface px-5 py-2.5">
             <Segmented label="View" value={view} onChange={setView} options={[
               { value: 'orders', label: `Work orders ${counts.open}` },
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
