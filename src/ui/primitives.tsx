@@ -6,7 +6,7 @@ import {
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import type { Priority, Severity, StationStatus, WorkOrderStatus } from '../domain/types';
-import { IconAlert, IconCircleCheck, IconOctagon, IconX } from './icons';
+import { IconActivity, IconAlert, IconChart, IconCircleCheck, IconDatabase, IconOctagon, IconX } from './icons';
 
 // ── Buttons ────────────────────────────────────────────────────────────────
 
@@ -205,28 +205,28 @@ export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
 // ── Provenance: the trust layer of the product ─────────────────────────────
 
 export type Source = 'simulated' | 'official' | 'derived';
-const SRC: Record<Source, { label: string; cls: string; dot: string; title: string }> = {
+const SRC: Record<Source, { label: string; cls: string; Icon: typeof IconAlert; title: string }> = {
   simulated: {
     label: 'SRC sensors',
-    cls: 'bg-[#eef1f4] text-[#3d4a5c]', dot: 'bg-brand',
+    cls: 'bg-teal-soft text-[#06606a]', Icon: IconActivity,
     title: 'Readings from SRC smart bait stations (activity, bait, battery) every 30 minutes, and the alerts and work orders that follow. Simulated in this demo.',
   },
   official: {
     label: 'VMM open data',
-    cls: 'bg-[#eef1f4] text-[#3d4a5c]', dot: 'bg-navy',
+    cls: 'bg-[#e4e9f0] text-navy', Icon: IconDatabase,
     title: 'Public rat-control records from the Flanders Environment Agency (VMM), via GBIF. Records are not population counts.',
   },
   derived: {
     label: 'Derived',
-    cls: 'bg-[#eef1f4] text-[#3d4a5c]', dot: 'bg-[#8792a2]',
+    cls: 'bg-surface text-ink-2 !ring-line-strong', Icon: IconChart,
     title: 'Calculated from the data on screen with the rules on the About page. No predictions.',
   },
 };
 export function SourceTag({ source, label, className, tip = true }: { source: Source; label?: string; className?: string; tip?: boolean }) {
   const s = SRC[source];
   const tag = (
-    <span className={clsx('inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium whitespace-nowrap', s.cls, className)}>
-      <span aria-hidden="true" className={clsx('size-1.5 shrink-0 rounded-full', s.dot)} />
+    <span className={clsx('inline-flex h-5 items-center gap-1 rounded-full px-2 text-[11px] font-medium whitespace-nowrap ring-1 ring-inset ring-current/15', s.cls, className)}>
+      <s.Icon size={11} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
       {label ?? s.label}
     </span>
   );
