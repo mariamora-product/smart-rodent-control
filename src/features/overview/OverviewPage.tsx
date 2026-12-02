@@ -207,7 +207,7 @@ export function OverviewPage() {
               </div>
               <div className="scrollbar-thin lg:flex-1 lg:overflow-y-auto lg:overscroll-contain" onScroll={(e) => setQueueScrolled(e.currentTarget.scrollTop > 0)}>
                 {scopedQueue.length === 0 ? (
-                  <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/quiet-city.svg`.replace('//illustrations', '/illustrations')} title="Nothing needs attention" body="No open alerts for the current filters." />
+                  <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/happy-rat.svg`.replace('//illustrations', '/illustrations')} title="Nothing needs attention" body="No open alerts for the current filters." />
                 ) : (
                   <ul className="divide-y divide-line">
                     {scopedQueue.map(({ alert, station, workOrder }) => {
