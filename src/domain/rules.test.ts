@@ -188,3 +188,25 @@ describe('work history', () => {
     }
   });
 });
+
+describe('operations metrics', () => {
+  it('counts on-time, evidence and dispatch time over the window', async () => {
+    const { operationsMetrics } = await import('./operations');
+    const H = 3_600_000, NOW = Date.parse('2026-12-01T12:00:00Z');
+    const at = (h: number) => new Date(NOW - h * H).toISOString();
+    const base = { stationId: 'T', title: 't', priority: 'normal' as const, notes: [], assignedTo: 'op-1' };
+    const done = [{ id: 'c1', label: 'x', done: true }];
+    const wos: WorkOrder[] = [
+      { ...base, id: 'A', status: 'completed', createdAt: at(10), startedAt: at(6), completedAt: at(5), dueAt: at(4), checklist: done, alertId: 'AL-1' },
+      { ...base, id: 'B', status: 'completed', createdAt: at(10), startedAt: at(6), completedAt: at(3), dueAt: at(4), closedWithoutEvidence: true },
+      { ...base, id: 'C', status: 'completed', createdAt: at(400), startedAt: at(399), completedAt: at(398), checklist: done },
+    ];
+    const alerts = [{ id: 'AL-1', stationId: 'T', type: 'bait_low' as const, severity: 'high' as const, createdAt: at(11), reason: '' }];
+    const m = operationsMetrics(wos, alerts as never, [{ id: 'op-1', name: 'L', initials: 'L', zone: [] }], NOW);
+    assert.equal(m.completed, 2);
+    assert.equal(m.onTimePct, 50);
+    assert.equal(m.withEvidencePct, 50);
+    assert.equal(m.alertToOrder.n, 1);
+    assert.equal(m.alertToOrder.medianMin, 60);
+  });
+});

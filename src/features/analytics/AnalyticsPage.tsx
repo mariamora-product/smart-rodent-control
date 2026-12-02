@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { operationsMetrics } from '../../domain/operations';
+import { OPERATORS } from '../../domain/seed';
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
@@ -31,6 +33,11 @@ export function AnalyticsPage() {
             <SectionHeading title="SRC sensor network" source="simulated"
               body="Live telemetry and field operations from the smart bait stations. Measured differently from the public records above." />
             <NetworkSummary />
+          </section>
+          <section className="flex flex-col gap-4">
+            <SectionHeading title="Field operations, last 14 days" source="simulated"
+              body="How the team turns alerts into finished work. Computed from completed work orders in this demo." />
+            <Operations />
           </section>
         </div>
       </div>
@@ -161,6 +168,43 @@ function NetworkSummary() {
         <SectionTitle>Mean activity index, by district</SectionTitle>
         <BarRows data={byDistrict.map((d) => ({ label: d.label, value: d.value, note: `${d.stations} st.` }))} ariaLabel="Mean activity index by district" />
         <p className="mt-3 text-[12px] text-ink-3">0–100 index from motion sensors; offline stations excluded. Not a count of rats.</p>
+      </Card>
+    </div>
+  );
+}
+
+function Operations() {
+  const alerts = useOps((s) => s.alerts);
+  const wos = useOps((s) => s.workOrders);
+  const m = useMemo(() => operationsMetrics(wos, alerts, OPERATORS, Date.now()), [wos, alerts]);
+  const p = (v: number | null) => (v === null ? '–' : `${v}%`);
+  const n = (v: number | null, unit: string) => (v === null ? '–' : `${Math.round(v)} ${unit}`);
+  const dur = (min: number | null) => (min === null ? '–' : min < 120 ? `${Math.round(min)} min` : `${Math.round(min / 60)} h`);
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <Card className="grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-3">
+        <Stat label="Completed" value={m.completed} foot="work orders closed" />
+        <Stat label="On time" value={p(m.onTimePct)} foot="finished before the due date" />
+        <Stat label="With field evidence" value={p(m.withEvidencePct)} foot="checklist done on site" />
+        <Stat label="Time on site" value={n(m.medianOnSiteMin, 'min')} foot="median, start to finish" />
+        <Stat label="Created to started" value={n(m.medianToStartH, 'h')} foot="median wait before a visit" />
+        <Stat label="Alert to work order" value={m.alertToOrder.n ? dur(m.alertToOrder.medianMin) : 'Not yet'}
+          foot={m.alertToOrder.n ? `median, ${m.alertToOrder.n} dispatched` : 'appears once alerts are dispatched'} />
+      </Card>
+      <Card className="p-5">
+        <SectionTitle>By operator</SectionTitle>
+        <table className="mt-3 w-full text-[13px]">
+          <thead><tr className="text-left text-[11.5px] text-ink-3"><th className="pb-1.5 font-medium">Operator</th><th className="pb-1.5 text-right font-medium">Completed</th><th className="pb-1.5 text-right font-medium">On time</th></tr></thead>
+          <tbody>
+            {m.byOperator.map((r) => (
+              <tr key={r.op.id} className="border-t border-line">
+                <td className="py-2">{r.op.name}</td>
+                <td className="tabular py-2 text-right">{r.completed}</td>
+                <td className="tabular py-2 text-right">{p(r.onTimePct)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Card>
     </div>
   );
