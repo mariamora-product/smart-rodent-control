@@ -290,6 +290,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         )}
         <section className="border-t border-line px-5 py-4">
           <SectionTitle>Notes & activity</SectionTitle>
+          <p className="mt-1 text-[12px] text-ink-3">Notes are shared with the assigned operator in the field app. Activity lines are the work order's own history.</p>
           <ol className="mt-3 flex flex-col gap-3">
             {[...wo.notes.map((n) => ({ at: n.at, by: n.by, text: n.text, note: true })), ...events.map((e) => ({ at: e.at, by: '', text: e.text, note: false }))]
               .sort((a, b) => b.at.localeCompare(a.at))
@@ -305,8 +306,8 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
           </ol>
           {wo.status !== 'cancelled' && (
             <form className="mt-4 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (actions.addNote(wo.id, note).ok) setNote(''); }}>
-              <Textarea aria-label="Add a note" placeholder="Operator called, access gate locked" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[64px]" />
-              <div><Button size="sm" type="submit" disabled={!note.trim()}>Add note</Button></div>
+              <Textarea aria-label="Note for the operator" placeholder="Gate code changed to 4471, ask at reception" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[64px]" />
+              <div><Button size="sm" type="submit" disabled={!note.trim()}>Send to operator</Button></div>
             </form>
           )}
         </section>

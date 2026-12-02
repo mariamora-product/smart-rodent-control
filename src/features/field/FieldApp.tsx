@@ -342,7 +342,19 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
           {wo.dueAt && !closed && <p className="mt-1 text-[13px] text-ink-3">Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</p>}
           {alert && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink-2"><span className="font-medium">{ALERT_LABEL[alert.type]}:</span> {alert.reason}</p>}
-          {wo.notes[0] && <p className="mt-2 text-[13px] text-ink-2"><span className="text-ink-3">Supervisor note:</span> {wo.notes[0].text}</p>}
+          {wo.notes.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">Notes</p>
+              <ol className="mt-1.5 flex flex-col gap-2">
+                {wo.notes.map((n, i) => (
+                  <li key={i} className="text-[13.5px] text-ink">
+                    {n.text}
+                    <span className="block text-[12px] text-ink-3">{n.by} · {fmtDateTime(n.at)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </section>
 
         <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
