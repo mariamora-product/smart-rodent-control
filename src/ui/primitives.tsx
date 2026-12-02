@@ -190,7 +190,7 @@ export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: strin
   assigned: { label: 'Assigned', cls: 'bg-[#dbe5f4] text-navy', dot: 'bg-navy' },
   in_progress: { label: 'In progress', cls: 'bg-attention-soft text-attention', dot: 'bg-attention-fill' },
   completed: { label: 'Completed', cls: 'bg-healthy-soft text-healthy', dot: 'bg-healthy-fill' },
-  cancelled: { label: 'Cancelled', cls: 'bg-surface text-ink-3 ring-1 ring-inset ring-line-strong line-through decoration-ink-4', dot: 'bg-ink-4' },
+  cancelled: { label: 'Cancelled', cls: 'bg-surface text-ink-2 ring-1 ring-inset ring-line-strong', dot: 'bg-ink-3' },
 };
 export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
   const m = WO_STATUS_META[status];
