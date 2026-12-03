@@ -5,7 +5,7 @@ import type { Priority } from '../../domain/types';
 import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
 import { isDayOff, workingDue } from '../../domain/workdays';
 import { actions, useOps } from '../../state/ops';
-import { Button, DateTimeField, Dialog, Field, Input, Select, SeverityBadge, SourceTag, Textarea } from '../../ui/primitives';
+import { Button, DateTimeField, Dialog, Field, Input, Select, SeverityBadge, SourceTag, Textarea, Notice } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 
 export interface CreateTarget { stationId: string; alertId?: string; title?: string; note?: string }
@@ -122,7 +122,7 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
           )}
         </Field>
         <Field label="Note for the operator">{(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />}</Field>
-        {error && <p role="alert" className="rounded-lg bg-critical-soft px-3 py-2 text-[13px] text-critical">{error}</p>}
+        {error && <Notice tone="error" role="alert">{error}</Notice>}
       </form>
     </Dialog>
   );

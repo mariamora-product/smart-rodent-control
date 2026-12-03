@@ -14,7 +14,8 @@ import {
 } from '../../ui/icons';
 import { LineChart } from '../../ui/LineChart';
 import {
-  Avatar, Button, EmptyState, IconButton, PriorityBadge, SectionTitle, SeverityBadge, Segmented, SourceTag, StatusBadge, WorkOrderStatusBadge,
+  Avatar, Button, buttonClass, EmptyState, IconButton, PriorityBadge, SectionTitle, SeverityBadge, Segmented, SourceTag, StatusBadge, WorkOrderStatusBadge,
+  Metric,
 } from '../../ui/primitives';
 import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
 
@@ -77,7 +78,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
             </Tooltip>
           )}
           {segments[0] !== 'stations' && <Tooltip interactive content="Opens this station in the Stations list, next to the rest of the network. Same details, more room.">
-            <Link to={`/stations/${st.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sunken">Show in station list</Link>
+            <Link to={`/stations/${st.id}`} className={buttonClass('ghost', 'sm')}>Show in station list</Link>
           </Tooltip>}
         </div>
       </div>
@@ -90,7 +91,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
             st.status === 'healthy' ? (
               <p className="mt-2 text-[13px] text-ink-3">No open alerts. All values within documented thresholds.</p>
             ) : (
-              <p className="mt-2 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-2">
+              <p className="mt-2 rounded-lg bg-canvas px-3 py-2.5 text-[13px] leading-snug text-ink-2">
                 No open alerts, but telemetry is still outside thresholds.
                 {lastResolved && <> {lastResolved.id} was resolved {fmtRelative(lastResolved.resolvedAt!, now)} after field work; readings are shown as reported, not reset.</>}
                 {' '}A new alert is raised the next time a reading crosses a threshold.
@@ -203,7 +204,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                 ))}
               </ul>
             ) : (
-              <div className="mt-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-3">
+              <div className="mt-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[13px] leading-snug text-ink-2">
                 <p>None within 1 km. Only {vmm.data.antwerp.length} public rat records exist for all of Antwerp, mostly along watercourses. The station’s own sensors are the main signal here.</p>
               </div>
             );
@@ -255,12 +256,3 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
   );
 }
 
-function Metric({ icon, label, value, sub, warn }: { icon: React.ReactNode; label: string; value: string; sub: string; warn?: boolean }) {
-  return (
-    <div className={clsx('rounded-lg border px-2.5 py-2', warn ? 'border-attention-fill/70 bg-attention-soft/60' : 'border-line')}>
-      <dt className="flex items-center gap-1 text-[11.5px] text-ink-3">{icon}{label}</dt>
-      <dd className="tabular mt-0.5 text-[18px] font-semibold tracking-[-0.01em]">{value}</dd>
-      <dd className="text-[11px] text-ink-3">{sub}</dd>
-    </div>
-  );
-}

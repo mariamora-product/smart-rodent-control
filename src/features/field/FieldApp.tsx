@@ -10,8 +10,10 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
-import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
+import { BackBar, buttonClass, Card, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
+import { TickBox } from '../../ui/Checkbox';
+import { THRESHOLDS } from '../../domain/rules';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
 import type { WorkOrder } from '../../domain/types';
@@ -191,7 +193,7 @@ function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
           </span>
           <IconChevronRight className="text-white/40" size={18} />
         </button>
-        <button type="button" onClick={onSignIn} className="h-12 rounded-xl bg-mint text-[15px] font-semibold text-navy active:bg-mint/90">
+        <button type="button" onClick={onSignIn} className={buttonClass('primary', 'touch', 'w-full !bg-mint !text-navy !shadow-none font-semibold active:!bg-mint/90')}>
           Sign in with work account
         </button>
         <p className="text-center text-[11.5px] text-white/65">Single sign-on through your organisation.</p>
@@ -255,21 +257,21 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
         <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">Profile</h1>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-4">
-        <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+        <Card as="section" className="flex items-center gap-4 p-4">
           <span className="flex size-14 shrink-0 items-center justify-center mint-on-light rounded-full text-[18px] font-semibold">{op.initials}</span>
           <div className="min-w-0">
             <p className="text-[17px] font-semibold">{op.name}</p>
             <p className="text-[13px] text-ink-3">Field operator · {open} open task{open === 1 ? '' : 's'}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {op.zone.map((z) => <span key={z} className="rounded-md bg-sunken px-2 py-0.5 text-[12px] font-medium text-ink-2">{z}</span>)}
+              {op.zone.map((z) => <Tag key={z}>{z}</Tag>)}
             </div>
           </div>
-        </section>
+        </Card>
 
         {/* This week — for the operator, not a ranking */}
-        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+        <Card as="section" className="p-4">
           <div className="flex items-baseline justify-between">
-            <p className="text-[15px] font-semibold">This week</p>
+            <SectionTitle>This week</SectionTitle>
             <span className="text-[12.5px] text-ink-3">{range}</span>
           </div>
           {week.completed === 0 ? (
@@ -308,7 +310,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
             </>
           )}
           <p className="mt-3 text-[11.5px] text-ink-3">Only you see these numbers. Mon–Sat; Sundays are days off.</p>
-        </section>
+        </Card>
 
         <button type="button" onClick={onSignOut}
           className="mt-1 h-12 rounded-xl bg-surface text-[15px] font-medium text-critical shadow-[var(--shadow-card)] active:bg-sunken">
@@ -379,16 +381,16 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
 
       <main className="flex-1 px-3 py-3">
         {dayOff && (
-          <p className="mint-on-light mb-3 rounded-xl px-3.5 py-3 text-[13.5px]">
+          <Notice tone="info" className="mb-3">
             <span className="font-semibold">Sunday is your day off.</span> Your tasks pick up again on {resumeLabel}.
-          </p>
+          </Notice>
         )}
         {next && tab === 'todo' && (
           <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-[#dbe5f4] p-3.5 ring-1 ring-[#b8cae4] active:bg-[#cfdcef]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-navy/70">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-navy/70">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
             <p className="mt-1 text-[16px] font-semibold leading-snug text-navy">{next.title}</p>
             <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-2"><IconPin size={13} />{nextStation?.name}</p>
-            <span className="mt-3 flex h-10 items-center justify-center rounded-lg bg-navy text-[14px] font-medium text-white">
+            <span className={buttonClass('primary', 'touch', 'mt-3 w-full')}>
               {next.status === 'in_progress' ? 'Open task' : 'Go to task'}
             </span>
           </Link>
@@ -495,12 +497,11 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to={fromMap ? '/field/map' : '/field'} className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[14px] font-medium text-navy active:bg-canvas"><IconChevronLeft size={20} />{fromMap ? 'Map' : 'Tasks'}</Link>
-        <span className="ml-auto pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
-      </header>
+      <BackBar persistent label={fromMap ? 'Map' : 'Tasks'} onBack={() => navigate(fromMap ? '/field/map' : '/field')}>
+        <span className="pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
+      </BackBar>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
-        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+        <Card as="section" className="p-4">
           <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} tip={false} /></div>
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
           {wo.dueAt && !closed && <p className="mt-1 text-[13px] text-ink-3">Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</p>}
@@ -512,7 +513,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           )}
           {(wo.notes.length > 0 || !closed) && (
             <div className="mt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">Notes</p>
+              <SectionTitle>Notes</SectionTitle>
               {wo.notes.length > 0 && <ol className="mt-1.5 flex flex-col gap-2">
                 {wo.notes.map((n, i) => (
                   <li key={i} className="flex gap-2.5 text-[13.5px] text-ink">
@@ -531,9 +532,9 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               {!closed && <NoteComposer woId={wo.id} actor={actor} />}
             </div>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+        <Card as="section" className="p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[15px] font-semibold">{st.name}</p>
@@ -541,20 +542,20 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
             </div>
             <StatusBadge status={st.status} tip={false} />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
-            <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconDroplet size={13} />Bait</span><span className="tabular text-[17px] font-semibold">{st.baitPct}%</span></div>
-            <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconBattery size={13} />Battery</span><span className="tabular text-[17px] font-semibold">{st.batteryPct}%</span></div>
-          </div>
+          <dl className="mt-3 grid grid-cols-2 gap-2">
+            <Metric icon={<IconDroplet size={13} />} label="Bait" value={`${st.baitPct}%`} warn={st.baitPct <= THRESHOLDS.baitAttentionPct} />
+            <Metric icon={<IconBattery size={13} />} label="Battery" value={`${st.batteryPct}%`} warn={st.batteryPct <= THRESHOLDS.batteryAttentionPct} />
+          </dl>
           {/* One action: Maps itself already offers sharing the location, so there's no Share button here. */}
-          <a href={maps} target="_blank" rel="noreferrer" className="mt-3 flex h-11 items-center justify-center gap-2 rounded-lg border border-line-strong text-[14px] font-medium text-ink active:bg-sunken">
+          <a href={maps} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'touch', 'mt-3 w-full')}>
             <IconPin size={16} />Navigate in Maps
           </a>
-        </section>
+        </Card>
 
         {/* Checklist */}
-        <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+        <Card as="section" className="p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[15px] font-semibold">Checklist</p>
+            <SectionTitle>Checklist</SectionTitle>
             <span className={clsx('tabular text-[12.5px] font-medium', left === 0 ? 'text-navy' : 'text-ink-3')}>{checklist.length - left}/{checklist.length}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
@@ -571,17 +572,14 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                   onClick={() => actions.toggleChecklistItem(wo.id, c.id, actor)}
                   className={clsx('flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-2 text-left text-[14.5px]', active && 'active:bg-sunken', !active && !c.done && 'text-ink-3')}
                 >
-                  <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                    c.done ? 'border-navy bg-navy text-white' : 'border-ink-4 bg-surface')}>
-                    {c.done && <IconCheck size={14} strokeWidth={2.5} />}
-                  </span>
+                  <TickBox done={c.done} size={22} />
                   <span className={clsx('flex-1', c.done && 'text-ink-2')}>{c.label}</span>
                   {c.done && c.doneAt && <span className="tabular text-[11.5px] text-ink-3">{fmtTime(c.doneAt)}</span>}
                 </button>
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
 
         <PhotoSection wo={wo} actor={actor} editable={active} />
 
@@ -591,10 +589,10 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               completeBlocker={left > 0 ? `Finish the checklist first (${left} step${left > 1 ? 's' : ''} left).` : null} />
           </section>
         ) : (
-          <section className="rounded-xl bg-healthy-soft p-4 text-[13.5px] text-healthy">
+          <Notice tone="success">
             <p className="font-semibold">Completed {wo.completedAt && fmtRelative(wo.completedAt, now)}</p>
             {wo.notes.at(-1) && <p className="mt-1 text-ink-2">{wo.notes.at(-1)!.text}</p>}
-          </section>
+          </Notice>
         )}
       </main>
     </>
@@ -607,12 +605,12 @@ function NoteComposer({ woId, actor }: { woId: string; actor: string }) {
   return (
     <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(e.currentTarget); }}>
       {/* Grows with the text (up to ~5 lines, then scrolls), like a messaging app's composer. */}
-      <textarea aria-label="Note for your supervisor" rows={1} value={text}
+      <Textarea aria-label="Note for your supervisor" rows={1} value={text}
         onChange={(e) => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 132)}px`; }}
         placeholder="Add a note for your supervisor"
-        className="min-h-11 flex-1 resize-none rounded-xl border border-ink-4 bg-surface px-3.5 py-[11px] text-[15px] leading-[1.4] text-ink placeholder:text-ink-3 focus:border-navy focus:outline-none" />
+        className="!min-h-11 flex-1 resize-none !py-[11px] text-[15px] leading-[1.4]" />
       <button type="submit" disabled={!text.trim()} aria-label="Send note"
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-navy text-white disabled:bg-sunken disabled:text-ink-4">
+        className={buttonClass('primary', 'touch', 'w-11 shrink-0 !px-0')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
       </button>
     </form>
@@ -642,9 +640,9 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
   };
 
   return (
-    <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
+    <Card as="section" className="p-4">
       <div className="flex items-center justify-between">
-        <p className="text-[15px] font-semibold">Photos</p>
+        <SectionTitle>Photos</SectionTitle>
         <span className="text-[12.5px] text-ink-3">{photos.length}/3</span>
       </div>
       {editable && <p className="mt-0.5 text-[12.5px] text-ink-3">Add a photo of the station after the work, as evidence.</p>}
@@ -668,6 +666,6 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
         )}
       </div>
       <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onFile} />
-    </section>
+    </Card>
   );
 }

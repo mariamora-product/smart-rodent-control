@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from '../../lib/router';
 import { AnimatedRat } from '../../ui/AnimatedRat';
+import { Tag } from '../../ui/primitives';
 import { IconArrowRight, IconHeadset, IconWrench } from '../../ui/icons';
 
 /**
@@ -34,7 +35,7 @@ function Choice({ to, icon, tag, title, body, cta }: { to: string; icon: ReactNo
     <Link to={to} className="group flex flex-col rounded-2xl bg-surface p-6 text-ink shadow-[var(--shadow-pop)] outline-none transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(0,0,0,0.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:ring-4 focus-visible:ring-mint/60 sm:p-7">
       <div className="flex items-start justify-between gap-3">
         <span className="flex size-12 items-center justify-center rounded-xl bg-navy text-white">{icon}</span>
-        <span className="rounded-md bg-[#dbe5f4] px-2 py-1 text-[12px] font-medium text-navy">{tag}</span>
+        <Tag tone="blue">{tag}</Tag>
       </div>
       <h2 className="mt-6 text-[20px] font-semibold tracking-[-0.01em]">{title}</h2>
       <p className="mt-1.5 flex-1 text-[14.5px] text-ink-3">{body}</p>

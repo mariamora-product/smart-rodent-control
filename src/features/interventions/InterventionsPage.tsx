@@ -15,12 +15,13 @@ import { actions, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
-import { IconCheck, IconClock, IconHeadset, IconImage, IconPin, IconSearch, IconX } from '../../ui/icons';
+import { IconClock, IconHeadset, IconImage, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
-  Avatar, BackBar, Button, Dialog, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
+  Avatar, BackBar, Button, buttonClass, Notice, Dialog, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
 import { useStationView } from '../../state/selectors';
 import { WorkOrderActions } from './WorkOrderActions';
+import { TickBox } from '../../ui/Checkbox';
 
 type View = 'dispatch' | 'orders';
 const STATUS_ORDER_WO: WorkOrderStatus[] = ['new', 'assigned', 'in_progress', 'completed', 'cancelled'];
@@ -183,8 +184,8 @@ export function InterventionsPage() {
                       </div>
                       <div className="mt-1 text-[12.5px] text-ink-2">{alert.reason} · {fmtRelative(alert.createdAt, now)}</div>
                       <div className="mt-2.5 flex gap-2">
-                        <Link to={`/overview?station=${station.id}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface text-[13px] font-medium text-ink active:bg-canvas"><IconPin size={15} />Show on map</Link>
-                        <Button size="sm" variant="primary" className="h-9 flex-1" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
+                        <Link to={`/overview?station=${station.id}`} className={buttonClass('secondary', 'md', 'flex-1')}><IconPin size={15} />Show on map</Link>
+                        <Button variant="primary" className="flex-1" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
                       </div>
                     </li>
                   ))}
@@ -347,7 +348,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
               <StatusBadge status={st.status} />
             </Link>
             {alert && (
-              <div className="mt-2 flex items-start gap-2 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px]">
+              <div className="mt-2 flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[13px]">
                 <SeverityBadge severity={alert.severity} />
                 <div>
                   <p className="font-medium">{ALERT_LABEL[alert.type]} · {alert.id} {alert.resolvedAt ? <span className="font-normal text-healthy">· resolved</span> : <span className="font-normal text-ink-3">· open</span>}</p>
@@ -360,7 +361,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         {wo.closedWithoutEvidence && (
           <section className="border-t border-line px-5 py-4">
             <SectionTitle>Field evidence</SectionTitle>
-            <p className="mt-2 rounded-lg bg-attention-soft px-3 py-2 text-[12.5px] text-attention">Closed from the console without field evidence. The reason is in the notes.</p>
+            <Notice tone="warning" className="mt-2">Closed from the console without field evidence. The reason is in the notes.</Notice>
           </section>
         )}
         {/* Field evidence is always shown once work has started, so the supervisor knows where photos will land. */}
@@ -378,13 +379,13 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                 ))}
               </div>
             ) : (
-              <p className="mt-2 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-3">No photos yet. The operator adds them from the field app when the work is done.</p>
+              <Notice className="mt-2">No photos yet. The operator adds them from the field app when the work is done.</Notice>
             )}
             {wo.checklist && (
               <ul className="mt-3 flex flex-col gap-1 text-[13px]">
                 {wo.checklist.map((c) => (
                   <li key={c.id} className={clsx('flex items-center gap-2', c.done ? 'text-ink-2' : 'text-ink-3')}>
-                    <span className={clsx('flex size-4 items-center justify-center rounded', c.done ? 'bg-navy text-white' : 'border border-line-strong')}>{c.done && <IconCheck size={11} strokeWidth={2.5} />}</span>
+                    <TickBox done={c.done} size={16} />
                     <span className="flex-1">{c.label}</span>
                     {c.doneAt && <span className="tabular text-[11.5px] text-ink-3">{fmtDateTime(c.doneAt)}</span>}
                   </li>

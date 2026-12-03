@@ -19,18 +19,25 @@ const btn: Record<Variant, string> = {
   danger: 'bg-critical text-white hover:brightness-95',
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; icon?: ReactNode }>(
+type Size = 'sm' | 'md' | 'touch';
+/** One recipe for every button-looking thing, so links styled as buttons match real buttons exactly.
+ *  'touch' is the field app's 44 px target; console and field app share variants, radius and weight. */
+export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', className?: string) {
+  return clsx(
+    'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none',
+    size === 'sm' ? 'h-8 px-2.5 text-[13px]' : size === 'touch' ? 'h-11 px-4 text-[15px] gap-2' : 'h-9 px-3.5 text-[13.5px]',
+    btn[variant],
+    className,
+  );
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; icon?: ReactNode }>(
   function Button({ variant = 'secondary', size = 'md', icon, className, children, type = 'button', ...rest }, ref) {
     return (
       <button
         ref={ref}
         type={type}
-        className={clsx(
-          'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none',
-          size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-9 px-3.5 text-[13.5px]',
-          btn[variant],
-          className,
-        )}
+        className={buttonClass(variant, size, className)}
         {...rest}
       >
         {icon}
@@ -56,10 +63,40 @@ export function IconButton({ label, children, className, ...rest }: ButtonHTMLAt
 
 // ── Surfaces ───────────────────────────────────────────────────────────────
 
-export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
+export function Card({ className, children, as: Tag = 'div', ...rest }: React.HTMLAttributes<HTMLElement> & { as?: 'div' | 'section' }) {
   return (
-    <div className={clsx('rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)]', className)} {...rest}>
+    <Tag className={clsx('rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)]', className)} {...rest}>
       {children}
+    </Tag>
+  );
+}
+
+/** The one counter pill: filters, view switches, section headers. 'quiet' for zero or not-selected counts. */
+export function CountPill({ n, quiet, className, ...rest }: { n: ReactNode; quiet?: boolean; className?: string } & React.HTMLAttributes<HTMLSpanElement>) {
+  return (
+    <span className={clsx('tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11.5px] font-semibold tracking-normal',
+      quiet ? 'bg-surface text-ink-3 ring-1 ring-inset ring-line' : 'bg-[#dbe5f4] text-navy', className)} {...rest}>{n}</span>
+  );
+}
+
+/** Inline notice inside a card or panel: one shape, four tones, same padding and size in both apps. */
+const NOTICE = { neutral: 'bg-canvas text-ink-2', info: 'bg-[#dbe5f4] text-navy', success: 'bg-healthy-soft text-healthy', warning: 'bg-attention-soft text-attention', error: 'bg-critical-soft text-critical' } as const;
+export function Notice({ tone = 'neutral', className, children, role }: { tone?: keyof typeof NOTICE; className?: string; children: ReactNode; role?: string }) {
+  return <div role={role} className={clsx('rounded-lg px-3 py-2.5 text-[13px] leading-snug', NOTICE[tone], className)}>{children}</div>;
+}
+
+/** Small neutral or blue label (zones, device hints, record methods): the badge shape without a status meaning. */
+export function Tag({ tone = 'neutral', className, children }: { tone?: 'neutral' | 'blue'; className?: string; children: ReactNode }) {
+  return <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', tone === 'blue' ? 'bg-[#dbe5f4] text-navy' : 'bg-sunken text-ink-2', className)}>{children}</span>;
+}
+
+/** A reading tile (label, value, optional context). Shared by the station panel and the field app's task. */
+export function Metric({ icon, label, value, sub, warn }: { icon?: ReactNode; label: string; value: string; sub?: string; warn?: boolean }) {
+  return (
+    <div className={clsx('rounded-lg border px-2.5 py-2', warn ? 'border-attention-fill/70 bg-attention-soft/60' : 'border-line')}>
+      <dt className="flex items-center gap-1 text-[11.5px] text-ink-3">{icon}{label}</dt>
+      <dd className="tabular mt-0.5 text-[18px] font-semibold tracking-[-0.01em]">{value}</dd>
+      {sub && <dd className="text-[11px] text-ink-3">{sub}</dd>}
     </div>
   );
 }
@@ -323,8 +360,8 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
         >
           {o.label}
           {o.count !== undefined && (
-            <span className={clsx('tabular ml-1.5 inline-block min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-semibold leading-[18px]',
-              dark ? 'bg-white/15 text-current' : o.count === 0 ? 'text-ink-3 ring-1 ring-inset ring-line-strong' : value === o.value ? 'bg-[#dbe5f4] text-navy' : 'bg-surface text-ink-2 ring-1 ring-inset ring-line')}>{o.count}</span>
+            dark ? <span className="tabular ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/15 px-1.5 text-[11.5px] font-semibold">{o.count}</span>
+              : <CountPill n={o.count} quiet={o.count === 0 || value !== o.value} className="ml-1.5" />
           )}
         </button>
       ))}
@@ -377,9 +414,9 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
 
 /** Phones and tablets: details open full screen, so they get an app bar with a clear way back
  *  (top-left, where people look for it), plus an optional slot on the right. */
-export function BackBar({ label, onBack, children }: { label: string; onBack: () => void; children?: ReactNode }) {
+export function BackBar({ label, onBack, children, persistent }: { label: string; onBack: () => void; children?: ReactNode; /** Always shown (the field app has no side panel to fall back to). */ persistent?: boolean }) {
   return (
-    <div className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-1.5 pt-[env(safe-area-inset-top)] lg:hidden">
+    <div className={clsx('sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-1.5 pt-[env(safe-area-inset-top)]', !persistent && 'lg:hidden')}>
       <button type="button" onClick={onBack} className="inline-flex h-10 items-center gap-1 rounded-lg pl-1.5 pr-3 text-[14px] font-medium text-navy active:bg-canvas">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         {label}

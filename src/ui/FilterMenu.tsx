@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { CountPill } from './primitives';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Checkbox } from './Checkbox';
@@ -84,8 +85,7 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
                   <span className="min-w-0 flex-1">{o.label}</span>
                   {/* Count as a soft pill, the same counter style as the rest of the product; an empty option reads quieter. */}
                   {o.count !== undefined && (
-                    <span className={clsx('tabular inline-flex h-5 min-w-6 items-center justify-center rounded-full px-1.5 text-[11.5px] font-medium',
-                      o.count !== 0 && o.count !== '0' ? 'bg-[#dbe5f4] text-navy' : 'bg-surface text-ink-3 ring-1 ring-inset ring-line')}>{o.count}</span>
+                    <CountPill n={o.count} quiet={o.count === 0 || o.count === '0'} />
                   )}
                 </label>
               ))}

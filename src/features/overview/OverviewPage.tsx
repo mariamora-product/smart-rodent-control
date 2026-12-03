@@ -13,7 +13,7 @@ import { useVmm } from '../../data/vmm';
 import { useOps } from '../../state/ops';
 import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
 import { IconAlert, IconChevronRight, IconClipboard, IconClock, IconDatabase, IconStation } from '../../ui/icons';
-import { BackBar, Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WO_STATUS_META } from '../../ui/primitives';
+import { BackBar, Button, EmptyState, CountPill, SectionTitle, Segmented, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WO_STATUS_META } from '../../ui/primitives';
 import { StationDetail } from '../stations/StationDetail';
 import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
 
@@ -121,17 +121,10 @@ export function OverviewPage() {
             : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
       </div>
 
-      <div role="tablist" aria-label="View" className="flex shrink-0 gap-1 border-b border-line bg-surface p-2 md:hidden">
-        {(['list', 'map'] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={pane === v} onClick={() => setPane(v)}
-            className={clsx('h-9 flex-1 rounded-lg text-[13px] font-medium', pane === v ? 'bg-navy text-white' : 'text-ink-2 hover:bg-canvas')}>
-            {v === 'list'
-              ? <span className="inline-flex items-center gap-1.5">Needs attention
-                  <span className={clsx('tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11.5px] font-semibold', pane === 'list' ? 'bg-white/20 text-white' : 'bg-[#dbe5f4] text-navy')}>{scopedQueue.length}</span>
-                </span>
-              : 'Map'}
-          </button>
-        ))}
+      {/* Phones: the same view switch as everywhere else (Segmented), with the queue count as a pill. */}
+      <div className="shrink-0 border-b border-line bg-surface p-2 md:hidden [&>*]:flex [&>*]:w-full [&_button]:flex-1">
+        <Segmented touch label="View" value={pane} onChange={setPane}
+          options={[{ value: 'list', label: 'Needs attention', count: scopedQueue.length }, { value: 'map', label: 'Map' }]} />
       </div>
 
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
@@ -229,7 +222,7 @@ export function OverviewPage() {
               <div className={clsx('relative z-10 border-b border-line bg-surface px-5 py-3.5 transition-shadow duration-200 lg:block', queueScrolled && 'shadow-[0_6px_12px_-6px_rgba(10,35,66,0.16)]', 'hidden md:block')}>
                 <SectionTitle level={2}>
                   <span className="inline-flex items-center gap-2">Needs attention
-                    <span className="tabular rounded-full bg-[#dbe5f4] px-2 text-[11.5px] font-semibold leading-5 tracking-normal text-navy" aria-label={`${scopedQueue.length} open`}>{scopedQueue.length}</span>
+                    <CountPill n={scopedQueue.length} aria-label={`${scopedQueue.length} open`} />
                   </span>
                 </SectionTitle>
                 <p className="mt-1 text-[12px] text-ink-3">Without a work order first, then by severity and age.</p>

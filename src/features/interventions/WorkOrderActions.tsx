@@ -3,7 +3,7 @@ import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
 import { actions, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
-import { Button, DateTimeField, Field, Select, Textarea } from '../../ui/primitives';
+import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
 
@@ -59,8 +59,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
           {(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="e.g. Replaced both inserts, no damage to housing." autoFocus />}
         </Field>
         <div className="flex gap-2">
-          <Button type="submit" variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''}>Mark completed</Button>
-          <Button variant="ghost" onClick={() => { setMode(null); setError(null); }} className={compact ? 'h-11' : ''}>Back</Button>
+          <Button type="submit" variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''}>Mark completed</Button>
+          <Button variant="ghost" onClick={() => { setMode(null); setError(null); }} size={compact ? 'touch' : 'md'}>Back</Button>
         </div>
       </form>
     );
@@ -68,9 +68,9 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
   if (mode === 'close')
     return (
       <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (needNote('Say why this is closed without field evidence.')) run('completed', { note, withoutEvidence: true }, `${wo.id} closed without field evidence`); }}>
-        <p className="rounded-lg bg-attention-soft px-3 py-2 text-[12.5px] text-attention">
+        <Notice tone="warning">
           The field checklist isn't finished, so there's no proof of the work. The reason stays in the history.
-        </p>
+        </Notice>
         <Field label="Why close without field evidence?" required error={error}>
           {(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="e.g. Operator confirmed by phone; station replaced by contractor." autoFocus />}
         </Field>
@@ -143,12 +143,12 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
       <div className="flex flex-wrap items-center gap-2">
         {/* Starting is the operator's step, from the field app; the console doesn't stand in for it. */}
         {compact && wo.status === 'assigned' && (
-          <Button variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
+          <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
             Start work
           </Button>
         )}
         {wo.status === 'in_progress' && (compact || fieldDone) && (
-          <Button variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
+          <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
             Complete
           </Button>
         )}
