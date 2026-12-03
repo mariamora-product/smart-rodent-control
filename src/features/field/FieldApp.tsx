@@ -418,7 +418,6 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                         </span>
                       </div>
                     </div>
-                    <IconChevronRight className="text-ink-4" size={18} />
                   </Link>
                 </li>
               );
