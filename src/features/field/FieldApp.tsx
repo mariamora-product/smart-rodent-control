@@ -603,12 +603,14 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
 function NoteComposer({ woId, actor }: { woId: string; actor: string }) {
   const [text, setText] = useState('');
-  const send = () => { if (actions.addNote(woId, text, actor).ok) { setText(''); toast('Note sent to your supervisor'); } };
+  const send = (form?: HTMLFormElement) => { if (actions.addNote(woId, text, actor).ok) { setText(''); const t = form?.querySelector('textarea'); if (t) t.style.height = ''; toast('Note sent to your supervisor'); } };
   return (
-    <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <textarea aria-label="Note for your supervisor" rows={1} value={text} onChange={(e) => setText(e.target.value)}
+    <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(e.currentTarget); }}>
+      {/* Grows with the text (up to ~5 lines, then scrolls), like a messaging app's composer. */}
+      <textarea aria-label="Note for your supervisor" rows={1} value={text}
+        onChange={(e) => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 132)}px`; }}
         placeholder="Add a note for your supervisor"
-        className="min-h-11 flex-1 resize-none rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-4 focus:border-navy focus:outline-none" />
+        className="min-h-11 flex-1 resize-none rounded-xl border border-line-strong bg-surface px-3.5 py-[11px] text-[15px] leading-[1.4] text-ink placeholder:text-ink-4 focus:border-navy focus:outline-none" />
       <button type="submit" disabled={!text.trim()} aria-label="Send note"
         className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-navy text-white disabled:bg-sunken disabled:text-ink-4">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
