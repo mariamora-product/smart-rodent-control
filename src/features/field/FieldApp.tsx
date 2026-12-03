@@ -265,8 +265,8 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </p>
         )}
         {next && tab === 'todo' && (
-          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-[#e8eef6] p-3.5 ring-1 ring-[#cfdbec] active:bg-[#dbe5f4]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
+          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-[#dbe5f4] p-3.5 ring-1 ring-[#b8cae4] active:bg-[#cfdcef]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-navy/70">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
             <p className="mt-1 text-[16px] font-semibold leading-snug text-navy">{next.title}</p>
             <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-2"><IconPin size={13} />{nextStation?.name}</p>
             <span className="mt-3 flex h-10 items-center justify-center rounded-lg bg-navy text-[14px] font-medium text-white">
