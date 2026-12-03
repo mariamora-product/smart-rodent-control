@@ -109,12 +109,18 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.current = m;
-    const timeout = setTimeout(() => { if (!loaded) setFailed(true); }, 10_000);
-    m.on('error', (e) => { if (!loaded && /style|fetch|Failed/i.test(String(e.error?.message))) setFailed(true); });
+    // Fall back only if the style itself can't load. A slow network or a single failed tile isn't a failure,
+    // and if the basemap arrives late the real map replaces the fallback.
+    const timeout = setTimeout(() => { if (!loaded) setFailed(true); }, 15_000);
+    m.on('error', (e) => {
+      const ev = e as unknown as { tile?: unknown; sourceId?: string; error?: { message?: string } };
+      if (!loaded && !ev.tile && !ev.sourceId && /style/i.test(String(ev.error?.message))) setFailed(true);
+    });
 
     m.on('load', () => {
       loaded = true;
       clearTimeout(timeout);
+      setFailed(false);
       // Gentle brand tint on the basemap.
       for (const layer of m.getStyle().layers ?? []) {
         if (layer.type === 'fill' && /water/.test(layer.id)) m.setPaintProperty(layer.id, 'fill-color', '#cfe7ea');
@@ -209,17 +215,19 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
     return () => ro.disconnect();
   }, [ready]);
 
-  if (failed) {
-    return (
-      <div className="relative h-full w-full">
-        <SchematicMap stations={stations} records={records} selectedId={selectedId} onSelect={onSelect} />
-        {/* Phones: the notice sits at the bottom, since the legend owns the top-left corner there. */}
-        <div role="status" className="absolute inset-x-3 bottom-3 rounded-lg bg-surface px-3 py-2 text-center text-[12.5px] text-ink-2 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-3 sm:-translate-x-1/2">
-          Basemap unavailable right now. Showing station positions only.
+  // The map stays mounted even when the fallback shows, so a late basemap can still take over.
+  return (
+    <div className="relative h-full w-full">
+      <div ref={el} className="h-full w-full" role="region" aria-label="Map of Antwerp with stations and public records" />
+      {failed && (
+        <div className="absolute inset-0 z-10">
+          <SchematicMap stations={stations} records={records} selectedId={selectedId} onSelect={onSelect} />
+          {/* Phones: the notice sits at the bottom, since the legend owns the top-left corner there. */}
+          <div role="status" className="absolute inset-x-3 bottom-3 rounded-lg bg-surface px-3 py-2 text-center text-[12.5px] text-ink-2 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-3 sm:-translate-x-1/2">
+            Basemap unavailable right now. Showing station positions only.
+          </div>
         </div>
-      </div>
-    );
-  }
-
-  return <div ref={el} className="h-full w-full" role="region" aria-label="Map of Antwerp with stations and public records" />;
+      )}
+    </div>
+  );
 }

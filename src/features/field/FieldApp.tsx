@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconHeadset, IconMap, IconPin, IconUser, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconHeadset, IconMap, IconPin, IconShare, IconUser, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -501,9 +501,16 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
             <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconDroplet size={13} />Bait</span><span className="tabular text-[17px] font-semibold">{st.baitPct}%</span></div>
             <div className="rounded-lg bg-canvas px-3 py-2"><span className="flex items-center gap-1 text-[12px] text-ink-3"><IconBattery size={13} />Battery</span><span className="tabular text-[17px] font-semibold">{st.batteryPct}%</span></div>
           </div>
-          <a href={maps} target="_blank" rel="noreferrer" className="mt-3 flex h-11 items-center justify-center gap-2 rounded-lg border border-line-strong text-[14px] font-medium text-ink active:bg-sunken">
-            Navigate in Maps
-          </a>
+          {/* Navigate, or pass the location on (a colleague, a contractor, the building manager). */}
+          <div className="mt-3 flex gap-2">
+            <a href={maps} target="_blank" rel="noreferrer" className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong text-[14px] font-medium text-ink active:bg-sunken">
+              <IconPin size={16} />Navigate in Maps
+            </a>
+            <button type="button" onClick={() => shareLocation(st.name, st.id, maps)}
+              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line-strong px-4 text-[14px] font-medium text-ink active:bg-sunken">
+              <IconShare size={16} />Share
+            </button>
+          </div>
         </section>
 
         {/* Checklist */}
@@ -554,6 +561,18 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
       </main>
     </>
   );
+}
+
+/** Native share sheet on phones; elsewhere the link is copied. */
+async function shareLocation(name: string, id: string, url: string) {
+  const text = `${name} (${id})`;
+  try {
+    if (navigator.share) { await navigator.share({ title: name, text, url }); return; }
+    await navigator.clipboard.writeText(`${text}: ${url}`);
+    toast('Location link copied');
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') toast('Couldn’t share the location', { tone: 'error' });
+  }
 }
 
 function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {

@@ -45,6 +45,7 @@ export const IconHeadset = make(<><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d=
 export const IconPlay = make(<path d="M7 5v14l11-7L7 5Z" />, 'Play');
 export const IconReset = make(<><path d="M4 4v6h6" /><path d="M20 12a8 8 0 0 1-14.9 4M4.6 10A8 8 0 0 1 20 12" /></>, 'Reset');
 export const IconFlask = make(<><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" /><path d="M7.5 15h9" /></>, 'Flask');
+export const IconShare = make(<><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" /></>, 'Share');
 export const IconExternal = make(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>, 'External');
 export const IconPhone = make(<><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18h2" /></>, 'Phone');
 export const IconFilter = make(<path d="M4 5h16l-6 7.5V19l-4 1.5v-8L4 5Z" />, 'Filter');
