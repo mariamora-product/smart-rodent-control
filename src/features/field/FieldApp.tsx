@@ -453,8 +453,10 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
   return (
     <div className="relative size-[84px] shrink-0" role="progressbar" aria-label="Today's progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
       <svg width="84" height="84" viewBox="0 0 84 84" className="-rotate-90" aria-hidden="true">
+        {/* Deeper mint at the start of the arc, brand mint where it ends: depth without leaving the palette. */}
+        <defs><linearGradient id="ring-fill" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8FD3C0" /><stop offset="1" stopColor="var(--color-mint)" /></linearGradient></defs>
         <circle cx="42" cy="42" r={r} fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="8" />
-        {target > 0 && <circle cx="42" cy="42" r={r} fill="none" stroke="var(--color-mint)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, c * pct)} ${c}`} className="transition-[stroke-dasharray] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none" />}
+        {target > 0 && <circle cx="42" cy="42" r={r} fill="none" stroke="url(#ring-fill)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, c * pct)} ${c}`} className="transition-[stroke-dasharray] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none" />}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span className="tabular text-[22px] font-semibold">{done}/{total}</span>
