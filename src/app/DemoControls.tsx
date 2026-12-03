@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { actions } from '../state/ops';
 import { navigate } from '../lib/router';
 import { Button } from '../ui/primitives';
-import { IconActivity, IconDroplet, IconSignalOff } from '../ui/icons';
+import { IconActivity, IconChevronLeft, IconDroplet, IconSignalOff } from '../ui/icons';
 import { toast } from '../ui/toast';
 
 const SCENARIOS = [
@@ -76,7 +76,13 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
             </div>
           </div>
         ) : (
-          <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}>Reset data</Button>
+          /* Demo navigation sits with the demo tools: back to the start screen, or over to the field app. */
+          <div className="flex items-center gap-1">
+            <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}>Reset data</Button>
+            <span className="ml-auto" />
+            <Button size="sm" variant="ghost" onClick={() => { onClose(); navigate('/field'); }}>Field app</Button>
+            <Button size="sm" variant="secondary" onClick={() => { onClose(); navigate('/start'); }}><IconChevronLeft size={14} />Demo start</Button>
+          </div>
         )}
       </div>
     </div>
