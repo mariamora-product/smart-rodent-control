@@ -1,5 +1,5 @@
 import { evaluateConditions, severityFor } from './rules';
-import { isDayOff, nextWorkingStart } from './workdays';
+import { SHIFT_END, SHIFT_START, isDayOff, nextWorkingStart } from './workdays';
 import { defaultChecklist } from './checklists';
 import { LOCAL_TZ, fromLocalInputValue } from '../lib/time';
 import type { Alert, District, MaintenanceEntry, Operator, Reading, Station, WorkOrder, WorkOrderPhoto } from './types';
@@ -217,11 +217,11 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
   const dayOff = isDayOff(now);
   const at = (hhmm: string, day = now) => Date.parse(fromLocalInputValue(`${localDay(day)}T${hhmm}`));
   const prevWorkingDay = (ms: number) => worked(ms - 24 * HOUR);
-  const onShift = !dayOff && now >= at('09:20') && now <= at('17:00');
+  const onShift = !dayOff && now >= at('09:20') && now <= at(SHIFT_END);
   // The supervisor dispatches at the start of the shift: today 08:40 if that has passed, else the previous working day's afternoon.
   const dispatchedAt = !dayOff && now >= at('08:40') ? at('08:40') : at('15:30', prevWorkingDay(now));
   // The next moment the field can act: later today if the shift hasn't ended, otherwise the next working morning.
-  const nextShiftDay = !dayOff && now < at('17:00') ? now : Date.parse(nextWorkingStart(now));
+  const nextShiftDay = !dayOff && now < at(SHIFT_END) ? now : Date.parse(nextWorkingStart(now));
   const operatorFor = (stationId: string) => {
     const d = stations.find((x) => x.id === stationId)?.district;
     return OPERATORS.find((o) => d && o.zone.includes(d)) ?? OPERATORS[0];
@@ -355,8 +355,8 @@ const atLocal = (hhmm: string, day: number) => Date.parse(fromLocalInputValue(`$
 const hhmm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 /** Keep a person's timestamp inside the shift: after 17:00 it moves to the next working day at noon, before 08:30 to that day's noon. */
 function inShift(ms: number): number {
-  if (isDayOff(ms) || ms > atLocal('17:00', ms)) return atLocal('12:00', Date.parse(nextWorkingStart(ms)));
-  if (ms < atLocal('08:30', ms)) return atLocal('12:00', ms);
+  if (isDayOff(ms) || ms > atLocal(SHIFT_END, ms)) return atLocal('12:00', Date.parse(nextWorkingStart(ms)));
+  if (ms < atLocal(SHIFT_START, ms)) return atLocal('12:00', ms);
   return ms;
 }
 

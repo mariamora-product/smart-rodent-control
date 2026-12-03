@@ -131,8 +131,8 @@ describe('working calendar', () => {
     assert.equal(isDayOff('2026-11-02T12:00:00Z'), false); // Monday
   });
 
-  it('moves a Sunday due date to Monday 09:00 Antwerp time', () => {
-    assert.equal(workingDue('2026-11-01T18:00:00Z'), '2026-11-02T08:00:00.000Z'); // 09:00 CET
+  it('moves a Sunday due date to Monday 08:30 Antwerp time', () => {
+    assert.equal(workingDue('2026-11-01T18:00:00Z'), '2026-11-02T07:30:00.000Z'); // 08:30 CET
     assert.equal(workingDue('2026-11-03T10:00:00Z'), '2026-11-03T10:00:00Z');
   });
 
