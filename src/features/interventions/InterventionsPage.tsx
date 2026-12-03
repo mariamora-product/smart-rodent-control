@@ -163,11 +163,16 @@ export function InterventionsPage() {
                         <div className="min-w-0">
                           <Link to={`/overview?station=${station.id}`} className="text-[14px] font-medium text-ink">{ALERT_LABEL[alert.type]}</Link>
                           <div className="truncate text-[12px] text-ink-3">{station.name} · <span className="font-mono">{station.id}</span></div>
+                          {/* Where it is: neighbourhood and district, so the supervisor can plan who goes. */}
+                          <div className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-ink-2"><IconPin size={13} className="shrink-0 text-ink-3" />{station.area === station.district ? station.district : `${station.area}, ${station.district}`}</div>
                         </div>
                         <SeverityBadge severity={alert.severity} />
                       </div>
                       <div className="mt-1 text-[12.5px] text-ink-2">{alert.reason} · {fmtRelative(alert.createdAt, now)}</div>
-                      <Button size="sm" className="mt-2.5 w-full" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
+                      <div className="mt-2.5 flex gap-2">
+                        <Link to={`/overview?station=${station.id}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface text-[13px] font-medium text-ink active:bg-canvas"><IconPin size={15} />Show on map</Link>
+                        <Button size="sm" variant="primary" className="h-9 flex-1" onClick={() => setCreate({ stationId: station.id, alertId: alert.id })}>Create intervention</Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -182,7 +187,7 @@ export function InterventionsPage() {
                           <Link to={`/overview?station=${station.id}`} className="font-medium text-ink hover:underline">{ALERT_LABEL[alert.type]}</Link>
                           <div className="text-[12px] text-ink-3">{alert.reason}</div>
                         </td>
-                        <td className="text-ink-2">{station.name}<div className="font-mono text-[11.5px] text-ink-3">{station.id}</div></td>
+                        <td className="text-ink-2">{station.name}<div className="text-[11.5px] text-ink-3"><span className="font-mono">{station.id}</span> · {station.area === station.district ? station.district : `${station.area}, ${station.district}`}</div></td>
                         <td><SeverityBadge severity={alert.severity} /></td>
                         <td className="text-ink-2">{fmtRelative(alert.createdAt, now)}</td>
                         <td className="!pr-5 text-right">

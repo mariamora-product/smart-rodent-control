@@ -127,7 +127,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
           </div>}
         </div>
       )}
-      {/* One row: the next step on the left, the quiet exceptions beside it, destructive cancel at the far right. */}
+      {/* One row, side by side: the next step first, then the quiet exceptions and cancel. */}
       <div className="flex flex-wrap items-center gap-2">
         {wo.status === 'assigned' && (
           <Button variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
@@ -143,7 +143,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
           <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button variant="secondary" onClick={() => { setError(null); setMode('close'); }}>Close without evidence</Button></Tooltip>
         )}
         {!compact && (
-          <span className="ml-auto"><Tooltip interactive content="Stops this work order. You'll be asked for a reason first; nothing changes until you confirm."><Button variant="ghost" className="!text-critical hover:!bg-critical-soft" onClick={() => setMode('cancel')}>Cancel work order</Button></Tooltip></span>
+          <span><Tooltip interactive content="Stops this work order. You'll be asked for a reason first; nothing changes until you confirm."><Button variant="ghost" className="!text-critical hover:!bg-critical-soft" onClick={() => setMode('cancel')}>Cancel work order</Button></Tooltip></span>
         )}
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
