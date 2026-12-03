@@ -323,7 +323,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
           {o.label}
           {o.count !== undefined && (
             <span className={clsx('tabular ml-1.5 inline-block min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-semibold leading-[18px]',
-              dark ? 'bg-white/15 text-current' : o.count === 0 ? 'text-ink-3 ring-1 ring-inset ring-line-strong' : 'bg-[#dbe5f4] text-navy')}>{o.count}</span>
+              dark ? 'bg-white/15 text-current' : o.count === 0 ? 'text-ink-3 ring-1 ring-inset ring-line-strong' : value === o.value ? 'bg-[#dbe5f4] text-navy' : 'bg-surface text-ink-2 ring-1 ring-inset ring-line')}>{o.count}</span>
           )}
         </button>
       ))}
