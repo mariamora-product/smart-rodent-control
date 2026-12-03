@@ -25,7 +25,7 @@ export function AboutPage() {
             <table className="mt-4 w-full text-left text-[13px] text-ink-2">
               <thead className="text-[12px] text-ink-3"><tr className="border-b border-line"><th className="py-2 font-medium">Source</th><th className="py-2 font-medium">What it is</th></tr></thead>
               <tbody className="[&_td]:py-2 [&_td]:align-top [&_tr:first-child_td]:pt-3">
-                <tr><td className="w-[140px]"><SourceTag source="simulated" tip={false} /></td><td>Telemetry from SRC smart bait stations: motion activity, bait level and battery, reported over LoRa every 30 minutes, plus the alerts and work orders that follow.</td></tr>
+                <tr><td className="w-[140px]"><SourceTag source="simulated" tip={false} /></td><td>Telemetry from SRC smart bait stations: motion activity, bait level and battery, reported over LoRa every 30 minutes, plus the alerts, work orders and field photos that follow.</td></tr>
                 <tr><td><SourceTag source="official" tip={false} /></td><td>“VMM – Rat control occurrences in Flanders, Belgium”, published by the Flanders Environment Agency (VMM) via GBIF. The dataset covers all of Flanders; the map shows only the records inside the City of Antwerp, and Analytics uses the Flemish totals only to rank Antwerp. Each record is an observation or control action by a trapper. Records are not population counts. Coverage is mainly along watercourses, so an area without records is not necessarily rat-free.</td></tr>
                 <tr><td><SourceTag source="derived" tip={false} /></td><td>Counts and summaries calculated from the data on screen with the rules on this page. No predictive scores or accuracy figures are claimed.</td></tr>
               </tbody>

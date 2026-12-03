@@ -107,7 +107,7 @@ export interface WorkOrderPhoto {
   at: string;
   by: string;
   dataUrl: string;
-  /** Demo-only example image, not real field evidence. Labelled in the UI. */
+  /** Demo seed image, part of the simulated SRC data (see About). Lets a real deployment drop them. */
   sample?: boolean;
 }
 

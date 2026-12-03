@@ -370,7 +370,6 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                   <button key={ph.id} type="button" onClick={() => setPhoto(i)} aria-label={`Open photo ${i + 1} by ${ph.by}, ${fmtDateTime(ph.at)}`}
                     className="group relative block aspect-square overflow-hidden rounded-lg bg-sunken">
                     <img src={ph.dataUrl} alt="" className="size-full object-cover transition-transform group-hover:scale-[1.03]" />
-                    {ph.sample && <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10.5px] font-medium text-navy">Sample</span>}
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/70 to-transparent px-2 pb-1.5 pt-4 text-left text-[11px] font-medium text-white">{fmtTime(ph.at)}</span>
                   </button>
                 ))}
@@ -393,7 +392,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         )}
         <Dialog open={photo !== null && !!wo.photos?.[photo]} onClose={() => setPhoto(null)} width={720}
           title={`Field photo ${photo !== null ? photo + 1 : ''} of ${wo.photos?.length ?? 0}`}
-          description={photo !== null && wo.photos?.[photo] ? `${wo.photos[photo].by} · ${fmtDateTime(wo.photos[photo].at)} · ${st?.name ?? wo.stationId}${wo.photos[photo].sample ? ' · Sample photo for the demo' : ''}` : undefined}
+          description={photo !== null && wo.photos?.[photo] ? `${wo.photos[photo].by} · ${fmtDateTime(wo.photos[photo].at)} · ${st?.name ?? wo.stationId}` : undefined}
           footer={(wo.photos?.length ?? 0) > 1 ? <>
             <Button onClick={() => setPhoto((p) => (p === null ? 0 : (p - 1 + wo.photos!.length) % wo.photos!.length))}>Previous</Button>
             <Button onClick={() => setPhoto((p) => (p === null ? 0 : (p + 1) % wo.photos!.length))}>Next</Button>
@@ -402,19 +401,26 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         </Dialog>
         <section className="border-t border-line px-5 py-4">
           <SectionTitle>Notes & activity</SectionTitle>
-          <p className="mt-1 text-[12px] text-ink-3">Notes are shared with the assigned operator in the field app. Activity lines are the work order's own history.</p>
+          <p className="mt-1 text-[12px] text-ink-3">Notes are shared with the assigned operator in the field app. Activity is the work order's own history.</p>
           <ol className="mt-3 flex flex-col gap-3">
             {[...wo.notes.map((n) => ({ at: n.at, by: n.by, text: n.text, note: true })), ...events.map((e) => ({ at: e.at, by: '', text: e.text, note: false }))]
               .sort((a, b) => b.at.localeCompare(a.at))
-              .map((n, i) => (
-                <li key={i} className="flex gap-3 text-[13px]">
-                  <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', n.note ? 'bg-brand' : 'bg-line-strong')} />
-                  <div className="min-w-0">
-                    {n.note ? <p className="text-ink">{n.text}</p> : <p className="text-ink-2">{n.text}</p>}
-                    <p className="text-[12px] text-ink-3">{n.by && `${n.by} · `}{fmtDateTime(n.at)}</p>
+              .map((n, i) => {
+                // Who wrote it, at a glance: the supervisor, the operator in the field, or the system's own history.
+                const kind = !n.note ? 'activity' : n.by === 'Supervisor' ? 'supervisor' : 'field';
+                return (
+                <li key={i} className="flex flex-col gap-1 text-[13px]">
+                  <div className="flex items-center gap-2 text-[12px] text-ink-3">
+                    <span className={clsx('rounded px-1.5 py-px text-[11px] font-medium',
+                      kind === 'supervisor' ? 'bg-[#dbe5f4] text-navy' : kind === 'field' ? 'bg-mint text-navy' : 'bg-sunken text-ink-3')}>
+                      {kind === 'supervisor' ? 'Supervisor' : kind === 'field' ? 'Field' : 'Activity'}
+                    </span>
+                    <span>{kind === 'field' && `${n.by} · `}{fmtDateTime(n.at)}</span>
                   </div>
+                  <p className={n.note ? 'text-ink' : 'text-ink-2'}>{n.text}</p>
                 </li>
-              ))}
+                );
+              })}
           </ol>
           {wo.status !== 'cancelled' && (
             <form className="mt-4 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (actions.addNote(wo.id, note).ok) setNote(''); }}>
