@@ -107,6 +107,8 @@ export interface WorkOrderPhoto {
   at: string;
   by: string;
   dataUrl: string;
+  /** Demo-only example image, not real field evidence. Labelled in the UI. */
+  sample?: boolean;
 }
 
 export interface Operator {

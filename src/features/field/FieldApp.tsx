@@ -462,6 +462,7 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
         {photos.map((p) => (
           <figure key={p.id} className="relative aspect-square overflow-hidden rounded-lg bg-sunken">
             <img src={p.dataUrl} alt={`Photo taken ${fmtTime(p.at)}`} className="size-full object-cover" />
+            {p.sample && <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10.5px] font-medium text-navy">Sample</span>}
             {editable && (
               <button type="button" aria-label="Remove photo" onClick={() => actions.removePhoto(wo.id, p.id)}
                 className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-navy/80 text-white"><IconX size={14} /></button>

@@ -2,7 +2,7 @@ import { evaluateConditions, severityFor } from './rules';
 import { isDayOff, nextWorkingStart, workingDue } from './workdays';
 import { defaultChecklist } from './checklists';
 import { LOCAL_TZ, fromLocalInputValue } from '../lib/time';
-import type { Alert, District, MaintenanceEntry, Operator, Reading, Station, WorkOrder } from './types';
+import type { Alert, District, MaintenanceEntry, Operator, Reading, Station, WorkOrder, WorkOrderPhoto } from './types';
 
 /**
  * Deterministic synthetic network. Positions are sampled around public streets
@@ -233,6 +233,8 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
       startedAt: dayOff ? undefined : iso(now - 40 * 60_000),
       dueAt: dayOff ? iso(monday + 3 * HOUR) : workingDue(iso(now + 6 * HOUR)),
       notes: [{ at: iso(created), by: 'Supervisor', text: 'Check antenna and battery housing.' }],
+      // Why it went offline: the operator found it knocked over and sent a photo from the site.
+      ...(dayOff ? {} : { photos: [samplePhoto('station-damaged', now - 25 * 60_000, 'Lotte Peeters')] }),
     });
   }
   const baitAlert = pick('bait_low');
@@ -265,11 +267,28 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
     startedAt: iso(completed - 2 * HOUR),
     completedAt: iso(completed),
     notes: [{ at: iso(completed), by: 'Bram De Smet', text: 'Housing intact, tamper seal replaced.' }],
+    photos: [
+      samplePhoto('station-open-bait', completed - 70 * 60_000, 'Bram De Smet'),
+      samplePhoto('station-in-place', completed - 5 * 60_000, 'Bram De Smet'),
+    ],
   });
 
-  workOrders.push(...workHistory(now, stations, seed));
+  const history = workHistory(now, stations, seed);
+  // The latest activity investigation carries the photo of what was found next to the station.
+  const lastActivity = [...history].reverse().find((w) => w.title === 'Investigate elevated activity');
+  if (lastActivity?.completedAt) {
+    const by = OPERATORS.find((o) => o.id === lastActivity.assignedTo)?.name ?? 'Operator';
+    const end = Date.parse(lastActivity.completedAt);
+    lastActivity.photos = [samplePhoto('rodent-in-station', end - 18 * 60_000, by), samplePhoto('activity-droppings', end - 10 * 60_000, by)];
+  }
+  workOrders.push(...history);
 
   return { stations, alerts, workOrders, operators: OPERATORS, seededAt: iso(now) };
+}
+
+/** Example field photos for the demo. Flagged as samples so they are never read as real evidence. */
+function samplePhoto(name: string, at: number, by: string): WorkOrderPhoto {
+  return { id: `sample-${name}`, at: iso(at), by, dataUrl: `field-photos/${name}.jpg`, sample: true };
 }
 
 // ── Two weeks of completed field work (Mon–Sat), so operator stats and the

@@ -370,6 +370,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                   <button key={ph.id} type="button" onClick={() => setPhoto(i)} aria-label={`Open photo ${i + 1} by ${ph.by}, ${fmtDateTime(ph.at)}`}
                     className="group relative block aspect-square overflow-hidden rounded-lg bg-sunken">
                     <img src={ph.dataUrl} alt="" className="size-full object-cover transition-transform group-hover:scale-[1.03]" />
+                    {ph.sample && <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10.5px] font-medium text-navy">Sample</span>}
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/70 to-transparent px-2 pb-1.5 pt-4 text-left text-[11px] font-medium text-white">{fmtTime(ph.at)}</span>
                   </button>
                 ))}
@@ -392,7 +393,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         )}
         <Dialog open={photo !== null && !!wo.photos?.[photo]} onClose={() => setPhoto(null)} width={720}
           title={`Field photo ${photo !== null ? photo + 1 : ''} of ${wo.photos?.length ?? 0}`}
-          description={photo !== null && wo.photos?.[photo] ? `${wo.photos[photo].by} · ${fmtDateTime(wo.photos[photo].at)} · ${st?.name ?? wo.stationId}` : undefined}
+          description={photo !== null && wo.photos?.[photo] ? `${wo.photos[photo].by} · ${fmtDateTime(wo.photos[photo].at)} · ${st?.name ?? wo.stationId}${wo.photos[photo].sample ? ' · Sample photo for the demo' : ''}` : undefined}
           footer={(wo.photos?.length ?? 0) > 1 ? <>
             <Button onClick={() => setPhoto((p) => (p === null ? 0 : (p - 1 + wo.photos!.length) % wo.photos!.length))}>Previous</Button>
             <Button onClick={() => setPhoto((p) => (p === null ? 0 : (p + 1) % wo.photos!.length))}>Next</Button>
