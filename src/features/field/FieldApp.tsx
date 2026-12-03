@@ -37,18 +37,19 @@ export function FieldApp() {
   const sub = segments[1];
 
   return (
-    <div className="min-h-dvh bg-canvas">
-      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:my-6 md:min-h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-[28px] md:shadow-[var(--shadow-pop)]">
+    <div className="flow-root min-h-dvh bg-canvas md:bg-navy">
+      {/* On a computer the app sits as a phone on the brand navy, like the start screen, so nothing around it competes. */}
+      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:my-6 md:min-h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-[28px] md:shadow-[var(--shadow-pop)] md:ring-1 md:ring-white/15">
         {!op ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
           : sub === 'profile' ? <Profile opId={op.id} onSignOut={signOut} />
           : sub ? <TaskDetail id={sub} actor={op.name} />
           : <TaskList opId={op.id} opName={op.name} initials={op.initials} />}
       </div>
       {!IS_FIELD_APP && (
-        <p className="pb-6 pt-3 text-center text-[12px] text-ink-3">
-          <Link to="/start" className="font-medium text-brand-strong hover:underline">← Demo start</Link>
-          <span className="mx-2 text-ink-4">·</span>
-          <Link to="/overview" className="font-medium text-brand-strong hover:underline">Supervisor console</Link>
+        <p className="pb-6 pt-3 text-center text-[12px] text-ink-3 md:text-white/50">
+          <Link to="/start" className="font-medium text-brand-strong hover:underline md:text-mint">← Demo start</Link>
+          <span className="mx-2 text-ink-4 md:text-white/30">·</span>
+          <Link to="/overview" className="font-medium text-brand-strong hover:underline md:text-mint">Supervisor console</Link>
         </p>
       )}
     </div>
