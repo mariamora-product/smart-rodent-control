@@ -103,15 +103,14 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
-    // Selection: mint icon, white label and the sidebar's mint edge marker (on the top edge here); no fill block,
-    // which read as a light blotch on the navy bar.
+    // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, with a filled icon;
+    // the others stay muted outlines. Tint = mint, as in the sidebar.
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
-            className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-white' : 'text-white/55 active:text-white/80')}>
-            {active === id && <span aria-hidden="true" className="absolute inset-x-5 -top-1.5 h-[3px] rounded-b-full bg-mint" />}
-            <Icon size={22} className={active === id ? 'text-mint' : undefined} />
+            className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
+            <Icon size={22} {...(active === id ? { fill: 'currentColor', fillOpacity: 0.22, strokeWidth: 2 } : {})} />
             {label}
           </Link>
         ))}
@@ -292,7 +291,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
                   <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
                     <span className="tabular h-4 text-[11px] text-ink-3">{d.value || ''}</span>
                     <div className="flex h-16 w-full items-end">
-                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-teal' : 'bg-teal/35')}
+                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-navy' : 'bg-[#c7d5e8]')}
                         style={{ height: `${Math.max(d.value ? 8 : 4, (d.value / max) * 100)}%` }} />
                     </div>
                     <span className={clsx('text-[11.5px]', d.isToday ? 'font-semibold text-navy' : 'text-ink-3')}>{d.label}</span>
@@ -310,9 +309,8 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
         </section>
 
         <button type="button" onClick={onSignOut}
-          className="mt-1 flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-[15px] font-medium text-ink active:bg-sunken">
-          {/* Signing out isn't destructive (nothing is lost), so it stays neutral rather than red. */}
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+          className="mt-1 h-12 rounded-xl bg-surface text-[15px] font-medium text-critical shadow-[var(--shadow-card)] active:bg-sunken">
+          {/* iOS convention (Settings, App Store): Sign out is a plain grouped row in red, no icon. */}
           Sign out
         </button>
       </main>

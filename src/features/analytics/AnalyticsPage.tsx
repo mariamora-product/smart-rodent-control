@@ -212,8 +212,9 @@ function Stat({ label, value, foot }: { label: string; value: React.ReactNode; f
   );
 }
 
-// Chart marks take their source's colour, like the source tags: teal = SRC sensors, blue = VMM open data.
-const MARK = { simulated: { solid: 'bg-brand', soft: 'bg-brand/45' }, official: { solid: 'bg-[#3b5b8c]', soft: 'bg-[#3b5b8c]/45' } } as const;
+// Chart marks take their source's colour, like the source tags: teal = SRC sensors, navy = VMM open data.
+// Palette colours only, solid: teal for SRC data, navy for VMM (as on their tags). Partial periods are marked by stripes, not by fading the colour.
+const MARK = { simulated: { solid: 'bg-brand', soft: 'bg-brand' }, official: { solid: 'bg-navy', soft: 'bg-navy' } } as const;
 
 function BarColumns({ data, ariaLabel, source = 'simulated' }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: keyof typeof MARK }) {
   const max = Math.max(...data.map((d) => d.value), 1);

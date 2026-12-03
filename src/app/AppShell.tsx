@@ -130,11 +130,10 @@ function MobileTabBar({ openWos }: { openWos: number }) {
         const Icon = n.icon;
         return (
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
-            className={clsx('relative m-1.5 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg text-[10.5px] font-medium', active ? 'text-white' : 'text-white/55')}>
-            {/* Selection: mint icon, white label and the mint edge marker on top; no fill block. */}
-            {active && <span aria-hidden="true" className="absolute inset-x-5 -top-1.5 h-[3px] rounded-b-full bg-mint" />}
+            className={clsx('relative m-1.5 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg text-[10.5px] font-medium', active ? 'text-mint' : 'text-white/55')}>
+            {/* iOS convention: selected tab in the tint colour (mint) with a filled icon; others muted outlines. */}
             <span className="relative flex items-center justify-center">
-              <Icon size={22} className={active ? 'text-mint' : undefined} />
+              <Icon size={22} {...(active ? { fill: 'currentColor', fillOpacity: 0.22, strokeWidth: 2 } : {})} />
               {n.badge && openWos > 0 && (
                 <span className="tabular absolute -right-1 -top-1.5 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
               )}
