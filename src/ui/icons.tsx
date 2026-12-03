@@ -49,7 +49,7 @@ export const IconExternal = make(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 
 export const IconPhone = make(<><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18h2" /></>, 'Phone');
 export const IconFilter = make(<path d="M4 5h16l-6 7.5V19l-4 1.5v-8L4 5Z" />, 'Filter');
 export const IconSort = make(<path d="m8 9 4-4 4 4M8 15l4 4 4-4" />, 'Sort');
-export const IconWrench = make(<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2Z" />, 'Wrench');
+export const IconWrench = make(<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" />, 'Wrench');
 export const IconLayers = make(<><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></>, 'Layers');
 export const IconOctagon = make(<><path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3L8.3 3Z" /><path d="M12 8v4.5M12 16h.01" /></>, 'Octagon');
 export const IconCircleCheck = make(<><circle cx="12" cy="12" r="9" /><path d="m8.5 12.3 2.4 2.4 4.6-4.9" /></>, 'CircleCheck');
