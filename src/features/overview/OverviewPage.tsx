@@ -305,7 +305,9 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
         </div>
       </div>
       {detail}
-      <div className="mt-1.5 hidden text-[12px] text-ink-3 sm:block">{foot}</div>
+      <div className="mt-1.5 text-[12px] leading-snug text-ink-3">{foot}</div>
+      {/* Phones: the source tag moves under the context line, where the narrow card has room for it. */}
+      <div className="mt-2 sm:hidden"><SourceTag source={source} tip={false} /></div>
     </Link>
   );
 }
