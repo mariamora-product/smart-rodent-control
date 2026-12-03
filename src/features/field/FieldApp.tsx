@@ -38,15 +38,16 @@ export function FieldApp() {
   const op = operators.find((o) => o.id === session);
   const sub = segments[1];
 
+  const deviceScale = useDeviceScale();
   const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub ? 'detail' : 'tasks';
   const tabs = screen === 'tasks' || screen === 'map' || screen === 'profile';
 
   return (
-    <div className="flow-root min-h-dvh bg-canvas md:flex md:items-center md:justify-center md:bg-[#061527] md:py-6">
-      {/* On a computer the app runs inside an iPhone-sized device, so it reads as the installed app it is.
-          On a phone there is no frame: the app is the screen. */}
-      <div className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
-        <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[min(844px,calc(100dvh-70px))] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
+    <div className="flow-root min-h-dvh bg-canvas md:flex md:h-dvh md:items-center md:justify-center md:overflow-hidden md:bg-[#061527]">
+      {/* On a computer the app runs inside an iPhone-sized device (always 390 × 844, scaled down to fit short
+          windows), so it reads as the installed app it is. On a phone there is no frame: the app is the screen. */}
+      <div style={deviceScale < 1 ? { zoom: deviceScale } : undefined} className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
+        <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[844px] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
           <StatusBar dark={screen === 'signin' || screen === 'tasks'} />
           <div className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-[82px]')}>
             {screen === 'signin' ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
@@ -68,6 +69,14 @@ export function FieldApp() {
       )}
     </div>
   );
+}
+
+/** Scale for the desktop phone frame (412 × 866 with bezel) so the whole device fits the window. */
+function useDeviceScale() {
+  const calc = () => (typeof window === 'undefined' || window.innerWidth < 768 ? 1 : Math.min(1, (window.innerHeight - 40) / 866, (window.innerWidth - 40) / 412));
+  const [s, setS] = useState(calc);
+  useEffect(() => { const on = () => setS(calc()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  return s;
 }
 
 /** Desktop-only phone status bar: time, signal, wifi, battery, around the camera island. */
