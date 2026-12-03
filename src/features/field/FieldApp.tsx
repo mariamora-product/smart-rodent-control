@@ -103,13 +103,13 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
-    // Same selection as the console's navy sidebar: a rounded block behind the whole item, mint icon, white label,
-    // and the sidebar's mint edge marker, here on the top edge.
+    // Selection: mint icon, white label and the sidebar's mint edge marker (on the top edge here); no fill block,
+    // which read as a light blotch on the navy bar.
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
-            className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'bg-white/10 text-white' : 'text-white/55 active:bg-white/5 active:text-white/80')}>
+            className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-white' : 'text-white/55 active:text-white/80')}>
             {active === id && <span aria-hidden="true" className="absolute inset-x-5 -top-1.5 h-[3px] rounded-b-full bg-mint" />}
             <Icon size={22} className={active === id ? 'text-mint' : undefined} />
             {label}
