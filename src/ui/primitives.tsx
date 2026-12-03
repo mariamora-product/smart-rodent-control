@@ -307,7 +307,7 @@ export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAre
 
 export function Segmented<T extends string>({ value, onChange, options, label, dark, touch }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; /** Shown as a count pill after the label. */ count?: number }[]; label: string; dark?: boolean; /** 44 px targets for the field app */ touch?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx('inline-flex rounded-lg p-0.5', dark ? 'bg-white/10' : 'bg-sunken')}>
+    <div role="radiogroup" aria-label={label} className={clsx('inline-flex rounded-lg p-0.5', dark ? 'bg-white/10' : 'bg-[#e3e8ee]')}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -316,7 +316,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
           onClick={() => onChange(o.value)}
           className={clsx(
             touch ? 'inline-flex h-11 items-center justify-center rounded-md px-4 text-[14px] font-medium transition-colors' : 'inline-flex h-7 items-center justify-center rounded-md px-2.5 text-[12.5px] font-medium transition-colors',
-            value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-ink shadow-[var(--shadow-card)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink',
+            value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-navy shadow-[0_1px_2px_rgba(10,35,66,0.12),0_0_0_1px_rgba(10,35,66,0.08)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink',
           )}
         >
           {o.label}

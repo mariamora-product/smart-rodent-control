@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconHeadset, IconPin, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconHeadset, IconPin, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -45,16 +45,18 @@ export function FieldApp() {
           : sub ? <TaskDetail id={sub} actor={op.name} />
           : <TaskList opId={op.id} opName={op.name} initials={op.initials} />}
       </div>
+      {/* Demo navigation, outside the app itself: under it on a phone, in the top corners on a computer. */}
       {!IS_FIELD_APP && (
-        <p className="pb-6 pt-3 text-center text-[12px] text-ink-3 md:text-white/50">
-          <Link to="/start" className="font-medium text-brand-strong hover:underline md:text-mint">← Demo start</Link>
-          <span className="mx-2 text-ink-4 md:text-white/30">·</span>
-          <Link to="/overview" className="font-medium text-brand-strong hover:underline md:text-mint">Supervisor console</Link>
-        </p>
+        <nav aria-label="Demo" className="flex justify-center gap-2 px-4 pb-6 pt-3 md:pointer-events-none md:fixed md:inset-x-0 md:top-0 md:justify-between md:p-6">
+          <Link to="/start" className={DEMO_LINK}><IconChevronLeft size={15} />Demo start</Link>
+          <Link to="/overview" className={DEMO_LINK}>Supervisor console<IconChevronRight size={15} /></Link>
+        </nav>
       )}
     </div>
   );
 }
+
+const DEMO_LINK = 'pointer-events-auto inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[13px] font-medium text-ink-2 ring-1 ring-line-strong hover:bg-surface md:text-white/75 md:ring-white/15 md:hover:bg-white/10 md:hover:text-white';
 
 function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
   return (
@@ -139,7 +141,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-4">
         <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-navy text-[18px] font-semibold text-mint">{op.initials}</span>
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-mint text-[18px] font-semibold text-navy">{op.initials}</span>
           <div className="min-w-0">
             <p className="text-[17px] font-semibold">{op.name}</p>
             <p className="text-[13px] text-ink-3">Field operator · {open} open task{open === 1 ? '' : 's'}</p>
@@ -194,7 +196,11 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
         </section>
 
         <button type="button" onClick={onSignOut}
-          className="mt-1 h-12 rounded-xl border border-line-strong bg-surface text-[15px] font-medium text-critical active:bg-sunken">Sign out</button>
+          className="mt-1 flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-[15px] font-medium text-ink active:bg-sunken">
+          {/* Signing out isn't destructive (nothing is lost), so it stays neutral rather than red. */}
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+          Sign out
+        </button>
       </main>
     </>
   );
@@ -231,7 +237,12 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
     <>
       <header className="sticky top-0 z-10 bg-navy px-4 pb-4 pt-4 text-white">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></span>
+          {/* The logo leads back to the demo's start screen (in the standalone field.html there is nothing above it). */}
+          {IS_FIELD_APP ? (
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></span>
+          ) : (
+            <Link to="/start" aria-label="Back to the demo start" className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint hover:opacity-90"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></Link>
+          )}
           <div className="flex-1 leading-tight">
             <p className="text-[15px] font-semibold">Hi, {opName.split(' ')[0]}</p>
             <p className="text-[12px] text-mint/70">{todayLabel()}{dayOff && ' · Day off'}</p>
@@ -253,8 +264,8 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </div>
           <span className="tabular text-[11.5px] text-white/60">{doneToday.length}/{totalToday}</span>
         </div>
-        <p className="mt-2.5 flex items-center gap-1.5 text-[11.5px] text-white/55">
-          <span className="size-1.5 rounded-full bg-healthy-fill" aria-hidden="true" />Up to date · {fmtTime(new Date(now).toISOString())}
+        <p className="mt-2.5 text-[11.5px] text-white/55">
+          Up to date · {fmtTime(new Date(now).toISOString())}
         </p>
       </header>
 
@@ -290,15 +301,22 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
               return (
                 <li key={w.id}>
                   <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken')}>
+                    {/* Title and state, then where, when, progress and urgency as icon-led items (they wrap cleanly). In Completed the status is the tab itself. */}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2"><WorkOrderStatusBadge status={w.status} /><PriorityBadge priority={w.priority} tip={false} /></div>
-                      <p className="mt-1.5 text-[15px] font-semibold leading-snug">{w.title}</p>
-                      <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-3"><IconPin size={13} />{st?.name}</p>
-                      <p className={clsx('mt-1 text-[12.5px]', late ? 'font-medium text-critical' : 'text-ink-3')}>
-                        {w.status === 'completed' && w.completedAt ? `Completed ${fmtRelative(w.completedAt, now)}`
-                          : w.dueAt ? `${late ? 'Overdue — was due ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
-                        {cl && w.status !== 'completed' && <span className="text-ink-3"> · {cl.filter((c) => c.done).length}/{cl.length} steps</span>}
-                      </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 text-[15px] font-semibold leading-snug">{w.title}</p>
+                        {w.status !== 'completed' && <span className="shrink-0"><WorkOrderStatusBadge status={w.status} /></span>}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
+                        <span className="inline-flex min-w-0 items-center gap-1"><IconPin size={13} className="shrink-0" /><span className="truncate">{st?.name}</span></span>
+                        <span className={clsx('inline-flex items-center gap-1', late && 'font-medium text-critical')}>
+                          <IconClock size={13} className="shrink-0" />
+                          {w.status === 'completed' && w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}`
+                            : w.dueAt ? `${late ? 'Overdue, was due ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
+                        </span>
+                        {cl && w.status !== 'completed' && <span className="inline-flex items-center gap-1"><IconCheck size={13} className="shrink-0" />{cl.filter((c) => c.done).length}/{cl.length}</span>}
+                        <PriorityBadge priority={w.priority} tip={false} />
+                      </div>
                     </div>
                     <IconChevronRight className="text-ink-4" size={18} />
                   </Link>
