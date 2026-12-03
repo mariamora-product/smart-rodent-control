@@ -12,7 +12,7 @@ const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m
 import { useVmm } from '../../data/vmm';
 import { useOps } from '../../state/ops';
 import { useAttentionQueue, useNow, useStationViews } from '../../state/selectors';
-import { IconAlert, IconChevronRight, IconClipboard, IconDatabase, IconStation } from '../../ui/icons';
+import { IconAlert, IconChevronRight, IconClipboard, IconClock, IconDatabase, IconStation } from '../../ui/icons';
 import { BackBar, Button, EmptyState, SectionTitle, Select, SeverityBadge, SourceTag, STATUS_META, StatusGlyph, WorkOrderStatusBadge } from '../../ui/primitives';
 import { StationDetail } from '../stations/StationDetail';
 import { CreateInterventionDialog, type CreateTarget } from '../interventions/CreateInterventionDialog';
@@ -254,7 +254,8 @@ export function OverviewPage() {
                               <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
                                 {fmtRelative(alert.createdAt, now)}
                                 {workOrder ? <WorkOrderStatusBadge status={workOrder.status} />
-                                  : stale ? <span className="rounded-full bg-attention-soft px-2 py-0.5 font-medium text-attention">Over {STALE_HOURS} h, no work order</span>
+                                  : stale ? // A warning about the wait, not a category: coloured text with a clock, so it never reads as a second severity badge.
+                                    <span className="inline-flex items-center gap-1 font-medium text-attention"><IconClock size={13} />Over {STALE_HOURS} h, no work order</span>
                                   : <span>No work order</span>}
                               </span>
                             </span>
