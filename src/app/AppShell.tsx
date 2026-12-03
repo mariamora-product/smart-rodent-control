@@ -123,19 +123,19 @@ function AboutLink() {
 function MobileTabBar({ openWos }: { openWos: number }) {
   const { segments } = useRoute();
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
       {/* Only the four working sections; About is reference, reached from the info button in the top bar. */}
       {NAV.filter((n) => n.match !== 'about').map((n) => {
         const active = segments[0] === n.match;
         const Icon = n.icon;
         return (
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
-            className={clsx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', active ? 'text-navy' : 'text-ink-3')}>
-            {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-navy" />}
-            <span className="relative">
-              <Icon size={22} className={active ? 'text-brand' : undefined} />
+            className={clsx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', active ? 'text-white' : 'text-white/55')}>
+            {/* Same selection as the sidebar and the field app: soft white pill, mint icon, white label. */}
+            <span className={clsx('relative flex h-8 w-14 items-center justify-center rounded-full', active && 'bg-white/10')}>
+              <Icon size={22} className={active ? 'text-mint' : undefined} />
               {n.badge && openWos > 0 && (
-                <span className="tabular absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-navy px-1 text-center text-[10.5px] font-semibold leading-[17px] text-mint ring-2 ring-surface" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
+                <span className="tabular absolute -right-1 -top-1.5 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
               )}
             </span>
             {n.label}

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
@@ -48,7 +48,7 @@ export function FieldApp() {
       <div className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
         <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[min(844px,calc(100dvh-70px))] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
           <StatusBar dark={screen === 'signin' || screen === 'tasks'} />
-          <div className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-[78px]')}>
+          <div className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-[82px]')}>
             {screen === 'signin' ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
               : screen === 'profile' ? <Profile opId={op!.id} onSignOut={signOut} />
               : screen === 'map' ? <FieldMap opId={op!.id} />
@@ -56,7 +56,7 @@ export function FieldApp() {
               : <TaskList opId={op!.id} opName={op!.name} initials={op!.initials} />}
           </div>
           {tabs && <TabBar active={screen} />}
-          <span aria-hidden className="pointer-events-none absolute bottom-2 left-1/2 z-30 hidden h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-ink/80 md:block" />
+          <span aria-hidden className={clsx("pointer-events-none absolute bottom-2 left-1/2 z-30 hidden h-[5px] w-[134px] -translate-x-1/2 rounded-full md:block", tabs ? "bg-white/70" : "bg-ink/80")} />
         </div>
       </div>
       {/* Demo navigation, outside the app itself: under it on a phone, in the top corners on a computer. */}
@@ -94,12 +94,15 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
-    <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:absolute md:pb-[22px]">
+    // Same selection language as the console's navy sidebar: active item on a soft white pill, mint icon, white label.
+    <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="mx-auto flex max-w-[480px]">
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
-            className={clsx('flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', active === id ? 'text-navy' : 'text-ink-3 active:text-ink-2')}>
-            <Icon size={23} strokeWidth={active === id ? 2.1 : 1.75} />
+            className={clsx('flex h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium', active === id ? 'text-white' : 'text-white/55 active:text-white/80')}>
+            <span className={clsx('flex h-8 w-14 items-center justify-center rounded-full transition-colors', active === id && 'bg-white/10')}>
+              <Icon size={22} className={active === id ? 'text-mint' : undefined} />
+            </span>
             {label}
           </Link>
         ))}
@@ -434,12 +437,15 @@ function DayStat({ icon, label, value, warn }: { icon: React.ReactNode; label: s
 }
 
 function ProgressRing({ done, total }: { done: number; total: number }) {
-  const r = 34, c = 2 * Math.PI * r, pct = total ? done / total : 0;
+  const r = 34, c = 2 * Math.PI * r, target = total ? done / total : 0;
+  // On opening the app the ring fills from empty to today's progress (instant with reduced motion).
+  const [pct, setPct] = useState(0);
+  useEffect(() => { const id = requestAnimationFrame(() => setPct(target)); return () => cancelAnimationFrame(id); }, [target]);
   return (
     <div className="relative size-[84px] shrink-0" role="progressbar" aria-label="Today's progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
       <svg width="84" height="84" viewBox="0 0 84 84" className="-rotate-90" aria-hidden="true">
         <circle cx="42" cy="42" r={r} fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="8" />
-        {pct > 0 && <circle cx="42" cy="42" r={r} fill="none" stroke="var(--color-mint)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} className="transition-[stroke-dasharray] duration-500 motion-reduce:transition-none" />}
+        {target > 0 && <circle cx="42" cy="42" r={r} fill="none" stroke="var(--color-mint)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, c * pct)} ${c}`} className="transition-[stroke-dasharray] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none" />}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span className="tabular text-[22px] font-semibold">{done}/{total}</span>
