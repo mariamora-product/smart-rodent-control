@@ -10,7 +10,7 @@ import { IconArrowRight, IconHeadset, IconSmartphone } from '../../ui/icons';
 export function DemoStart() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-navy px-5 py-12 text-white">
-      <span className="flex size-20 items-center justify-center rounded-[22px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
+      <span className="flex size-20 items-center justify-center rounded-[22px] bg-mint"><AnimatedRat tone="navy" loop className="w-[76%]" /></span>
       <p className="mt-4 text-[13px] font-medium uppercase tracking-[0.12em] text-mint">Smart Rodent Control</p>
       <h1 className="mt-5 text-balance text-center text-[28px] font-semibold tracking-[-0.02em] sm:text-[34px]">What would you like to see?</h1>
       <p className="mt-2 max-w-[520px] text-center text-[15px] text-white/65">

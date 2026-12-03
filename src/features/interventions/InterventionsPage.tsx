@@ -233,7 +233,7 @@ export function InterventionsPage() {
                   const who = op(w.assignedTo);
                   return (
                     <li key={w.id}>
-                      <a href={`#/interventions/${w.id}`} className="block px-4 py-3 active:bg-canvas">
+                      <a href={w.id === selected ? "#/interventions?tab=orders" : `#/interventions/${w.id}`} aria-current={w.id === selected ? "true" : undefined} className={clsx("block px-4 py-3 active:bg-canvas", w.id === selected && "bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]")}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="truncate text-[14px] font-medium text-ink">{w.title}</div>
@@ -262,10 +262,10 @@ export function InterventionsPage() {
                     const st = stations.find((s) => s.id === w.stationId);
                     const overdue = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
                     return (
-                      <tr key={w.id} onClick={() => navigate(`/interventions/${w.id}`)}
+                      <tr key={w.id} onClick={() => navigate(w.id === selected ? '/interventions?tab=orders' : `/interventions/${w.id}`)} aria-selected={w.id === selected}
                         className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5', w.id === selected ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
                         <td className="!pl-5">
-                          <a href={`#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
+                          {/* Clicking the open work order again closes its detail, like the row. */}<a href={w.id === selected ? '#/interventions?tab=orders' : `#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
                           <div className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className="font-mono">{w.id}{w.alertId && ` · from ${w.alertId}`}</span>{(w.photos?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
                         </td>
                         <td className="text-ink-2">{st?.name}<div className="font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>

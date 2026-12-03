@@ -169,7 +169,7 @@ export function StationsPage() {
                     const ratio = s.activityIndex / Math.max(1, s.activityBaseline);
                     const active = s.id === selected;
                     return (
-                      <tr key={s.id} onClick={() => navigate(`/stations/${s.id}`)}
+                      <tr key={s.id} onClick={() => navigate(active ? '/stations' : `/stations/${s.id}`)} aria-selected={active}
                         className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line', active ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
                         <td className="py-2 pl-5 pr-3">
                           <span className={clsx('inline-flex items-center gap-1.5 text-[12.5px] font-medium', STATUS_META[s.status].fg)}>
@@ -177,7 +177,7 @@ export function StationsPage() {
                           </span>
                         </td>
                         <td className="truncate px-3 py-2">
-                          <a href={`#/stations/${s.id}`} className="font-medium text-ink outline-offset-2" onClick={(e) => e.stopPropagation()}>{s.name}</a>
+                          <a href={active ? "#/stations" : `#/stations/${s.id}`} className="font-medium text-ink outline-offset-2" onClick={(e) => e.stopPropagation()}>{s.name}</a>
                           <div className="truncate font-mono text-[11.5px] text-ink-3">{s.id}</div>
                         </td>
                         <td className={clsx('px-3 py-2 text-ink-2', secondary)}>{s.district}</td>
