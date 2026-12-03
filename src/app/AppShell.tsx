@@ -134,7 +134,7 @@ function MobileTabBar({ openWos }: { openWos: number }) {
             {/* iOS convention: selected tab in the tint colour (mint), outline icon; others muted outlines. */}
             {active && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-b-full bg-mint" />}
             <span className="relative flex items-center justify-center">
-              <Icon size={22} strokeWidth={active ? 2.1 : undefined} />
+              <Icon size={22} strokeWidth={2.1} />
               {n.badge && openWos > 0 && (
                 <span className="tabular absolute -right-3.5 -top-2 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
               )}

@@ -103,7 +103,7 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
-    // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, icon slightly bolder;
+    // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, same stroke on every tab;
     // the others stay muted outlines. Tint = mint, as in the sidebar.
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="mx-auto flex max-w-[480px] px-1.5">
@@ -112,7 +112,7 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
             className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
             {/* The sidebar's mint marker at exactly its size (24 × 3 px), turned to sit on the bar's top edge. */}
             {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-b-full bg-mint" />}
-            <Icon size={22} strokeWidth={active === id ? 2.1 : undefined} />
+            <Icon size={22} strokeWidth={2.1} />
             {label}
           </Link>
         ))}
