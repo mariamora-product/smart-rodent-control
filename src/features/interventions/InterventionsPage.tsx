@@ -90,10 +90,10 @@ export function InterventionsPage() {
     <>
       <PageHeader title="Interventions" meta={`${counts.dispatch} alerts to dispatch · ${counts.open} open work orders`} />
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="@container flex min-w-0 flex-1 flex-col">
           {/* Fixed toolbar height: switching views or filters never moves the table. */}
-          <div className="flex min-h-[57px] flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2.5 sm:px-5">
-            <div className="w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 [&_button]:whitespace-nowrap">
+          <div className="flex min-h-[57px] flex-wrap items-center gap-2 sm:flex-nowrap border-b border-line bg-surface px-3 py-2.5 sm:px-5">
+            <div className="w-full sm:w-auto sm:shrink-0 [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 [&_button]:whitespace-nowrap">
             <Segmented label="View" value={view} onChange={setView} options={[
               { value: 'orders', label: `Work orders ${counts.open}` },
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
@@ -116,18 +116,18 @@ export function InterventionsPage() {
               const changed = (statusDefault ? 0 : 1) + (who.size ? 1 : 0) + (due.size ? 1 : 0);
               return (
               <>
-              {/* Phones: search and one combined Filters button share a row; wider screens keep three named filters. */}
+              {/* Narrow panes: one combined Filters button; wide panes keep three named filters. The bar never wraps on tablet/desktop, so both views keep one row. */}
               <div className="flex w-full items-center gap-2 sm:contents">
-                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:flex-none">
+                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:min-w-[150px] sm:flex-initial">
                   <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
                 </div>
-                <div className="shrink-0 sm:hidden">
+                <div className="shrink-0 @[62rem]:hidden">
                   <FilterMenu label="Filters" isDefault={changed === 0} summary={changed === 0 ? 'Open' : `${changed} set`}
                     resetLabel="Reset to open work" onReset={resetFilters} sections={[statusSec, whoSec, dueSec]} />
                 </div>
               </div>
-              <div className="hidden items-center gap-2 sm:flex sm:flex-wrap">
+              <div className="hidden shrink-0 items-center gap-2 @[62rem]:flex">
                 {/* One filter per dimension, each saying what it is set to. */}
                 <FilterMenu label="Status" isDefault={statusDefault}
                   summary={statusDefault ? 'Open' : statuses.size === 0 || statuses.size === STATUS_ORDER_WO.length ? 'All' : statuses.size === 1 ? WO_STATUS_META[[...statuses][0] as WorkOrderStatus].label : `${statuses.size} selected`}
@@ -144,7 +144,7 @@ export function InterventionsPage() {
             })()}
             {view === 'dispatch' && (
               <div className="flex w-full items-center gap-2 sm:contents">
-                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:flex-none">
+                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:min-w-[150px] sm:flex-initial">
                   <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <Input aria-label="Search alerts" placeholder="Search alert, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
                 </div>

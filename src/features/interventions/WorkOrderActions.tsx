@@ -127,6 +127,13 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
           </div>}
         </div>
       )}
+      {/* While the field is still working there's no primary here: completing belongs to the operator. */}
+      {!compact && wo.status === 'in_progress' && !fieldDone && (
+        <p className="text-[12.5px] text-ink-3">
+          Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to finish the checklist
+          {wo.checklist?.length ? ` (${wo.checklist.filter((c) => c.done).length}/${wo.checklist.length})` : ''}. It closes from the field app.
+        </p>
+      )}
       {/* One row, side by side: the next step first, then the quiet exceptions and cancel. */}
       <div className="flex flex-wrap items-center gap-2">
         {wo.status === 'assigned' && (
