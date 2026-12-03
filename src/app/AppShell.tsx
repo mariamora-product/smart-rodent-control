@@ -1,3 +1,4 @@
+import { UserMenu } from './UserMenu';
 import clsx from 'clsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRoute } from '../lib/router';
@@ -36,10 +37,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       {/* Icons only on tablet (md), full labels from lg */}
-      <aside className="relative hidden w-[68px] shrink-0 flex-col overflow-hidden bg-navy text-white md:flex lg:w-[240px]">
-        {/* Soft brand glow, purely decorative */}
-        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(8_126_139/0.45),transparent_65%)]" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(199_255_218/0.10),transparent_65%)]" />
+      <aside className="relative z-30 hidden w-[68px] shrink-0 flex-col bg-navy text-white md:flex lg:w-[240px]">
+        {/* Soft brand glow, purely decorative; clipped in its own layer so menus can open past the sidebar edge. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -left-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(8_126_139/0.45),transparent_65%)]" />
+          <div className="absolute -bottom-28 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(199_255_218/0.10),transparent_65%)]" />
+        </div>
         <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="relative flex h-16 items-center gap-2.5 rounded-lg px-4 outline-offset-[-4px] hover:opacity-90">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
           <div className="hidden leading-tight lg:block">
@@ -76,13 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="relative mt-auto flex flex-col gap-2.5 p-3">
           <TestEvents inSidebar />
-          <div className="flex items-center gap-2.5 px-1 pt-1">
-            <span className="inline-flex size-8 items-center justify-center rounded-full bg-mint text-[11px] font-semibold text-navy ring-2 ring-mint/25">AS</span>
-            <span className="hidden leading-tight lg:inline">
-              <span className="block text-[12.5px] font-medium">Alex Santos</span>
-              <span className="text-[11.5px] text-white/50">Pest control supervisor</span>
-            </span>
-          </div>
+          <UserMenu variant="sidebar" />
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0 lg:overflow-hidden">
@@ -106,7 +103,7 @@ function MobileTopBar() {
       <div className="ml-auto flex items-center gap-2">
         <AboutLink />
         <TestEvents compact />
-        <span aria-label="Alex Santos, pest control supervisor" role="img" className="inline-flex size-8 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-mint">AS</span>
+        <UserMenu variant="topbar" />
       </div>
     </div>
   );
