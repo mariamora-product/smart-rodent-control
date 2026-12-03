@@ -410,7 +410,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
         {!closed ? (
           <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-            <WorkOrderActions wo={wo} actor={actor} compact
+            <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact
               completeBlocker={left > 0 ? `Finish the checklist first (${left} step${left > 1 ? 's' : ''} left).` : null} />
           </section>
         ) : (

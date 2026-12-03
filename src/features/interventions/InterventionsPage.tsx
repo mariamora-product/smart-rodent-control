@@ -2,6 +2,8 @@ import clsx from 'clsx';
 import { Tooltip } from '../../ui/Tooltip';
 import { HELP } from '../../ui/help';
 import { useMemo, useState } from 'react';
+import type { Severity } from '../../domain/types';
+const SEVERITY_LABEL: Record<Severity, string> = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
@@ -34,13 +36,21 @@ export function InterventionsPage() {
   const operators = useOps((s) => s.operators);
   const now = useNow();
   const queue = useAttentionQueue();
-  const toDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
+  const allToDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
   // Two views: work orders (opens on the open ones) and alerts that still need one. ?tab=dispatch opens the second.
   const [view, setView] = useState<View>(() => (params.get('tab') === 'dispatch' ? 'dispatch' : 'orders'));
   const [q, setQ] = useState('');
   const [statuses, setStatuses] = useState<Set<string>>(() => new Set(OPEN_STATUSES));
   const [who, setWho] = useState<Set<string>>(() => new Set());
   const [due, setDue] = useState<Set<string>>(() => new Set());
+  // Needs dispatch gets the same toolbar shape (filter row + search) as Work orders, so switching views never moves the list.
+  const [sev, setSev] = useState<Set<string>>(() => new Set());
+  const toDispatch = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return allToDispatch.filter(({ alert, station }) =>
+      (sev.size === 0 || sev.has(alert.severity)) &&
+      (!needle || [station.name, station.id, ALERT_LABEL[alert.type], alert.reason].some((t) => t.toLowerCase().includes(needle))));
+  }, [allToDispatch, sev, q]);
   const resetFilters = () => { setStatuses(new Set(OPEN_STATUSES)); setWho(new Set()); setDue(new Set()); };
   const onlyOpen = statuses.size > 0 && [...statuses].every((x) => (OPEN_STATUSES as string[]).includes(x));
   const [create, setCreate] = useState<CreateTarget | null>(null);
@@ -53,7 +63,7 @@ export function InterventionsPage() {
   const unassigned = useMemo(() => wos.filter((w) => !w.assignedTo && isOpenWorkOrder(w)).length, [wos]);
 
   const counts = useMemo(() => ({
-    dispatch: toDispatch.length,
+    dispatch: allToDispatch.length,
     open: wos.filter(isOpenWorkOrder).length,
     byStatus: Object.fromEntries(STATUS_ORDER_WO.map((st) => [st, wos.filter((w) => w.status === st).length])) as Record<WorkOrderStatus, number>,
     overdue: wos.filter((w) => isOpenWorkOrder(w) && !!w.dueAt && Date.parse(w.dueAt) < now).length,
@@ -122,11 +132,28 @@ export function InterventionsPage() {
               </div>
               </>
             )}
+            {view === 'dispatch' && (
+              <>
+              <div className="-mx-3 flex w-[calc(100%+24px)] items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
+                <FilterMenu label="Severity" isDefault={sev.size === 0}
+                  summary={sev.size === 0 ? 'Any' : sev.size === 1 ? SEVERITY_LABEL[[...sev][0] as Severity] : `${sev.size} selected`}
+                  resetLabel="Clear" onReset={() => setSev(new Set())} sections={[
+                  { id: 'severity', title: 'Severity', selected: sev, onChange: setSev,
+                    options: (['critical', 'high', 'medium', 'low'] as Severity[]).map((v) => ({ value: v, text: SEVERITY_LABEL[v], label: SEVERITY_LABEL[v], count: allToDispatch.filter((x) => x.alert.severity === v).length })) }]} />
+              </div>
+              <div className="relative w-full sm:ml-auto sm:w-[240px]">
+                <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
+                <Input aria-label="Search alerts" placeholder="Search alert, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
+              </div>
+              </>
+            )}
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
             {view === 'dispatch' ? (
-              toDispatch.length === 0 ? (
-                <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/on-the-road.svg`.replace('//illustrations', '/illustrations')} title="Nothing to dispatch" body="Every open alert has a work order." />
+              toDispatch.length === 0 ? (allToDispatch.length > 0
+                ? <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-results.svg`.replace('//illustrations', '/illustrations')} title="No alerts match" body="Try another severity or search."
+                    action={<Button onClick={() => { setQ(''); setSev(new Set()); }}>Clear filters</Button>} />
+                : <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/on-the-road.svg`.replace('//illustrations', '/illustrations')} title="Nothing to dispatch" body="Every open alert has a work order." />
               ) : (
                 <>
                 <ul className="divide-y divide-line bg-surface md:hidden" aria-label={`${toDispatch.length} alerts to dispatch`}>
@@ -286,7 +313,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
         {(wo.status !== 'completed' && wo.status !== 'cancelled') && (
           <section className="border-b border-line bg-canvas/60 px-5 py-4">
             <SectionTitle className="mb-3">Next step</SectionTitle>
-            <WorkOrderActions wo={wo} actor="Supervisor" />
+            <WorkOrderActions key={wo.id} wo={wo} actor="Supervisor" />
           </section>
         )}
         {st && (
