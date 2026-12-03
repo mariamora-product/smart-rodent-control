@@ -213,7 +213,8 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
     return (
       <div className="relative h-full w-full">
         <SchematicMap stations={stations} records={records} selectedId={selectedId} onSelect={onSelect} />
-        <div role="status" className="absolute left-1/2 top-3 -translate-x-1/2 rounded-lg bg-surface px-3 py-2 text-[12.5px] text-ink-2 shadow-[var(--shadow-pop)]">
+        {/* Phones: the notice sits at the bottom, since the legend owns the top-left corner there. */}
+        <div role="status" className="absolute inset-x-3 bottom-3 rounded-lg bg-surface px-3 py-2 text-center text-[12.5px] text-ink-2 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-3 sm:-translate-x-1/2">
           Basemap unavailable right now. Showing station positions only.
         </div>
       </div>

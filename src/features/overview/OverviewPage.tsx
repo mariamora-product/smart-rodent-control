@@ -149,7 +149,7 @@ export function OverviewPage() {
           {/* Legend + status filter in one control */}
           <div className="absolute left-3 top-3 max-w-[calc(100%-64px)] rounded-xl bg-surface/95 sm:bottom-3 sm:top-auto p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
             <div className={clsx('flex items-center justify-between gap-4 px-1', legendOpen && 'mb-1.5')}>
-              <button className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink-2" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
+              <button className="-my-1 flex min-h-9 items-center gap-1.5 pr-2 text-[12px] font-semibold text-ink-2 sm:min-h-0 sm:text-[11.5px]" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
                 <IconChevronRight className={clsx('transition-transform', legendOpen && 'rotate-90')} size={13} />
                 Smart stations
               </button>
@@ -166,12 +166,14 @@ export function OverviewPage() {
               {STATUS_ORDER.map((s) => {
                 const on = statuses.size === 0 || statuses.has(s);
                 return (
-                  <button key={s} aria-pressed={statuses.has(s)} onClick={() => toggle(s)}
-                    className={clsx('flex h-7 items-center gap-2 rounded-md px-1.5 text-[12.5px] hover:bg-sunken', on ? 'text-ink' : 'text-ink-4')}>
+                  <label key={s}
+                    className={clsx('flex h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 text-[13px] hover:bg-sunken sm:h-7 sm:text-[12.5px]', on ? 'text-ink' : 'text-ink-4')}>
+                    {/* A checkbox per status makes it obvious the legend also filters the map. None ticked = all shown. */}
+                    <Checkbox size={14} checked={statuses.has(s)} onChange={() => toggle(s)} aria-label={`Show only ${STATUS_META[s].label.toLowerCase()}`} />
                     <span className={on ? '' : 'opacity-40'}><StatusGlyph status={s} size={11} /></span>
                     {STATUS_META[s].label}
                     <span className="tabular ml-auto pl-4 text-ink-3">{counts[s]}</span>
-                  </button>
+                  </label>
                 );
               })}
             </div>
@@ -179,7 +181,7 @@ export function OverviewPage() {
               <button className="mt-1 w-full rounded-md px-1.5 py-1 text-left text-[12px] font-medium text-brand-strong hover:bg-brand-soft" onClick={() => setStatuses(new Set())}>Show all statuses</button>
             )}
             <div className="mt-2 border-t border-line pt-2">
-              <label className="flex h-7 cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12.5px] hover:bg-sunken">
+              <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 text-[13px] hover:bg-sunken sm:h-7 sm:text-[12.5px]">
                 <Checkbox size={14} checked={showRecords} onChange={(e) => setShowRecords(e.target.checked)} />
                 <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect x="1.5" y="1.5" width="8" height="8" rx="1" fill="white" stroke="#0a2342" strokeWidth="2" /></svg>
                 Public rat records
@@ -286,12 +288,13 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
   detail?: React.ReactNode; tone?: 'warn'; icon: React.ReactNode; accent: keyof typeof ACCENT;
 }) {
   return (
-    <Link to={to} className="group min-w-0 rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] outline-offset-2 ring-1 ring-transparent transition-[box-shadow,background-color] hover:bg-[#fbfcfd] hover:ring-brand/25 sm:px-4 sm:py-3.5">
+    <Link to={to} className="group relative flex min-w-0 flex-col rounded-xl bg-surface px-3 py-3 shadow-[var(--shadow-card)] outline-offset-2 ring-1 ring-transparent transition-[box-shadow,background-color] hover:bg-[#fbfcfd] hover:ring-brand/25 sm:px-4 sm:py-3.5">
       <div className="flex items-start gap-3">
-        <span className={clsx('hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex', ACCENT[accent])}>{icon}</span>
+        {/* Phones: the icon tile sits in the top-right corner; wider screens keep it beside the label. */}
+        <span className={clsx('absolute right-3 top-3 flex size-7 shrink-0 items-center justify-center rounded-lg sm:static sm:size-9', ACCENT[accent])}>{icon}</span>
         <div className="min-w-0 flex-1">
           {/* Hover: a soft teal edge and an arrow say "this opens", without lifting the card. */}
-          <span className="flex items-center gap-1 text-[12.5px] font-medium text-ink-2">
+          <span className="flex items-center gap-1 pr-8 text-[12.5px] font-medium text-ink-2 sm:pr-0">
             <span className="truncate">{label}</span>
             <IconChevronRight size={13} className="shrink-0 -translate-x-1 text-brand opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
           </span>
@@ -307,7 +310,7 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
       {detail}
       <div className="mt-1.5 text-[12px] leading-snug text-ink-3">{foot}</div>
       {/* Phones: the source tag moves under the context line, where the narrow card has room for it. */}
-      <div className="mt-2 sm:hidden"><SourceTag source={source} tip={false} /></div>
+      <div className="mt-auto pt-2 sm:hidden"><SourceTag source={source} tip={false} /></div>
     </Link>
   );
 }
