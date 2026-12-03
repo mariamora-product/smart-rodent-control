@@ -15,7 +15,7 @@ import { actions, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
-import { IconCamera, IconCheck, IconClipboard, IconClock, IconPin, IconSearch, IconX } from '../../ui/icons';
+import { IconCamera, IconCheck, IconClock, IconHeadset, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
   Avatar, BackBar, Button, Dialog, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
@@ -410,11 +410,11 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                 const kind = !n.note ? 'activity' : n.by === 'Supervisor' ? 'supervisor' : 'field';
                 return (
                 <li key={i} className="flex gap-2.5 text-[13px]">
-                  {/* Round markers: the operator's initials, an icon for the supervisor, a quiet clock for the system's own history. */}
+                  {/* Round markers: the operator's initials, a headset for the supervisor, a quiet clock for the system's own history. */}
                   {kind === 'field' ? (
                     <Avatar initials={operators.find((o) => o.name === n.by)?.initials ?? n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)} className="!bg-mint !text-navy !ring-0" />
                   ) : kind === 'supervisor' ? (
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconClipboard size={13} /></span>
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconHeadset size={13} /></span>
                   ) : (
                     <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-3" aria-hidden><IconClock size={13} /></span>
                   )}

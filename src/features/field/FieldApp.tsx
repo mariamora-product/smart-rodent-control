@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconPin, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconHeadset, IconPin, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -353,9 +353,9 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               <ol className="mt-1.5 flex flex-col gap-2">
                 {wo.notes.map((n, i) => (
                   <li key={i} className="flex gap-2.5 text-[13.5px] text-ink">
-                    {/* Same markers as the console: an icon for the supervisor, initials for operators. */}
+                    {/* Same markers as the console: a headset for the supervisor, initials for operators. */}
                     {n.by === 'Supervisor'
-                      ? <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconClipboard size={13} /></span>
+                      ? <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconHeadset size={13} /></span>
                       : <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-mint text-[10.5px] font-semibold text-navy" aria-hidden>{n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>}
                     <div className="min-w-0 pt-0.5">
                       <span className="block text-[12px] text-ink-3">{n.by} · {fmtDateTime(n.at)}</span>

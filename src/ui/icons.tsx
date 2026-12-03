@@ -38,6 +38,7 @@ export const IconSignalOff = make(<><path d="M5 12.5a10 10 0 0 1 3-2M2 9a15 15 0
 export const IconPin = make(<><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>, 'Pin');
 export const IconClock = make(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>, 'Clock');
 export const IconUser = make(<><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></>, 'User');
+export const IconHeadset = make(<><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h2.5a1.5 1.5 0 0 1 1.5 1.5v2A1.5 1.5 0 0 1 6.5 19H6a2 2 0 0 1-2-2v-3ZM20 14h-2.5a1.5 1.5 0 0 0-1.5 1.5v2a1.5 1.5 0 0 0 1.5 1.5h.5a2 2 0 0 0 2-2v-3Z" /><path d="M20 17v.5a3.5 3.5 0 0 1-3.5 3.5H13" /></>, 'Headset');
 export const IconPlay = make(<path d="M7 5v14l11-7L7 5Z" />, 'Play');
 export const IconReset = make(<><path d="M4 4v6h6" /><path d="M20 12a8 8 0 0 1-14.9 4M4.6 10A8 8 0 0 1 20 12" /></>, 'Reset');
 export const IconFlask = make(<><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" /><path d="M7.5 15h9" /></>, 'Flask');
