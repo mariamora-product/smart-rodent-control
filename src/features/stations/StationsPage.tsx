@@ -106,10 +106,11 @@ export function StationsPage() {
               {STATUS_ORDER.map((s) => (
                 <button key={s} aria-pressed={statuses.has(s)} onClick={() => toggleStatus(s)}
                   className={clsx('inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors sm:h-8',
-                    statuses.has(s) ? 'border-navy bg-navy text-white' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken')}>
-                  <span className={statuses.has(s) ? 'text-white [&_*]:!text-white' : ''}><StatusGlyph status={s} /></span>
+                    statuses.has(s) ? 'border-navy bg-[#e8eef6] text-navy ring-1 ring-inset ring-navy' : 'border-line-strong bg-surface text-ink-2 hover:bg-canvas')}>
+                  {/* Selected chips keep the glyph in its status colour, so the shape and colour still match the map. */}
+                  <StatusGlyph status={s} />
                   {STATUS_META[s].label}
-                  <span className={clsx('tabular', statuses.has(s) ? 'text-white/70' : 'text-ink-3')}>{counts[s]}</span>
+                  <span className={clsx('tabular', statuses.has(s) ? 'text-navy/70' : 'text-ink-3')}>{counts[s]}</span>
                 </button>
               ))}
             </div>
