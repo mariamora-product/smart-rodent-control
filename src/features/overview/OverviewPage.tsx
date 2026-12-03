@@ -253,8 +253,8 @@ export function OverviewPage() {
                               <span className="block truncate text-[12.5px] text-ink-2">{station.name} · <span className="font-mono text-[11.5px] text-ink-3">{station.id}</span></span>
                               <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
                                 {fmtRelative(alert.createdAt, now)}
-                                {/* The row's one badge is severity; the work-order state is plain text, like "No work order". */}
-                                {workOrder ? <span className="inline-flex items-center gap-1 text-ink-2"><IconClipboard size={13} className="text-ink-3" />Work order {WO_STATUS_META[workOrder.status].label.toLowerCase()}</span>
+                                {/* One badge per row (severity). The state line is plain text; only the overdue warning gets an icon (clock). */}
+                                {workOrder ? <span className="text-ink-2">Work order {WO_STATUS_META[workOrder.status].label.toLowerCase()}</span>
                                   : stale ? // A warning about the wait, not a category: coloured text with a clock, so it never reads as a second severity badge.
                                     <span className="inline-flex items-center gap-1 font-medium text-attention"><IconClock size={13} />Over {STALE_HOURS} h, no work order</span>
                                   : <span>No work order</span>}
