@@ -94,7 +94,6 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
   // Create the map once.
   useEffect(() => {
     if (!el.current) return;
-    let loaded = false;
     const m = new maplibregl.Map({
       container: el.current,
       style: STYLE_URL,
@@ -109,16 +108,18 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.current = m;
-    // Fall back only if the style itself can't load. A slow network or a single failed tile isn't a failure,
-    // and if the basemap arrives late the real map replaces the fallback.
-    const timeout = setTimeout(() => { if (!loaded) setFailed(true); }, 15_000);
+    // Fall back only if the basemap style itself never arrives. Slow tiles, a failed tile or a missing sprite
+    // icon aren't failures, and if the style arrives late the real map replaces the fallback.
+    let styleOk = false;
+    m.once('style.load', () => { styleOk = true; setFailed(false); });
+    const timeout = setTimeout(() => { if (!styleOk) setFailed(true); }, 15_000);
     m.on('error', (e) => {
-      const ev = e as unknown as { tile?: unknown; sourceId?: string; error?: { message?: string } };
-      if (!loaded && !ev.tile && !ev.sourceId && /style/i.test(String(ev.error?.message))) setFailed(true);
+      const ev = e as unknown as { tile?: unknown; sourceId?: string };
+      if (!styleOk && !ev.tile && !ev.sourceId) setFailed(true);
     });
 
     m.on('load', () => {
-      loaded = true;
+
       clearTimeout(timeout);
       setFailed(false);
       // Gentle brand tint on the basemap.

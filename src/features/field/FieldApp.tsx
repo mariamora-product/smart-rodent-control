@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconHeadset, IconMap, IconPin, IconShare, IconUser, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconShare, IconUser, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -103,15 +103,15 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
-    // Same selection language as the console's navy sidebar: active item on a soft white pill, mint icon, white label.
+    // Same selection as the console's navy sidebar: a rounded block behind the whole item, mint icon, white label,
+    // and the sidebar's mint edge marker, here on the top edge.
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
-      <div className="mx-auto flex max-w-[480px]">
+      <div className="mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
-            className={clsx('flex h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium', active === id ? 'text-white' : 'text-white/55 active:text-white/80')}>
-            <span className={clsx('flex h-8 w-14 items-center justify-center rounded-full transition-colors', active === id && 'bg-white/10')}>
-              <Icon size={22} className={active === id ? 'text-mint' : undefined} />
-            </span>
+            className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'bg-white/10 text-white' : 'text-white/55 active:bg-white/5 active:text-white/80')}>
+            {active === id && <span aria-hidden="true" className="absolute inset-x-5 -top-1.5 h-[3px] rounded-b-full bg-mint" />}
+            <Icon size={22} className={active === id ? 'text-mint' : undefined} />
             {label}
           </Link>
         ))}
@@ -146,19 +146,22 @@ function FieldMap({ opId }: { opId: string }) {
             <div className="absolute inset-0"><MapView stations={stops.map((x) => x.st)} records={[]} selectedId={sel} onSelect={setSel} fitKey={stops.map((x) => x.st.id).join(',')} /></div>
           </Suspense>
           {current && (
-            <Link to={`/field/${current.w.id}?from=map`} className="absolute inset-x-3 bottom-3 z-10 flex items-center gap-3 rounded-2xl bg-surface p-3.5 shadow-[var(--shadow-pop)] active:bg-canvas">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 text-[15px] font-semibold leading-snug">{current.w.title}</p>
-                  <span className="shrink-0"><WorkOrderStatusBadge status={current.w.status} /></span>
+            <Link to={`/field/${current.w.id}?from=map`} className="absolute inset-x-3 bottom-3 z-10 block rounded-xl bg-surface p-3.5 shadow-[var(--shadow-pop)] active:bg-canvas">
+              {/* Same card as the task list, floating over the map. */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-semibold text-ink">{current.w.title}</p>
+                  <p className="truncate text-[12.5px] text-ink-3"><span className="font-mono">{current.w.id}</span> · {current.st.name}</p>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                  <span className="inline-flex items-center gap-1"><IconPin size={13} />{current.st.name}</span>
-                  {current.w.dueAt && <span className={clsx('inline-flex items-center gap-1', late && 'font-medium text-critical')}><IconClock size={13} />{late ? 'Overdue' : `Due ${fmtRelative(current.w.dueAt, now)}`}</span>}
-                  <PriorityBadge priority={current.w.priority} tip={false} />
-                </div>
+                <WorkOrderStatusBadge status={current.w.status} />
               </div>
-              <IconChevronRight className="text-ink-4" size={18} />
+              <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
+                <PriorityBadge priority={current.w.priority} tip={false} />
+                {current.w.checklist && <span className="text-ink-3">{current.w.checklist.filter((c) => c.done).length}/{current.w.checklist.length} steps</span>}
+                <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
+                  {current.w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(current.w.dueAt, now)}` : ''}
+                </span>
+              </div>
             </Link>
           )}
         </div>
@@ -655,7 +658,9 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
         ))}
         {editable && photos.length < 3 && (
           <button type="button" onClick={() => input.current?.click()} disabled={busy}
-            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line-strong text-[12px] font-medium text-ink-2 active:bg-sunken">
+            className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-line-strong bg-canvas text-[12.5px] font-medium text-navy active:bg-sunken">
+            {/* The usual pattern: a camera with a plus, then the label. Camera = take a photo (the console shows attached photos as images). */}
+            {!busy && <span className="relative"><IconCamera size={24} className="text-navy" /><span className="absolute -right-1.5 -top-1 flex size-3.5 items-center justify-center rounded-full bg-navy text-white"><IconPlus size={10} strokeWidth={3} /></span></span>}
             {busy ? 'Adding…' : 'Add photo'}
           </button>
         )}

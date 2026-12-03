@@ -130,9 +130,10 @@ function MobileTabBar({ openWos }: { openWos: number }) {
         const Icon = n.icon;
         return (
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
-            className={clsx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', active ? 'text-white' : 'text-white/55')}>
-            {/* Same selection as the sidebar and the field app: soft white pill, mint icon, white label. */}
-            <span className={clsx('relative flex h-8 w-14 items-center justify-center rounded-full', active && 'bg-white/10')}>
+            className={clsx('relative m-1.5 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg text-[10.5px] font-medium', active ? 'bg-white/10 text-white' : 'text-white/55')}>
+            {/* Same selection as the sidebar: rounded block behind the item, mint icon, mint edge marker (on top here). */}
+            {active && <span aria-hidden="true" className="absolute inset-x-5 -top-1.5 h-[3px] rounded-b-full bg-mint" />}
+            <span className="relative flex items-center justify-center">
               <Icon size={22} className={active ? 'text-mint' : undefined} />
               {n.badge && openWos > 0 && (
                 <span className="tabular absolute -right-1 -top-1.5 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>

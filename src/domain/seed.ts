@@ -270,7 +270,12 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
       ...(found ? { photos: [samplePhoto('station-damaged', found, op.name)] } : {}),
     });
   }
-  const baitAlert = pick('bait_low');
+  // A second stop in another part of her zone, so the field map shows two places, not one cluster.
+  const firstArea = stations.find((x) => x.id === offlineAlert?.stationId)?.area;
+  const baitAlert = (() => {
+    const free = alerts.filter((a) => a.type === 'bait_low' && !workOrders.some((w) => w.alertId === a.id) && operatorFor(a.stationId).id === 'op-1');
+    return free.find((a) => stations.find((x) => x.id === a.stationId)?.area !== firstArea) ?? pick('bait_low');
+  })();
   if (baitAlert) {
     const op = dispatch(baitAlert);
     workOrders.push({
