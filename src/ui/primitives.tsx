@@ -305,7 +305,7 @@ export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAre
   return <textarea className={clsx(control, 'w-full min-h-[84px] py-2 leading-snug', p['aria-invalid'] && invalidCls, className)} {...p} />;
 }
 
-export function Segmented<T extends string>({ value, onChange, options, label, dark, touch }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; dark?: boolean; /** 44 px targets for the field app */ touch?: boolean }) {
+export function Segmented<T extends string>({ value, onChange, options, label, dark, touch }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; /** Shown as a count pill after the label. */ count?: number }[]; label: string; dark?: boolean; /** 44 px targets for the field app */ touch?: boolean }) {
   return (
     <div role="radiogroup" aria-label={label} className={clsx('inline-flex rounded-lg p-0.5', dark ? 'bg-white/10' : 'bg-sunken')}>
       {options.map((o) => (
@@ -315,11 +315,15 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            touch ? 'h-11 rounded-md px-4 text-[14px] font-medium transition-colors' : 'h-7 rounded-md px-2.5 text-[12.5px] font-medium transition-colors',
+            touch ? 'inline-flex h-11 items-center justify-center rounded-md px-4 text-[14px] font-medium transition-colors' : 'inline-flex h-7 items-center justify-center rounded-md px-2.5 text-[12.5px] font-medium transition-colors',
             value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-ink shadow-[var(--shadow-card)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink',
           )}
         >
           {o.label}
+          {o.count !== undefined && (
+            <span className={clsx('tabular ml-1.5 inline-block min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-semibold leading-[18px]',
+              dark ? 'bg-white/15 text-current' : o.count === 0 ? 'text-ink-3 ring-1 ring-inset ring-line-strong' : 'bg-[#dbe5f4] text-navy')}>{o.count}</span>
+          )}
         </button>
       ))}
     </div>
