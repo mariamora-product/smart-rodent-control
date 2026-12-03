@@ -344,28 +344,22 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           )}
           <div className="flex-1 leading-tight">
             <p className="text-[15px] font-semibold">Hi, {opName.split(' ')[0]}</p>
-            <p className="text-[12px] text-mint/70">{todayLabel()}{dayOff && ' · Day off'}</p>
+            <p className="text-[12px] text-white/60">{todayLabel()}{dayOff && ' · Day off'}</p>
           </div>
           <Link to="/field/profile" aria-label="Your profile"
             className="flex size-11 items-center justify-center rounded-full bg-mint text-[13px] font-semibold text-navy ring-2 ring-mint/25 active:opacity-80">{initials}</Link>
         </div>
 
-        {/* Today summary */}
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <DayStat label="To do" value={open.length} />
-          <DayStat label="Done today" value={doneToday.length} accent />
-          <DayStat label="Overdue" value={overdue} warn={overdue > 0} />
-        </div>
-        <div className="mt-3 flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Today's progress"
-            aria-valuenow={doneToday.length} aria-valuemin={0} aria-valuemax={totalToday}>
-            <div className="h-full rounded-full bg-mint transition-[width]" style={{ width: `${totalToday ? (doneToday.length / totalToday) * 100 : 0}%` }} />
+        {/* Today: one ring for progress (the only mint), the two counts beside it, and a line saying what's next. */}
+        <div className="mt-4 flex items-center gap-4">
+          <ProgressRing done={doneToday.length} total={totalToday} />
+          <div className="flex flex-1 flex-col gap-2">
+            <DayStat icon={<IconClipboard size={15} />} label="To do" value={open.length} />
+            <DayStat icon={<IconClock size={15} />} label="Overdue" value={overdue} warn={overdue > 0} />
           </div>
-          <span className="tabular text-[11.5px] text-white/60">{doneToday.length}/{totalToday}</span>
         </div>
-        <p className="mt-2.5 text-[11.5px] text-white/55">
-          Up to date · {fmtTime(new Date(now).toISOString())}
-        </p>
+        <p className="mt-3 text-[13px] text-white/85">{dayLine(doneToday.length, totalToday, dayOff)}</p>
+        <p className="mt-0.5 text-[11.5px] text-white/50">Up to date · {fmtTime(new Date(now).toISOString())}</p>
       </header>
 
       <main className="flex-1 px-3 py-3">
@@ -429,13 +423,41 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
   );
 }
 
-function DayStat({ label, value, accent, warn }: { label: string; value: number; accent?: boolean; warn?: boolean }) {
+function DayStat({ icon, label, value, warn }: { icon: React.ReactNode; label: string; value: number; warn?: boolean }) {
   return (
-    <div className="rounded-xl bg-white/[0.07] px-3 py-2.5">
-      <p className={clsx('tabular text-[22px] font-semibold leading-none', accent ? 'text-mint' : warn ? 'text-attention-fill' : 'text-white')}>{value}</p>
-      <p className="mt-1 text-[11.5px] text-white/60">{label}</p>
+    <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.07] px-3 py-2">
+      <span className={clsx('flex size-7 items-center justify-center rounded-lg', warn ? 'bg-critical-fill/20 text-critical-fill' : 'bg-white/10 text-white/75')}>{icon}</span>
+      <span className="text-[13px] text-white/70">{label}</span>
+      <span className={clsx('tabular ml-auto text-[18px] font-semibold', warn ? 'text-critical-fill' : 'text-white')}>{value}</span>
     </div>
   );
+}
+
+function ProgressRing({ done, total }: { done: number; total: number }) {
+  const r = 34, c = 2 * Math.PI * r, pct = total ? done / total : 0;
+  return (
+    <div className="relative size-[84px] shrink-0" role="progressbar" aria-label="Today's progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
+      <svg width="84" height="84" viewBox="0 0 84 84" className="-rotate-90" aria-hidden="true">
+        <circle cx="42" cy="42" r={r} fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="8" />
+        {pct > 0 && <circle cx="42" cy="42" r={r} fill="none" stroke="var(--color-mint)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} className="transition-[stroke-dasharray] duration-500 motion-reduce:transition-none" />}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="tabular text-[22px] font-semibold">{done}/{total}</span>
+        <span className="mt-1 text-[11px] text-white/60">done</span>
+      </div>
+    </div>
+  );
+}
+
+/** One human line about the day. (What's next is already the Continue card right below.) */
+function dayLine(done: number, total: number, dayOff: boolean) {
+  if (dayOff) return 'Day off. Enjoy it.';
+  if (total === 0) return 'No tasks today.';
+  if (done >= total) return 'All done for today. Nice work.';
+  const left = total - done;
+  const rest = `${left} task${left === 1 ? '' : 's'} left today.`;
+  if (done === 0) return `Ready when you are. ${rest}`;
+  return `${done * 2 === total ? 'Halfway there.' : done * 2 > total ? 'Almost there.' : 'Good start.'} ${rest}`;
 }
 
 function TaskDetail({ id, actor }: { id: string; actor: string }) {
