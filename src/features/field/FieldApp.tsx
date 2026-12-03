@@ -10,8 +10,8 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView } from '../../state/selectors';
-import { IconArrowLeft, IconBattery, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconPin, IconX } from '../../ui/icons';
-import { EmptyState, PriorityBadge, Segmented, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconDroplet, IconPin, IconX } from '../../ui/icons';
+import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
 import type { WorkOrder } from '../../domain/types';
@@ -64,7 +64,7 @@ function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
       <div className="flex flex-col gap-3">
         <button type="button" onClick={onSignIn}
           className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3.5 text-left ring-1 ring-white/10 active:bg-white/10">
-          <span className="flex size-11 items-center justify-center rounded-full bg-teal text-[14px] font-semibold">{name.split(' ').map((p) => p[0]).join('')}</span>
+          <span className="flex size-11 items-center justify-center rounded-full bg-mint text-[14px] font-semibold text-navy">{name.split(' ').map((p) => p[0]).join('')}</span>
           <span className="flex-1 leading-tight">
             <span className="block text-[15px] font-medium">{name}</span>
             <span className="text-[12.5px] text-white/55">Field operator · Antwerpen</span>
@@ -132,16 +132,16 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
   return (
     <>
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
+        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[14px] font-medium text-navy active:bg-canvas"><IconChevronLeft size={20} />My tasks</Link>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-4">
         <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-teal text-[18px] font-semibold text-white">{op.initials}</span>
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-navy text-[18px] font-semibold text-mint">{op.initials}</span>
           <div className="min-w-0">
             <p className="text-[17px] font-semibold">{op.name}</p>
             <p className="text-[13px] text-ink-3">Field operator · {open} open task{open === 1 ? '' : 's'}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {op.zone.map((z) => <span key={z} className="rounded-md bg-teal-soft px-2 py-0.5 text-[12px] font-medium text-[#06606a]">{z}</span>)}
+              {op.zone.map((z) => <span key={z} className="rounded-md bg-sunken px-2 py-0.5 text-[12px] font-medium text-ink-2">{z}</span>)}
             </div>
           </div>
         </section>
@@ -234,7 +234,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
             <p className="text-[12px] text-mint/70">{todayLabel()}{dayOff && ' · Day off'}</p>
           </div>
           <Link to="/field/profile" aria-label="Your profile"
-            className="flex size-11 items-center justify-center rounded-full bg-teal text-[13px] font-semibold text-white ring-2 ring-white/15 active:opacity-80">{initials}</Link>
+            className="flex size-11 items-center justify-center rounded-full bg-mint text-[13px] font-semibold text-navy ring-2 ring-mint/25 active:opacity-80">{initials}</Link>
         </div>
 
         {/* Today summary */}
@@ -262,8 +262,8 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </p>
         )}
         {next && tab === 'todo' && (
-          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl border border-brand/30 bg-teal-soft p-3.5 active:bg-teal-soft/70">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#06606a]">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
+          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-surface p-3.5 shadow-[inset_3px_0_0_var(--color-navy),var(--shadow-card)] active:bg-canvas">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
             <p className="mt-1 text-[16px] font-semibold leading-snug text-navy">{next.title}</p>
             <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-2"><IconPin size={13} />{nextStation?.name}</p>
             <span className="mt-3 flex h-10 items-center justify-center rounded-lg bg-navy text-[14px] font-medium text-white">
@@ -286,7 +286,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
               const cl = w.checklist;
               return (
                 <li key={w.id}>
-                  <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken', w.status === 'in_progress' && 'ring-2 ring-attention-fill/60')}>
+                  <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken')}>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2"><WorkOrderStatusBadge status={w.status} /><PriorityBadge priority={w.priority} tip={false} /></div>
                       <p className="mt-1.5 text-[15px] font-semibold leading-snug">{w.title}</p>
@@ -333,7 +333,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   return (
     <>
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-ink-2 active:bg-sunken"><IconArrowLeft size={18} />My tasks</Link>
+        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[14px] font-medium text-navy active:bg-canvas"><IconChevronLeft size={20} />My tasks</Link>
         <span className="ml-auto pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
@@ -341,7 +341,12 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} tip={false} /></div>
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
           {wo.dueAt && !closed && <p className="mt-1 text-[13px] text-ink-3">Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</p>}
-          {alert && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink-2"><span className="font-medium">{ALERT_LABEL[alert.type]}:</span> {alert.reason}</p>}
+          {alert && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[13px]">
+              <SeverityBadge severity={alert.severity} tip={false} />
+              <div className="min-w-0"><p className="font-medium text-ink">{ALERT_LABEL[alert.type]}</p><p className="text-ink-2">{alert.reason}</p></div>
+            </div>
+          )}
           {wo.notes.length > 0 && (
             <div className="mt-3">
               <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">Notes</p>
@@ -378,10 +383,10 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
         <section className="rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
             <p className="text-[15px] font-semibold">Checklist</p>
-            <span className={clsx('tabular text-[12.5px] font-medium', left === 0 ? 'text-healthy' : 'text-ink-3')}>{checklist.length - left}/{checklist.length}</span>
+            <span className={clsx('tabular text-[12.5px] font-medium', left === 0 ? 'text-navy' : 'text-ink-3')}>{checklist.length - left}/{checklist.length}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
-            <div className="h-full rounded-full bg-healthy-fill transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-navy transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
           </div>
           {!active && !closed && <p className="mt-3 text-[13px] text-ink-3">Start work to tick off steps on site.</p>}
           <ul className="mt-2 flex flex-col">
@@ -395,10 +400,10 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                   className={clsx('flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-2 text-left text-[14.5px]', active && 'active:bg-sunken', !active && !c.done && 'text-ink-3')}
                 >
                   <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                    c.done ? 'border-healthy-fill bg-healthy-fill text-white' : 'border-line-strong bg-surface')}>
+                    c.done ? 'border-navy bg-navy text-white' : 'border-line-strong bg-surface')}>
                     {c.done && <IconCheck size={14} strokeWidth={2.5} />}
                   </span>
-                  <span className={clsx('flex-1', c.done && 'text-ink-3 line-through decoration-ink-4')}>{c.label}</span>
+                  <span className={clsx('flex-1', c.done && 'text-ink-2')}>{c.label}</span>
                   {c.done && c.doneAt && <span className="tabular text-[11.5px] text-ink-4">{fmtTime(c.doneAt)}</span>}
                 </button>
               </li>

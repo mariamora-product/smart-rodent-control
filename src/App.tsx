@@ -13,7 +13,7 @@ export function App() {
   const { segments } = useRoute();
   const page = segments[0] ?? 'overview';
 
-  if (page === 'field' || IS_FIELD_APP) return (<><FieldApp /><Toaster /></>);
+  if (page === 'field' || IS_FIELD_APP) return (<><FieldApp /><Toaster placement="top" /></>);
 
   return (
     <>

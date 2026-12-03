@@ -10,14 +10,14 @@ import { isOpenWorkOrder } from '../../domain/rules';
 import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
 import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
-import { fmtDateTime, fmtRelative } from '../../lib/time';
+import { fmtDateTime, fmtRelative, fmtTime } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
-import { IconCheck, IconPin, IconSearch, IconX } from '../../ui/icons';
+import { IconCamera, IconCheck, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
-  Avatar, BackBar, Button, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
+  Avatar, BackBar, Button, Dialog, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
 import { useStationView } from '../../state/selectors';
 import { WorkOrderActions } from './WorkOrderActions';
@@ -234,7 +234,7 @@ export function InterventionsPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="truncate text-[14px] font-medium text-ink">{w.title}</div>
-                            <div className="truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}</div>
+                            <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-0.5 text-ink-2" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconCamera size={12} />{w.photos!.length}</span>}</div>
                           </div>
                           <WorkOrderStatusBadge status={w.status} />
                         </div>
@@ -263,7 +263,7 @@ export function InterventionsPage() {
                         className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5', w.id === selected ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
                         <td className="!pl-5">
                           <a href={`#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
-                          <div className="font-mono text-[11.5px] text-ink-3">{w.id}{w.alertId && ` · from ${w.alertId}`}</div>
+                          <div className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className="font-mono">{w.id}{w.alertId && ` · from ${w.alertId}`}</span>{(w.photos?.length ?? 0) > 0 && <span className="inline-flex items-center gap-0.5 font-sans text-ink-2" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconCamera size={12} />{w.photos!.length}</span>}</div>
                         </td>
                         <td className="text-ink-2">{st?.name}<div className="font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
                         <td><PriorityBadge priority={w.priority} /></td>
@@ -302,6 +302,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
   const st = useStationView(wo?.stationId);
   const now = useNow();
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<number | null>(null);
 
   if (!wo) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Work order not found" body={`${id} doesn't exist. It may have been removed by a data reset.`} />;
   const op = operators.find((o) => o.id === wo.assignedTo);
@@ -359,31 +360,45 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
             <p className="mt-2 rounded-lg bg-attention-soft px-3 py-2 text-[12.5px] text-attention">Closed from the console without field evidence. The reason is in the notes.</p>
           </section>
         )}
-        {(wo.checklist?.some((c) => c.done) || (wo.photos?.length ?? 0) > 0) && (
+        {/* Field evidence is always shown once work has started, so the supervisor knows where photos will land. */}
+        {(wo.status === 'in_progress' || wo.status === 'completed' || (wo.photos?.length ?? 0) > 0) && !wo.closedWithoutEvidence && (
           <section className="border-t border-line px-5 py-4">
-            <SectionTitle action={wo.checklist && <span className="tabular text-[12px] text-ink-3">{wo.checklist.filter((c) => c.done).length}/{wo.checklist.length} steps</span>}>Field evidence</SectionTitle>
+            <SectionTitle action={wo.checklist && <span className="tabular text-[12px] text-ink-3">{wo.checklist.filter((c) => c.done).length}/{wo.checklist.length} steps · {wo.photos?.length ?? 0} photo{(wo.photos?.length ?? 0) === 1 ? '' : 's'}</span>}>Field evidence</SectionTitle>
+            {(wo.photos?.length ?? 0) > 0 ? (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {wo.photos!.map((ph, i) => (
+                  <button key={ph.id} type="button" onClick={() => setPhoto(i)} aria-label={`Open photo ${i + 1} by ${ph.by}, ${fmtDateTime(ph.at)}`}
+                    className="group relative block aspect-square overflow-hidden rounded-lg bg-sunken">
+                    <img src={ph.dataUrl} alt="" className="size-full object-cover transition-transform group-hover:scale-[1.03]" />
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/70 to-transparent px-2 pb-1.5 pt-4 text-left text-[11px] font-medium text-white">{fmtTime(ph.at)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-3">No photos yet. The operator adds them from the field app when the work is done.</p>
+            )}
             {wo.checklist && (
-              <ul className="mt-2.5 flex flex-col gap-1 text-[13px]">
+              <ul className="mt-3 flex flex-col gap-1 text-[13px]">
                 {wo.checklist.map((c) => (
                   <li key={c.id} className={clsx('flex items-center gap-2', c.done ? 'text-ink-2' : 'text-ink-4')}>
-                    <span className={clsx('flex size-4 items-center justify-center rounded', c.done ? 'bg-healthy-fill text-white' : 'border border-line-strong')}>{c.done && <IconCheck size={11} strokeWidth={2.5} />}</span>
+                    <span className={clsx('flex size-4 items-center justify-center rounded', c.done ? 'bg-navy text-white' : 'border border-line-strong')}>{c.done && <IconCheck size={11} strokeWidth={2.5} />}</span>
                     <span className="flex-1">{c.label}</span>
                     {c.doneAt && <span className="tabular text-[11.5px] text-ink-4">{fmtDateTime(c.doneAt)}</span>}
                   </li>
                 ))}
               </ul>
             )}
-            {(wo.photos?.length ?? 0) > 0 && (
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {wo.photos!.map((ph) => (
-                  <a key={ph.id} href={ph.dataUrl} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg bg-sunken">
-                    <img src={ph.dataUrl} alt={`Field photo by ${ph.by}, ${fmtDateTime(ph.at)}`} className="size-full object-cover" />
-                  </a>
-                ))}
-              </div>
-            )}
           </section>
         )}
+        <Dialog open={photo !== null && !!wo.photos?.[photo]} onClose={() => setPhoto(null)} width={720}
+          title={`Field photo ${photo !== null ? photo + 1 : ''} of ${wo.photos?.length ?? 0}`}
+          description={photo !== null && wo.photos?.[photo] ? `${wo.photos[photo].by} · ${fmtDateTime(wo.photos[photo].at)} · ${st?.name ?? wo.stationId}` : undefined}
+          footer={(wo.photos?.length ?? 0) > 1 ? <>
+            <Button onClick={() => setPhoto((p) => (p === null ? 0 : (p - 1 + wo.photos!.length) % wo.photos!.length))}>Previous</Button>
+            <Button onClick={() => setPhoto((p) => (p === null ? 0 : (p + 1) % wo.photos!.length))}>Next</Button>
+          </> : undefined}>
+          {photo !== null && wo.photos?.[photo] && <img src={wo.photos[photo].dataUrl} alt={`Field photo by ${wo.photos[photo].by}`} className="mx-auto max-h-[65dvh] w-auto rounded-lg" />}
+        </Dialog>
         <section className="border-t border-line px-5 py-4">
           <SectionTitle>Notes & activity</SectionTitle>
           <p className="mt-1 text-[12px] text-ink-3">Notes are shared with the assigned operator in the field app. Activity lines are the work order's own history.</p>
