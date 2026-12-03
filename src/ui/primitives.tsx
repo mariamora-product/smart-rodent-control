@@ -338,18 +338,23 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+  // Phones: a bottom sheet (slides up from the bottom edge, grab handle, buttons full width in thumb reach).
+  // Wider screens: a centred dialog.
   return (
     <dialog
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] rounded-2xl bg-surface p-0 text-ink shadow-[var(--shadow-pop)]"
-      style={{ maxWidth: width }}
+      className="sheet mx-0 mb-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-2xl bg-surface p-0 text-ink shadow-[var(--shadow-pop)] sm:m-auto sm:max-h-[calc(100dvh-32px)] sm:w-[calc(100vw-32px)] sm:rounded-2xl sm:[max-width:var(--dlg-w)]"
+      style={{ ['--dlg-w' as string]: `${width}px` }}
       aria-labelledby="dlg-title"
     >
       {open && (
-        <div className="flex max-h-[calc(100dvh-32px)] flex-col">
-          <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        // tabIndex -1 + autofocus on the panel: opening does not land focus (and a ring) on the close button,
+        // and on phones it does not pop the keyboard. Tab still reaches every control in order.
+        <div tabIndex={-1} autoFocus className="flex max-h-[92dvh] flex-col outline-none sm:max-h-[calc(100dvh-32px)]">
+          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden" />
+          <header className="flex items-start justify-between gap-4 border-b border-line px-5 pb-3.5 pt-2.5 sm:py-4">
             <div>
               <h2 id="dlg-title" className="text-[15px] font-semibold">{title}</h2>
               {description && <div className="mt-0.5 text-[13px] text-ink-3">{description}</div>}
@@ -357,7 +362,7 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
             <IconButton label="Close" onClick={onClose} className="-mr-1.5 -mt-1"><IconX /></IconButton>
           </header>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <footer className="flex justify-end gap-2 border-t border-line bg-canvas/60 px-5 py-3">{footer}</footer>}
+          {footer && <footer className="flex gap-2 border-t border-line bg-canvas/60 px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] max-sm:[&>*]:flex-1 sm:justify-end">{footer}</footer>}
         </div>
       )}
     </dialog>

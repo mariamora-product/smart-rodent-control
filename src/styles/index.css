@@ -126,3 +126,10 @@
 @keyframes tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 .tip-in { animation: tip-in 120ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .tip-in { animation: none; } }
+
+/* Bottom sheet on phones: slides up from the bottom edge; respects reduced motion. */
+@media (max-width: 639px) {
+  dialog.sheet[open] { animation: sheet-up .24s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+}
+@media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
