@@ -352,9 +352,15 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">Notes</p>
               <ol className="mt-1.5 flex flex-col gap-2">
                 {wo.notes.map((n, i) => (
-                  <li key={i} className="text-[13.5px] text-ink">
-                    {n.text}
-                    <span className="block text-[12px] text-ink-3">{n.by} · {fmtDateTime(n.at)}</span>
+                  <li key={i} className="flex gap-2.5 text-[13.5px] text-ink">
+                    {/* Same markers as the console: an icon for the supervisor, initials for operators. */}
+                    {n.by === 'Supervisor'
+                      ? <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconClipboard size={13} /></span>
+                      : <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-mint text-[10.5px] font-semibold text-navy" aria-hidden>{n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>}
+                    <div className="min-w-0 pt-0.5">
+                      <span className="block text-[12px] text-ink-3">{n.by} · {fmtDateTime(n.at)}</span>
+                      <p className="mt-0.5">{n.text}</p>
+                    </div>
                   </li>
                 ))}
               </ol>

@@ -15,7 +15,7 @@ import { actions, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
-import { IconCamera, IconCheck, IconPin, IconSearch, IconX } from '../../ui/icons';
+import { IconCamera, IconCheck, IconClipboard, IconClock, IconPin, IconSearch, IconX } from '../../ui/icons';
 import {
   Avatar, BackBar, Button, Dialog, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
@@ -409,15 +409,19 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                 // Who wrote it, at a glance: the supervisor, the operator in the field, or the system's own history.
                 const kind = !n.note ? 'activity' : n.by === 'Supervisor' ? 'supervisor' : 'field';
                 return (
-                <li key={i} className="flex flex-col gap-1 text-[13px]">
-                  <div className="flex items-center gap-2 text-[12px] text-ink-3">
-                    <span className={clsx('rounded px-1.5 py-px text-[11px] font-medium',
-                      kind === 'supervisor' ? 'bg-[#dbe5f4] text-navy' : kind === 'field' ? 'bg-mint text-navy' : 'bg-sunken text-ink-3')}>
-                      {kind === 'supervisor' ? 'Supervisor' : kind === 'field' ? 'Field' : 'Activity'}
-                    </span>
-                    <span>{kind === 'field' && `${n.by} · `}{fmtDateTime(n.at)}</span>
+                <li key={i} className="flex gap-2.5 text-[13px]">
+                  {/* Round markers: the operator's initials, an icon for the supervisor, a quiet clock for the system's own history. */}
+                  {kind === 'field' ? (
+                    <Avatar initials={operators.find((o) => o.name === n.by)?.initials ?? n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)} className="!bg-mint !text-navy !ring-0" />
+                  ) : kind === 'supervisor' ? (
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconClipboard size={13} /></span>
+                  ) : (
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-3" aria-hidden><IconClock size={13} /></span>
+                  )}
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-[12px] text-ink-3">{kind === 'activity' ? 'Activity' : kind === 'supervisor' ? 'Supervisor' : n.by} · {fmtDateTime(n.at)}</p>
+                    <p className={clsx('mt-0.5', n.note ? 'text-ink' : 'text-ink-2')}>{n.text}</p>
                   </div>
-                  <p className={n.note ? 'text-ink' : 'text-ink-2'}>{n.text}</p>
                 </li>
                 );
               })}
