@@ -24,9 +24,8 @@
   --color-navy: #0a2342;
   --color-navy-hover: #15355e;
   --color-mint: #c7ffda;
-  /* Mint is for dark surfaces. On white or light grey it needs an edge to be seen (mint vs white is 1.1:1);
-     this deeper mint is 3.3:1 against white, enough for a shape's outline. */
-  --color-mint-edge: #3e9c82;
+  /* Deeper mint from the illustrations: mint shapes on light surfaces use it as their fill. */
+  --color-mint-deep: #8fd3c0;
   --color-brand: #087e8b;
   --color-brand-strong: #0a2342;
   --color-brand-soft: #e4f6ef;
@@ -137,5 +136,6 @@
 }
 @media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
 
-/* Mint shape on a light surface: brand mint fill, deeper-mint edge so it holds up on white. */
-.mint-on-light { background-color: var(--color-mint); box-shadow: inset 0 0 0 1px var(--color-mint-edge); color: var(--color-navy); }
+/* Mint shape on a light surface: pale mint vanishes on white (1.1:1), so it uses the palette's deeper mint as a
+   solid fill, no outline. Navy initials on it stay at 9:1. */
+.mint-on-light { background-color: var(--color-mint-deep); color: var(--color-navy); box-shadow: none; }
