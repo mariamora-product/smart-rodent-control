@@ -11,7 +11,7 @@ import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
-import { BackBar, buttonClass, Card, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
+import { BackBar, Button, buttonClass, Card, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { THRESHOLDS } from '../../domain/rules';
 import { toast } from '../../ui/toast';
@@ -602,17 +602,16 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 function NoteComposer({ woId, actor }: { woId: string; actor: string }) {
   const [text, setText] = useState('');
   const send = (form?: HTMLFormElement) => { if (actions.addNote(woId, text, actor).ok) { setText(''); const t = form?.querySelector('textarea'); if (t) t.style.height = ''; toast('Note sent to your supervisor'); } };
+  // Same pattern as the console's notes: a full-width field, then a labelled send button under it.
+  // It's a work note, not a chat, and the full width leaves room to write; secondary so it never
+  // competes with the task's own primary action (Start / Complete) pinned at the bottom.
   return (
-    <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(e.currentTarget); }}>
-      {/* Grows with the text (up to ~5 lines, then scrolls), like a messaging app's composer. */}
-      <Textarea aria-label="Note for your supervisor" rows={1} value={text}
-        onChange={(e) => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 132)}px`; }}
+    <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); send(e.currentTarget); }}>
+      <Textarea aria-label="Note for your supervisor" rows={2} value={text}
+        onChange={(e) => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 160)}px`; }}
         placeholder="Add a note for your supervisor"
-        className="!min-h-11 flex-1 resize-none !py-[11px] text-[15px] leading-[1.4]" />
-      <button type="submit" disabled={!text.trim()} aria-label="Send note"
-        className={buttonClass('primary', 'touch', 'w-11 shrink-0 !px-0')}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
-      </button>
+        className="!min-h-[72px] resize-none !py-[11px] text-[15px] leading-[1.4]" />
+      {text.trim() && <Button type="submit" variant="secondary" size="touch" className="w-full">Send to supervisor</Button>}
     </form>
   );
 }
