@@ -51,7 +51,7 @@ function fresh(now = Date.now()): OpsState {
 
 export const opsStore = createStore<OpsState>(() => fresh(), {
   key: 'src-ops-state',
-  version: 6,
+  version: 7,
   pick: (s) => s,
   // Sensor timestamps are relative to when the network was seeded. After a long
   // break they would all read as hours without a check-in (offline), so a

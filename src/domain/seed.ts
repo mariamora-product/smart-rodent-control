@@ -279,7 +279,12 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
   if (lastActivity?.completedAt) {
     const by = OPERATORS.find((o) => o.id === lastActivity.assignedTo)?.name ?? 'Operator';
     const end = Date.parse(lastActivity.completedAt);
-    lastActivity.photos = [samplePhoto('rodent-in-station', end - 18 * 60_000, by), samplePhoto('activity-droppings', end - 10 * 60_000, by)];
+    lastActivity.photos = [samplePhoto('rodent-in-station', end - 18 * 60_000, by), samplePhoto('activity-droppings', end - 10 * 60_000, by), samplePhoto('burrow-near-bins', end - 5 * 60_000, by)];
+  }
+  // One photo on the latest refill (bait as found) and battery swap (the module opened on site).
+  for (const [title, name, before] of [['Refill bait inserts', 'bait-consumed', 15], ['Replace battery', 'battery-swap', 8]] as const) {
+    const w = [...history].reverse().find((x) => x.title === title);
+    if (w?.completedAt) w.photos = [samplePhoto(name, Date.parse(w.completedAt) - before * 60_000, OPERATORS.find((o) => o.id === w.assignedTo)?.name ?? 'Operator')];
   }
   workOrders.push(...history);
 
