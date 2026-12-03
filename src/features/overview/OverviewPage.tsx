@@ -311,7 +311,8 @@ function Kpi({ label, value, foot, source, detail, tone, icon, accent, to }: {
       </div>
       {/* Wider screens: the bar and context line start under the label, not under the icon, so the card reads as one column. */}
       <div className="sm:pl-12">
-        {detail}
+        {/* Cards without a bar keep its space on wider screens, so every card's context line starts at the same height. */}
+        {detail ?? <div aria-hidden="true" className="hidden h-1.5 sm:mt-2.5 sm:block" />}
         <div className="mt-1.5 text-pretty text-[12px] leading-snug text-ink-3">{foot}</div>
       </div>
       {/* Phones: the source tag moves under the context line, where the narrow card has room for it. */}
