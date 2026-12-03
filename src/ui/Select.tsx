@@ -123,7 +123,7 @@ export function Select({ value, onChange, children, className, id, disabled, ...
         onKeyDown={onKey}
         className={clsx(
           'flex h-9 items-center gap-2 rounded-lg border bg-surface pl-3 pr-2 text-left text-[13.5px] text-ink transition-colors',
-          open ? 'border-brand ring-3 ring-brand/15' : 'border-line-strong hover:border-ink-4',
+          open ? 'border-brand ring-3 ring-brand/15' : 'border-ink-4 hover:border-ink-3',
           'disabled:cursor-not-allowed disabled:opacity-60',
           !/\bw-/.test(className ?? '') && 'w-full', className,
         )}

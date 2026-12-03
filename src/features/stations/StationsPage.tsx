@@ -192,7 +192,7 @@ export function StationsPage() {
                         <td className={clsx('px-3 py-2', secondary)}><Meter label="Battery" value={s.batteryPct} warn={THRESHOLDS.batteryAttentionPct} crit={THRESHOLDS.batteryCriticalPct} /></td>
                         <td className={clsx('px-3 py-2', secondary, s.status === 'offline' ? 'font-medium text-offline' : 'text-ink-2')}>{fmtRelative(s.lastSeenAt, now)}</td>
                         <td className="tabular px-3 py-2 pr-5 text-ink-2">
-                          {s.openAlerts.length > 0 ? <span>{s.openAlerts.length} alert{s.openAlerts.length > 1 ? 's' : ''}</span> : <span className="text-ink-4">—</span>}
+                          {s.openAlerts.length > 0 ? <span>{s.openAlerts.length} alert{s.openAlerts.length > 1 ? 's' : ''}</span> : <span className="text-ink-3">—</span>}
                           {s.openWorkOrders.length > 0 && <span className="text-ink-3"> · {s.openWorkOrders.length} WO</span>}
                         </td>
                       </tr>

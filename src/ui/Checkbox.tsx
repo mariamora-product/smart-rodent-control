@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import type { InputHTMLAttributes } from 'react';
-import { IconCheck } from './icons';
 
 /**
  * SRC checkbox: a real input (keyboard, labels and screen readers work as usual) drawn with the product's
@@ -10,11 +9,14 @@ export function Checkbox({ className, size = 16, ...rest }: Omit<InputHTMLAttrib
   return (
     <span className={clsx('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
       <input type="checkbox" {...rest}
-        className="peer size-full cursor-pointer appearance-none rounded-[4px] border-[1.5px] border-line-strong bg-surface transition-colors
+        className="peer size-full cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-ink-4 bg-surface transition-colors
           checked:border-navy checked:bg-navy hover:border-ink-3 checked:hover:border-navy
           focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1" />
-      <IconCheck size={size - 4} strokeWidth={2.5}
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100" />
+      {/* A lighter, smaller tick with room around it reads cleaner than a heavy check filling the box. */}
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"
+        className="pointer-events-none absolute inset-0 size-full text-white opacity-0 peer-checked:opacity-100">
+        <path d="M4.6 8.3 6.9 10.6 11.4 5.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </span>
   );
 }

@@ -21,8 +21,8 @@ import { CreateInterventionDialog, type CreateTarget } from '../interventions/Cr
 const STALE_HOURS = 24;
 
 const SEV_STRIPE = {
-  critical: 'before:bg-critical-fill',
-  high: 'before:bg-critical-fill/60',
+  critical: 'before:bg-critical',
+  high: 'before:bg-critical-fill',
   medium: 'before:bg-attention-fill',
   low: 'before:bg-line-strong',
 } as const;

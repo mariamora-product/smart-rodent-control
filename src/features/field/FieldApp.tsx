@@ -293,7 +293,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
                   <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
                     <span className="tabular h-4 text-[11px] text-ink-3">{d.value || ''}</span>
                     <div className="flex h-16 w-full items-end">
-                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-[#4a6a96]' : 'bg-[#c7d5e8]')}
+                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-[#26436d]' : 'bg-[#6f89b2]')}
                         style={{ height: `${Math.max(d.value ? 8 : 4, (d.value / max) * 100)}%` }} />
                     </div>
                     <span className={clsx('text-[11.5px]', d.isToday ? 'font-semibold text-navy' : 'text-ink-3')}>{d.label}</span>
@@ -441,9 +441,9 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
 function DayStat({ icon, label, value, warn }: { icon: React.ReactNode; label: string; value: number; warn?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.07] px-3 py-2">
-      <span className={clsx('flex size-7 items-center justify-center rounded-lg', warn ? 'bg-critical-fill/20 text-critical-fill' : 'bg-white/10 text-white/75')}>{icon}</span>
+      <span className={clsx('flex size-7 items-center justify-center rounded-lg', warn ? 'bg-coral-300/20 text-coral-300' : 'bg-white/10 text-white/75')}>{icon}</span>
       <span className="text-[13px] text-white/70">{label}</span>
-      <span className={clsx('tabular ml-auto text-[18px] font-semibold', warn ? 'text-critical-fill' : 'text-white')}>{value}</span>
+      <span className={clsx('tabular ml-auto text-[18px] font-semibold', warn ? 'text-coral-300' : 'text-white')}>{value}</span>
     </div>
   );
 }
@@ -572,7 +572,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                   className={clsx('flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-2 text-left text-[14.5px]', active && 'active:bg-sunken', !active && !c.done && 'text-ink-3')}
                 >
                   <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                    c.done ? 'border-navy bg-navy text-white' : 'border-line-strong bg-surface')}>
+                    c.done ? 'border-navy bg-navy text-white' : 'border-ink-4 bg-surface')}>
                     {c.done && <IconCheck size={14} strokeWidth={2.5} />}
                   </span>
                   <span className={clsx('flex-1', c.done && 'text-ink-2')}>{c.label}</span>
@@ -610,7 +610,7 @@ function NoteComposer({ woId, actor }: { woId: string; actor: string }) {
       <textarea aria-label="Note for your supervisor" rows={1} value={text}
         onChange={(e) => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 132)}px`; }}
         placeholder="Add a note for your supervisor"
-        className="min-h-11 flex-1 resize-none rounded-xl border border-line-strong bg-surface px-3.5 py-[11px] text-[15px] leading-[1.4] text-ink placeholder:text-ink-4 focus:border-navy focus:outline-none" />
+        className="min-h-11 flex-1 resize-none rounded-xl border border-ink-4 bg-surface px-3.5 py-[11px] text-[15px] leading-[1.4] text-ink placeholder:text-ink-3 focus:border-navy focus:outline-none" />
       <button type="submit" disabled={!text.trim()} aria-label="Send note"
         className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-navy text-white disabled:bg-sunken disabled:text-ink-4">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
@@ -660,7 +660,7 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
         ))}
         {editable && photos.length < 3 && (
           <button type="button" onClick={() => input.current?.click()} disabled={busy}
-            className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-line-strong bg-canvas text-[12.5px] font-medium text-navy active:bg-sunken">
+            className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-ink-4 bg-canvas text-[12.5px] font-medium text-navy active:bg-sunken">
             {/* The usual pattern: a camera with a plus, then the label. Camera = take a photo (the console shows attached photos as images). */}
             {!busy && <span className="relative"><IconCamera size={24} className="text-navy" /><span className="absolute -right-1.5 -top-1 flex size-3.5 items-center justify-center rounded-full bg-navy text-white"><IconPlus size={10} strokeWidth={3} /></span></span>}
             {busy ? 'Adding…' : 'Add photo'}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { actions } from '../state/ops';
 import { navigate } from '../lib/router';
 import { Button } from '../ui/primitives';
-import { IconActivity, IconChevronLeft, IconDroplet, IconSignalOff } from '../ui/icons';
+import { IconActivity, IconChevronLeft, IconChevronRight, IconDroplet, IconSignalOff } from '../ui/icons';
 import { toast } from '../ui/toast';
 
 const SCENARIOS = [
@@ -76,12 +76,13 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
             </div>
           </div>
         ) : (
-          /* Demo navigation sits with the demo tools: back to the start screen, or over to the field app. */
-          <div className="flex items-center gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}>Reset data</Button>
-            <span className="ml-auto" />
-            <Button size="sm" variant="ghost" onClick={() => { onClose(); navigate('/field'); }}>Field app</Button>
-            <Button size="sm" variant="secondary" onClick={() => { onClose(); navigate('/start'); }}><IconChevronLeft size={14} />Demo start</Button>
+          <div className="flex flex-col gap-2">
+            {/* Switch views: the start screen or the other app, as clear rows rather than loose text buttons. */}
+            <div className="grid grid-cols-2 gap-2">
+              <Button size="sm" variant="secondary" className="justify-center" onClick={() => { onClose(); navigate('/start'); }}><IconChevronLeft size={14} />Demo start</Button>
+              <Button size="sm" variant="secondary" className="justify-center" onClick={() => { onClose(); navigate('/field'); }}>Field app<IconChevronRight size={14} /></Button>
+            </div>
+            <button type="button" onClick={() => setConfirmReset(true)} className="h-8 rounded-md text-[12.5px] font-medium text-critical hover:bg-critical-soft">Reset data</button>
           </div>
         )}
       </div>

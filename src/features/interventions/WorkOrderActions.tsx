@@ -128,6 +128,11 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
         </div>
       )}
       {/* While the field is still working there's no primary here: completing belongs to the operator. */}
+      {!compact && wo.status === 'assigned' && wo.assignedTo && (
+        <p className="text-[12.5px] text-ink-3">
+          Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to start it from the field app.
+        </p>
+      )}
       {!compact && wo.status === 'in_progress' && !fieldDone && (
         <p className="text-[12.5px] text-ink-3">
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to finish the checklist
@@ -136,7 +141,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
       )}
       {/* One row, side by side: the next step first, then the quiet exceptions and cancel. */}
       <div className="flex flex-wrap items-center gap-2">
-        {wo.status === 'assigned' && (
+        {/* Starting is the operator's step, from the field app; the console doesn't stand in for it. */}
+        {compact && wo.status === 'assigned' && (
           <Button variant="primary" className={compact ? 'h-11 flex-1 text-[15px]' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
             Start work
           </Button>

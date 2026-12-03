@@ -81,9 +81,9 @@ export function SectionTitle({ children, action, className, level = 3 }: { child
 const BADGE_EDGE = 'ring-1 ring-inset ring-current/20';
 
 export const STATUS_META: Record<StationStatus, { label: string; fg: string; bg: string; hex: string }> = {
-  healthy: { label: 'Healthy', fg: 'text-healthy', bg: 'bg-healthy-soft', hex: '#36b88e' },
-  attention: { label: 'Attention', fg: 'text-attention', bg: 'bg-attention-soft', hex: '#f4a261' },
-  critical: { label: 'Critical', fg: 'text-critical', bg: 'bg-critical-soft', hex: '#ef6b73' },
+  healthy: { label: 'Healthy', fg: 'text-healthy', bg: 'bg-healthy-soft', hex: '#2b9271' },
+  attention: { label: 'Attention', fg: 'text-attention', bg: 'bg-attention-soft', hex: '#dc6318' },
+  critical: { label: 'Critical', fg: 'text-critical', bg: 'bg-critical-soft', hex: '#eb4650' },
   offline: { label: 'Offline', fg: 'text-offline', bg: 'bg-offline-soft', hex: '#5b6576' },
 };
 
@@ -273,7 +273,7 @@ export function EmptyState({ icon, illustration, title, body, action }: { icon?:
 // ── Form controls ──────────────────────────────────────────────────────────
 
 const control =
-  'rounded-lg border border-line-strong bg-surface px-3 text-[13.5px] text-ink placeholder:text-ink-4 hover:border-ink-4 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-sunken';
+  'rounded-lg border border-ink-4 bg-surface px-3 text-[13.5px] text-ink placeholder:text-ink-3 hover:border-ink-3 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-sunken';
 
 /** Field messages share one look: hint in grey, error in critical text (no icon), both linked to the control. */
 export type FieldA11y = { 'aria-describedby'?: string; 'aria-invalid'?: true; 'aria-required'?: true };

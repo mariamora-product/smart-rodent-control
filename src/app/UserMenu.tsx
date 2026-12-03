@@ -32,7 +32,7 @@ export function UserMenu({ variant }: { variant: 'sidebar' | 'topbar' }) {
         {sidebar && (
           <span className="hidden leading-tight lg:inline">
             <span className="block text-[12.5px] font-medium">Alex Santos</span>
-            <span className="text-[11.5px] text-white/50">Pest control supervisor</span>
+            <span className="text-[11.5px] text-white/65">Pest control supervisor</span>
           </span>
         )}
       </button>

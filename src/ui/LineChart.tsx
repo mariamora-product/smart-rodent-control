@@ -80,7 +80,7 @@ export function LineChart({
         ))}
         {thresholds.map((t) => (
           <g key={t.label}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t.value)} y2={y(t.value)} stroke={t.color} strokeDasharray="4 3" strokeWidth="1" opacity="0.7" />
+            <line x1={pad.l} x2={W - pad.r} y1={y(t.value)} y2={y(t.value)} stroke={t.color} strokeDasharray="4 3" strokeWidth="1.25" />
             <text x={W - pad.r - 2} y={y(t.value) - 3} textAnchor="end" fontSize="9.5" fill={t.color}>{t.label}</text>
           </g>
         ))}
