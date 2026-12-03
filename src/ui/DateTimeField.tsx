@@ -140,7 +140,7 @@ export function DateTimeField({ id, value, onChange, invalid, describedBy }: {
               onClick={() => setView((v) => (v.m === 11 ? { y: v.y + 1, m: 0 } : { y: v.y, m: v.m + 1 }))}>›</button>
           </div>
           <div className="grid grid-cols-7 gap-0.5 text-center" role="group" aria-label={`${MONTHS[view.m]} ${view.y}`} onKeyDown={onGridKey}>
-            {WD.map((w) => <span key={w} aria-hidden="true" className={clsx('pb-1 text-[11px] font-medium', w === 'Sun' ? 'text-ink-4' : 'text-ink-3')}>{w.slice(0, 2)}</span>)}
+            {WD.map((w) => <span key={w} aria-hidden="true" className={clsx('pb-1 text-[11px] font-medium', w === 'Sun' ? 'text-ink-3/70' : 'text-ink-3')}>{w.slice(0, 2)}</span>)}
             {cells.map((k, i) => {
               if (!k) return <span key={`e${i}`} />;
               const d = Number(k.slice(8));

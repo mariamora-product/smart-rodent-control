@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </Link>
         <nav aria-label="Primary" className="relative flex flex-col items-center gap-1.5 px-3 pt-3 lg:items-stretch lg:gap-0.5">
-          <p className="hidden px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35 lg:block">Workspace</p>
+          <p className="hidden px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/55 lg:block">Workspace</p>
           {NAV.map((n) => {
             const active = segments[0] === n.match;
             const Icon = n.icon;

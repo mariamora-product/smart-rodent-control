@@ -383,10 +383,10 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
             {wo.checklist && (
               <ul className="mt-3 flex flex-col gap-1 text-[13px]">
                 {wo.checklist.map((c) => (
-                  <li key={c.id} className={clsx('flex items-center gap-2', c.done ? 'text-ink-2' : 'text-ink-4')}>
+                  <li key={c.id} className={clsx('flex items-center gap-2', c.done ? 'text-ink-2' : 'text-ink-3')}>
                     <span className={clsx('flex size-4 items-center justify-center rounded', c.done ? 'bg-navy text-white' : 'border border-line-strong')}>{c.done && <IconCheck size={11} strokeWidth={2.5} />}</span>
                     <span className="flex-1">{c.label}</span>
-                    {c.doneAt && <span className="tabular text-[11.5px] text-ink-4">{fmtDateTime(c.doneAt)}</span>}
+                    {c.doneAt && <span className="tabular text-[11.5px] text-ink-3">{fmtDateTime(c.doneAt)}</span>}
                   </li>
                 ))}
               </ul>

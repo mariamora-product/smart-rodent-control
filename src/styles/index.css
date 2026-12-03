@@ -18,7 +18,7 @@
 
   --color-ink: #0b1a2e;
   --color-ink-2: #344256;
-  --color-ink-3: #637084;
+  --color-ink-3: #56637a; /* ≥4.5:1 on white, canvas, selected rows and the light blue tints */
   --color-ink-4: #97a1b0;
 
   --color-navy: #0a2342;

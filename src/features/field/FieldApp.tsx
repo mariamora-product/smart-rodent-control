@@ -194,7 +194,7 @@ function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
         <button type="button" onClick={onSignIn} className="h-12 rounded-xl bg-mint text-[15px] font-semibold text-navy active:bg-mint/90">
           Sign in with work account
         </button>
-        <p className="text-center text-[11.5px] text-white/40">Single sign-on through your organisation.</p>
+        <p className="text-center text-[11.5px] text-white/65">Single sign-on through your organisation.</p>
       </div>
     </div>
   );
@@ -374,7 +374,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </div>
         </div>
         <p className="mt-3 text-[13px] text-white/85">{dayLine(doneToday.length, totalToday, dayOff)}</p>
-        <p className="mt-0.5 text-[11.5px] text-white/50">Up to date · {fmtTime(new Date(now).toISOString())}</p>
+        <p className="mt-0.5 text-[11.5px] text-white/65">Up to date · {fmtTime(new Date(now).toISOString())}</p>
       </header>
 
       <main className="flex-1 px-3 py-3">
@@ -576,7 +576,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                     {c.done && <IconCheck size={14} strokeWidth={2.5} />}
                   </span>
                   <span className={clsx('flex-1', c.done && 'text-ink-2')}>{c.label}</span>
-                  {c.done && c.doneAt && <span className="tabular text-[11.5px] text-ink-4">{fmtTime(c.doneAt)}</span>}
+                  {c.done && c.doneAt && <span className="tabular text-[11.5px] text-ink-3">{fmtTime(c.doneAt)}</span>}
                 </button>
               </li>
             ))}

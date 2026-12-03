@@ -22,7 +22,7 @@ export function DemoStart() {
         <Choice to="/field" icon={<IconWrench size={22} />} tag="Best on a phone"
           title="Lotte, field operator" body="She services stations around the city and sends checklists and photos from her phone." cta="Open the field app" />
       </div>
-      <p className="mt-8 max-w-[520px] text-center text-[12.5px] text-white/45">
+      <p className="mt-8 max-w-[520px] text-center text-[12.5px] text-white/65">
         Both work on the same simulated data: dispatch a work order in the console and it appears in Lotte’s task list.
       </p>
     </main>

@@ -85,7 +85,7 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
                   {/* Count as a soft pill, the same counter style as the rest of the product; an empty option reads quieter. */}
                   {o.count !== undefined && (
                     <span className={clsx('tabular inline-flex h-5 min-w-6 items-center justify-center rounded-full px-1.5 text-[11.5px] font-medium',
-                      o.count !== 0 && o.count !== '0' ? 'bg-[#dbe5f4] text-navy' : 'bg-surface text-ink-4 ring-1 ring-inset ring-line')}>{o.count}</span>
+                      o.count !== 0 && o.count !== '0' ? 'bg-[#dbe5f4] text-navy' : 'bg-surface text-ink-3 ring-1 ring-inset ring-line')}>{o.count}</span>
                   )}
                 </label>
               ))}
