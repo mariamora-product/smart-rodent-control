@@ -15,7 +15,8 @@ const btn: Record<Variant, string> = {
   primary: 'bg-navy text-white hover:bg-navy-hover shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1px_2px_rgb(10_35_66/0.25)]',
   secondary: 'bg-surface text-ink border border-line-strong hover:bg-sunken',
   ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
-  danger: 'bg-surface text-critical border border-line-strong hover:bg-critical-soft',
+  // The final confirm of a destructive action: filled, so it can't be mistaken for the safe option next to it.
+  danger: 'bg-critical text-white hover:brightness-95',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; icon?: ReactNode }>(

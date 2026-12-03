@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
@@ -9,13 +9,15 @@ import type { Priority } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
-import { useNow, useStationView } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconHeadset, IconPin, IconX } from '../../ui/icons';
+import { useNow, useStationView, useStationViews } from '../../state/selectors';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconHeadset, IconMap, IconPin, IconUser, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
 import type { WorkOrder } from '../../domain/types';
 import { WorkOrderActions } from '../interventions/WorkOrderActions';
+
+const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m.MapView })));
 
 const PRI_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 const SESSION_KEY = 'src-field-session';
@@ -36,23 +38,120 @@ export function FieldApp() {
   const op = operators.find((o) => o.id === session);
   const sub = segments[1];
 
+  const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub ? 'detail' : 'tasks';
+  const tabs = screen === 'tasks' || screen === 'map' || screen === 'profile';
+
   return (
-    <div className="flow-root min-h-dvh bg-canvas md:bg-[#061527]">
-      {/* On a computer the app sits as a phone on the brand navy, like the start screen, so nothing around it competes. */}
-      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:my-6 md:min-h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-[28px] md:shadow-[var(--shadow-pop)] md:ring-1 md:ring-white/15">
-        {!op ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
-          : sub === 'profile' ? <Profile opId={op.id} onSignOut={signOut} />
-          : sub ? <TaskDetail id={sub} actor={op.name} />
-          : <TaskList opId={op.id} opName={op.name} initials={op.initials} />}
+    <div className="flow-root min-h-dvh bg-canvas md:flex md:items-center md:justify-center md:bg-[#061527] md:py-6">
+      {/* On a computer the app runs inside an iPhone-sized device, so it reads as the installed app it is.
+          On a phone there is no frame: the app is the screen. */}
+      <div className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
+        <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[min(844px,calc(100dvh-70px))] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
+          <StatusBar dark={screen === 'signin' || screen === 'tasks'} />
+          <div className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-[78px]')}>
+            {screen === 'signin' ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
+              : screen === 'profile' ? <Profile opId={op!.id} onSignOut={signOut} />
+              : screen === 'map' ? <FieldMap opId={op!.id} />
+              : screen === 'detail' ? <TaskDetail id={sub!} actor={op!.name} />
+              : <TaskList opId={op!.id} opName={op!.name} initials={op!.initials} />}
+          </div>
+          {tabs && <TabBar active={screen} />}
+          <span aria-hidden className="pointer-events-none absolute bottom-2 left-1/2 z-30 hidden h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-ink/80 md:block" />
+        </div>
       </div>
       {/* Demo navigation, outside the app itself: under it on a phone, in the top corners on a computer. */}
       {!IS_FIELD_APP && (
-        <nav aria-label="Demo" className="flex justify-center gap-2 px-4 pb-6 pt-3 md:pointer-events-none md:fixed md:inset-x-0 md:top-0 md:justify-between md:p-6">
+        <nav aria-label="Demo" className={clsx("flex justify-center gap-2 px-4 pb-6 pt-3 md:pointer-events-none md:fixed md:inset-x-0 md:top-0 md:justify-between md:p-6", tabs && "mb-[calc(56px+env(safe-area-inset-bottom))] md:mb-0")}>
           <Link to="/start" className={DEMO_LINK}><IconChevronLeft size={15} />Demo start</Link>
           <Link to="/overview" className={DEMO_LINK}>Supervisor console<IconChevronRight size={15} /></Link>
         </nav>
       )}
     </div>
+  );
+}
+
+/** Desktop-only phone status bar: time, signal, wifi, battery, around the camera island. */
+function StatusBar({ dark }: { dark: boolean }) {
+  const now = useNow();
+  return (
+    <div aria-hidden className={clsx('relative hidden h-[50px] shrink-0 items-center justify-between px-8 pt-1 text-[15px] font-semibold md:flex', dark ? 'bg-navy text-white' : 'bg-surface text-ink')}>
+      <span className="tabular w-14">{fmtTime(new Date(now).toISOString())}</span>
+      <span className="absolute left-1/2 top-[11px] h-[30px] w-[108px] -translate-x-1/2 rounded-full bg-black" />
+      <span className="flex items-center gap-1.5">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="4.5" y="5" width="3" height="6" rx="1" /><rect x="9" y="2.5" width="3" height="8.5" rx="1" /><rect x="13.5" y="0" width="3" height="11" rx="1" /></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M1 4a9.5 9.5 0 0 1 13 0M3.3 6.4a6 6 0 0 1 8.4 0" /><circle cx="7.5" cy="9" r="1.1" fill="currentColor" stroke="none" /></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity="0.45" /><rect x="2" y="2" width="15" height="8" rx="2" fill="currentColor" /><path d="M23 4v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" /></svg>
+      </span>
+    </div>
+  );
+}
+
+/** The app's main sections, as an iOS-style tab bar. */
+function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
+  const items = [
+    { id: 'tasks', to: '/field', label: 'Tasks', Icon: IconClipboard },
+    { id: 'map', to: '/field/map', label: 'Map', Icon: IconMap },
+    { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
+  ] as const;
+  return (
+    <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:absolute md:pb-[22px]">
+      <div className="mx-auto flex max-w-[480px]">
+        {items.map(({ id, to, label, Icon }) => (
+          <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
+            className={clsx('flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', active === id ? 'text-navy' : 'text-ink-3 active:text-ink-2')}>
+            <Icon size={23} strokeWidth={active === id ? 2.1 : 1.75} />
+            {label}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/** Today's stops on the map. Tapping a station shows its task; the card opens it. */
+function FieldMap({ opId }: { opId: string }) {
+  const wos = useOps((s) => s.workOrders);
+  const views = useStationViews();
+  const now = useNow();
+  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w)))
+    .map((w) => ({ w, st: views.find((v) => v.id === w.stationId)! }))
+    .filter((x) => x.st);
+  const [sel, setSel] = useState<string | undefined>(stops[0]?.st.id);
+  const current = stops.find((x) => x.st.id === sel);
+  const late = current?.w.dueAt && new Date(current.w.dueAt).getTime() < now;
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 px-4 pb-3 pt-2 backdrop-blur">
+        <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">Map</h1>
+        <p className="text-[13px] text-ink-3">{stops.length === 0 ? 'No stops left today' : `${stops.length} stop${stops.length === 1 ? '' : 's'} today · tap one to see its task`}</p>
+      </header>
+      {stops.length === 0 ? (
+        <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/all-done.svg`.replace('//illustrations', '/illustrations')} title="You’re all done" body="New assignments from your supervisor will appear here." />
+      ) : (
+        <div className="relative min-h-[420px] flex-1">
+          <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}>
+            <div className="absolute inset-0"><MapView stations={stops.map((x) => x.st)} records={[]} selectedId={sel} onSelect={setSel} fitKey={stops.map((x) => x.st.id).join(',')} /></div>
+          </Suspense>
+          {current && (
+            <Link to={`/field/${current.w.id}?from=map`} className="absolute inset-x-3 bottom-3 z-10 flex items-center gap-3 rounded-2xl bg-surface p-3.5 shadow-[var(--shadow-pop)] active:bg-canvas">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 text-[15px] font-semibold leading-snug">{current.w.title}</p>
+                  <span className="shrink-0"><WorkOrderStatusBadge status={current.w.status} /></span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
+                  <span className="inline-flex items-center gap-1"><IconPin size={13} />{current.st.name}</span>
+                  {current.w.dueAt && <span className={clsx('inline-flex items-center gap-1', late && 'font-medium text-critical')}><IconClock size={13} />{late ? 'Overdue' : `Due ${fmtRelative(current.w.dueAt, now)}`}</span>}
+                  <PriorityBadge priority={current.w.priority} tip={false} />
+                </div>
+              </div>
+              <IconChevronRight className="text-ink-4" size={18} />
+            </Link>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -136,8 +235,8 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[14px] font-medium text-navy active:bg-canvas"><IconChevronLeft size={20} />My tasks</Link>
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 px-4 pb-3 pt-2 backdrop-blur">
+        <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">Profile</h1>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-4">
         <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -340,6 +439,7 @@ function DayStat({ label, value, accent, warn }: { label: string; value: number;
 }
 
 function TaskDetail({ id, actor }: { id: string; actor: string }) {
+  const fromMap = useRoute().params.get('from') === 'map';
   const wo = useOps((s) => s.workOrders.find((w) => w.id === id));
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo?.alertId));
   const st = useStationView(wo?.stationId);
@@ -354,7 +454,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   return (
     <>
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur">
-        <Link to="/field" className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[14px] font-medium text-navy active:bg-canvas"><IconChevronLeft size={20} />My tasks</Link>
+        <Link to={fromMap ? '/field/map' : '/field'} className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[14px] font-medium text-navy active:bg-canvas"><IconChevronLeft size={20} />{fromMap ? 'Map' : 'Tasks'}</Link>
         <span className="ml-auto pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">

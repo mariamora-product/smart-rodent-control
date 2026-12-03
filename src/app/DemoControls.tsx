@@ -48,7 +48,7 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
         {SCENARIOS.map((s) => (
           <li key={s.id}>
             <button
-              className="flex w-full gap-3 rounded-lg px-2 py-2 text-left hover:bg-sunken"
+              className="group flex w-full gap-3 rounded-lg px-2 py-2 text-left hover:bg-[#eef2f7]"
               onClick={() => {
                 const id = s.run();
                 onClose();
@@ -57,10 +57,10 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
                 navigate(`/overview?station=${id}`);
               }}
             >
-              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-teal-soft text-brand"><s.icon /></span>
+              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-[#dbe5f4] text-navy group-hover:bg-navy group-hover:text-white"><s.icon /></span>
               <span>
                 <span className="block text-[13px] font-medium">{s.title}</span>
-                <span className="block text-[12px] text-ink-3">{s.body}</span>
+                <span className="block text-[12px] text-ink-2">{s.body}</span>
               </span>
             </button>
           </li>
@@ -68,10 +68,12 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
       </ul>
       <div className="mt-1 border-t border-line px-2 pb-1 pt-2.5">
         {confirmReset ? (
-          <div className="flex items-center gap-2">
-            <span className="flex-1 text-[12px] text-ink-2">Discard all changes and restore the initial data?</span>
-            <Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>Keep</Button>
-            <Button size="sm" variant="danger" onClick={() => { actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info' }); navigate('/overview'); }}>Reset</Button>
+          <div className="flex flex-col gap-2">
+            <span className="text-[12.5px] text-ink-2">Discard all changes and restore the initial data?</span>
+            <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setConfirmReset(false)}>Cancel</Button>
+            <Button size="sm" variant="danger" onClick={() => { actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info' }); navigate('/overview'); }}>Reset data</Button>
+            </div>
           </div>
         ) : (
           <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}>Reset data</Button>
