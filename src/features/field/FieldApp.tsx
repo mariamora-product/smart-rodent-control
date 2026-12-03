@@ -11,7 +11,7 @@ import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
-import { BackBar, Button, buttonClass, Card, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
+import { BackBar, Button, buttonClass, Card, NavGlow, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { THRESHOLDS } from '../../domain/rules';
 import { toast } from '../../ui/toast';
@@ -107,7 +107,8 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
   return (
     // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, same stroke on every tab;
     // the others stay muted outlines. Tint = mint, as in the sidebar.
-    <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
+    <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
+      <NavGlow bar />
       <div className="mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}

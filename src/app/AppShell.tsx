@@ -7,6 +7,7 @@ import {
   IconChart, IconClipboard, IconFlask, IconInfo, IconMap, IconStation,
 } from '../ui/icons';
 import { DemoControls } from './DemoControls';
+import { NavGlow } from '../ui/primitives';
 import { AnimatedRat } from '../ui/AnimatedRat';
 
 export function BrandMark({ className }: { className?: string }) {
@@ -39,10 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Icons only on tablet (md), full labels from lg */}
       <aside className="relative z-30 hidden w-[68px] shrink-0 flex-col bg-navy text-white md:flex lg:w-[240px]">
         {/* Soft brand glow, purely decorative; clipped in its own layer so menus can open past the sidebar edge. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(8_126_139/0.45),transparent_65%)]" />
-          <div className="absolute -bottom-28 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(199_255_218/0.10),transparent_65%)]" />
-        </div>
+        <NavGlow />
         <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="relative flex h-16 items-center gap-2.5 rounded-lg px-4 outline-offset-[-4px] hover:opacity-90">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
           <div className="hidden leading-tight lg:block">
@@ -123,7 +121,8 @@ function AboutLink() {
 function MobileTabBar({ openWos }: { openWos: number }) {
   const { segments } = useRoute();
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
+      <NavGlow bar />
       {/* Only the four working sections; About is reference, reached from the info button in the top bar. */}
       {NAV.filter((n) => n.match !== 'about').map((n) => {
         const active = segments[0] === n.match;

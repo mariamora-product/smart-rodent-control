@@ -71,6 +71,17 @@ export function Card({ className, children, as: Tag = 'div', ...rest }: React.HT
   );
 }
 
+/** The navy navigation surface's glow (sidebar, mobile tab bars): teal light from the start edge, a faint mint
+ *  glow at the far end. Decorative; clipped in its own layer. 'bar' sizes it for a short horizontal bar. */
+export function NavGlow({ bar }: { bar?: boolean }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className={clsx('absolute rounded-full bg-[radial-gradient(circle,rgb(8_126_139/0.45),transparent_65%)]', bar ? '-left-24 -top-32 size-64' : '-left-24 -top-24 size-72')} />
+      <div className={clsx('absolute rounded-full bg-[radial-gradient(circle,rgb(199_255_218/0.10),transparent_65%)]', bar ? '-bottom-32 -right-20 size-64' : '-bottom-28 -right-24 size-72')} />
+    </div>
+  );
+}
+
 /** The one counter pill: filters, view switches, section headers. 'quiet' for zero or not-selected counts. */
 export function CountPill({ n, quiet, className, ...rest }: { n: ReactNode; quiet?: boolean; className?: string } & React.HTMLAttributes<HTMLSpanElement>) {
   return (
