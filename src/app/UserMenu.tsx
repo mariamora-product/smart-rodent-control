@@ -54,11 +54,12 @@ export function UserMenu({ variant }: { variant: 'sidebar' | 'topbar' }) {
             ))}
           </div>
           <div className="mt-1 border-t border-line pt-1">
-            <div role="menuitem" aria-disabled="true" className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-ink-3">
-              <span className="text-ink-4">{I(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></>)}</span>
+            {/* In the demo, signing out goes back to the start screen to pick the other view. */}
+            <a role="menuitem" href="#/start" className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-ink hover:bg-canvas">
+              <span className="text-ink-3">{I(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></>)}</span>
               Sign out
-              <span className="ml-auto text-[11.5px] text-ink-4">Demo account</span>
-            </div>
+              <span className="ml-auto text-[11.5px] text-ink-3">Demo start</span>
+            </a>
           </div>
         </div>
       )}

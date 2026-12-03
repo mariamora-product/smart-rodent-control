@@ -46,7 +46,9 @@ export function FieldApp() {
       </div>
       {!IS_FIELD_APP && (
         <p className="pb-6 pt-3 text-center text-[12px] text-ink-3">
-          <Link to="/overview" className="font-medium text-brand-strong hover:underline">← Supervisor console</Link>
+          <Link to="/start" className="font-medium text-brand-strong hover:underline">← Demo start</Link>
+          <span className="mx-2 text-ink-4">·</span>
+          <Link to="/overview" className="font-medium text-brand-strong hover:underline">Supervisor console</Link>
         </p>
       )}
     </div>

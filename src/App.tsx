@@ -5,14 +5,16 @@ import { FieldApp } from './features/field/FieldApp';
 import { InterventionsPage } from './features/interventions/InterventionsPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { StationsPage } from './features/stations/StationsPage';
+import { DemoStart } from './features/start/DemoStart';
 import { IS_FIELD_APP, Link, useRoute } from './lib/router';
 import { EmptyState } from './ui/primitives';
 import { Toaster } from './ui/toast';
 
 export function App() {
   const { segments } = useRoute();
-  const page = segments[0] ?? 'overview';
+  const page = segments[0] ?? 'start';
 
+  if (page === 'start' && !IS_FIELD_APP) return <DemoStart />;
   if (page === 'field' || IS_FIELD_APP) return (<><FieldApp /><Toaster placement="top" /></>);
 
   return (
