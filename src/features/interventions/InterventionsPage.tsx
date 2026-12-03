@@ -95,8 +95,8 @@ export function InterventionsPage() {
       <div className="flex min-h-0 flex-1">
         <div className="@container flex min-w-0 flex-1 flex-col">
           {/* Fixed toolbar height: switching views or filters never moves the table. */}
-          <div className="flex min-h-[57px] flex-wrap items-center gap-2 sm:flex-nowrap border-b border-line bg-surface px-3 py-2.5 sm:px-5">
-            <div className="w-full sm:w-auto sm:shrink-0 [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 [&_button]:whitespace-nowrap">
+          <div className="flex min-h-[57px] flex-wrap items-center gap-2 @[36rem]:flex-nowrap border-b border-line bg-surface px-3 py-2.5 sm:px-5">
+            <div className="w-full @[36rem]:w-auto @[36rem]:shrink-0 [&>*]:w-full @[36rem]:[&>*]:w-auto [&_button]:flex-1 [&_button]:whitespace-nowrap">
             <Segmented label="View" value={view} onChange={setView} options={[
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
               { value: 'orders', label: `Work orders ${counts.open}` },
@@ -120,8 +120,8 @@ export function InterventionsPage() {
               return (
               <>
               {/* Narrow panes: one combined Filters button; wide panes keep three named filters. The bar never wraps on tablet/desktop, so both views keep one row. */}
-              <div className="flex w-full items-center gap-2 sm:contents">
-                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:min-w-[150px] sm:flex-initial">
+              <div className="flex w-full items-center gap-2 @[36rem]:contents">
+                <div className="relative min-w-0 flex-1 @[36rem]:order-last @[36rem]:ml-auto @[36rem]:w-[240px] @[36rem]:min-w-[150px] @[36rem]:flex-initial">
                   <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
                 </div>
@@ -146,8 +146,8 @@ export function InterventionsPage() {
               );
             })()}
             {view === 'dispatch' && (
-              <div className="flex w-full items-center gap-2 sm:contents">
-                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:min-w-[150px] sm:flex-initial">
+              <div className="flex w-full items-center gap-2 @[36rem]:contents">
+                <div className="relative min-w-0 flex-1 @[36rem]:order-last @[36rem]:ml-auto @[36rem]:w-[240px] @[36rem]:min-w-[150px] @[36rem]:flex-initial">
                   <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <Input aria-label="Search alerts" placeholder="Search alert, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
                 </div>
@@ -169,7 +169,7 @@ export function InterventionsPage() {
                 : <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/on-the-road.svg`.replace('//illustrations', '/illustrations')} title="Nothing to dispatch" body="Every open alert has a work order." />
               ) : (
                 <>
-                <ul className="divide-y divide-line bg-surface md:hidden" aria-label={`${toDispatch.length} alerts to dispatch`}>
+                <ul className="divide-y divide-line bg-surface @[40rem]:hidden" aria-label={`${toDispatch.length} alerts to dispatch`}>
                   {toDispatch.map(({ alert, station }) => (
                     <li key={alert.id} className="px-4 py-3">
                       <div className="flex items-start justify-between gap-3">
@@ -189,7 +189,7 @@ export function InterventionsPage() {
                     </li>
                   ))}
                 </ul>
-                <table className="hidden w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] md:table">
+                <table className="hidden w-full min-w-[640px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] @[40rem]:table @[60rem]:min-w-[820px]">
                   <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
                     <tr><th className="!pl-5">Alert</th><th>Station</th><th>Severity</th><th>Raised</th><th className="!pr-5"><span className="sr-only">Actions</span></th></tr>
                   </thead>
@@ -226,7 +226,7 @@ export function InterventionsPage() {
                   : <Link to="/overview" className="text-[13px] font-medium text-brand-strong hover:underline">Go to Overview</Link>} />
             ) : (
               <>
-              <ul className="divide-y divide-line bg-surface md:hidden" aria-label={`${rows.length} work orders`}>
+              <ul className="divide-y divide-line bg-surface @[40rem]:hidden" aria-label={`${rows.length} work orders`}>
                 {rows.map((w) => {
                   const st = stations.find((x) => x.id === w.stationId);
                   const overdue = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
@@ -253,9 +253,9 @@ export function InterventionsPage() {
                   );
                 })}
               </ul>
-              <table className="hidden w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] md:table">
+              <table className="hidden w-full min-w-[640px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] @[40rem]:table @[60rem]:min-w-[820px]">
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
-                  <tr><th className="!pl-5">Work order</th><th>Station</th><th>Priority</th><th>Status</th><th>Assignee</th><th className="!pr-5">{onlyOpen ? 'Due' : 'Updated'}</th></tr>
+                  <tr><th className="!pl-5">Work order</th><th>Station</th><th>Priority</th><th>Status</th><th>Assignee</th><th className="!pr-5 hidden @[60rem]:table-cell">{onlyOpen ? 'Due' : 'Updated'}</th></tr>
                 </thead>
                 <tbody>
                   {rows.map((w) => {
@@ -270,9 +270,9 @@ export function InterventionsPage() {
                         </td>
                         <td className="text-ink-2">{st?.name}<div className="font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
                         <td><PriorityBadge priority={w.priority} /></td>
-                        <td><WorkOrderStatusBadge status={w.status} /></td>
-                        <td>{op(w.assignedTo) ? <span className="inline-flex items-center gap-2"><Avatar initials={op(w.assignedTo)!.initials} />{op(w.assignedTo)!.name}</span> : <span className="text-attention">Unassigned</span>}</td>
-                        <td className={clsx('!pr-5', overdue ? 'font-medium text-critical' : 'text-ink-2')}>
+                        <td><WorkOrderStatusBadge status={w.status} />{overdue && <span className="mt-0.5 block text-[11.5px] font-medium text-critical @[60rem]:hidden">Overdue</span>}</td>
+                        <td>{op(w.assignedTo) ? <span className="inline-flex items-center gap-2" title={op(w.assignedTo)!.name}><Avatar initials={op(w.assignedTo)!.initials} />{/* With the detail open the pane narrows: initials only (full name on hover) and no time column; overdue moves under the status. */}<span className="hidden whitespace-nowrap @[60rem]:inline">{op(w.assignedTo)!.name}</span></span> : <span className="text-attention">Unassigned</span>}</td>
+                        <td className={clsx('!pr-5 hidden @[60rem]:table-cell', overdue ? 'font-medium text-critical' : 'text-ink-2')}>
                           {onlyOpen ? (w.dueAt ? `${overdue ? 'Overdue · ' : ''}${fmtRelative(w.dueAt, now)}` : '—') : fmtRelative(w.completedAt ?? w.createdAt, now)}
                         </td>
                       </tr>
