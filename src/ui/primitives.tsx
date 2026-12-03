@@ -139,8 +139,8 @@ const SEV_HELP: Record<Severity, string> = {
 export function SeverityBadge({ severity, tip = true }: { severity: Severity; tip?: boolean }) {
   const s = SEV[severity];
   const badge = (
-    <span className={clsx('inline-flex h-6 items-center gap-1 rounded-[7px] px-1.5 pr-2 text-[12px] font-medium', BADGE_EDGE, s.cls)}>
-      <s.Icon size={13} strokeWidth={2} />
+    // Text and tint only, like the work-order status badges: the word already says the severity.
+    <span className={clsx('inline-flex h-6 items-center rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, s.cls)}>
       {s.label}
     </span>
   );
