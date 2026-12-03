@@ -254,7 +254,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
       </header>
       <main className="flex flex-1 flex-col gap-3 px-3 py-4">
         <section className="flex items-center gap-4 rounded-xl bg-surface p-4 shadow-[var(--shadow-card)]">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-mint text-[18px] font-semibold text-navy">{op.initials}</span>
+          <span className="flex size-14 shrink-0 items-center justify-center mint-on-light rounded-full text-[18px] font-semibold">{op.initials}</span>
           <div className="min-w-0">
             <p className="text-[17px] font-semibold">{op.name}</p>
             <p className="text-[13px] text-ink-3">Field operator · {open} open task{open === 1 ? '' : 's'}</p>
@@ -377,7 +377,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
 
       <main className="flex-1 px-3 py-3">
         {dayOff && (
-          <p className="mb-3 rounded-xl bg-mint/60 px-3.5 py-3 text-[13.5px] text-navy">
+          <p className="mint-on-light mb-3 rounded-xl px-3.5 py-3 text-[13.5px]">
             <span className="font-semibold">Sunday is your day off.</span> Your tasks pick up again on {resumeLabel}.
           </p>
         )}
@@ -517,7 +517,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                     {/* Same markers as the console: a headset for the supervisor, initials for operators. */}
                     {n.by === 'Supervisor'
                       ? <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconHeadset size={13} /></span>
-                      : <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-mint text-[10.5px] font-semibold text-navy" aria-hidden>{n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>}
+                      : <span className="inline-flex size-6 shrink-0 items-center justify-center mint-on-light rounded-full text-[10.5px] font-semibold text-navy" aria-hidden>{n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>}
                     <div className="min-w-0 pt-0.5">
                       <span className="block text-[12px] text-ink-3">{n.by} · {fmtDateTime(n.at)}</span>
                       <p className="mt-0.5">{n.text}</p>
