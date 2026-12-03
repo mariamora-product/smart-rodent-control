@@ -234,7 +234,7 @@ export function InterventionsPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="truncate text-[14px] font-medium text-ink">{w.title}</div>
-                            <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-0.5 text-ink-2" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconCamera size={12} />{w.photos!.length}</span>}</div>
+                            <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-1.5 py-px font-sans text-[11px] font-medium text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconCamera size={12} />{w.photos!.length}</span>}</div>
                           </div>
                           <WorkOrderStatusBadge status={w.status} />
                         </div>
@@ -263,7 +263,7 @@ export function InterventionsPage() {
                         className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5', w.id === selected ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
                         <td className="!pl-5">
                           <a href={`#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
-                          <div className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className="font-mono">{w.id}{w.alertId && ` · from ${w.alertId}`}</span>{(w.photos?.length ?? 0) > 0 && <span className="inline-flex items-center gap-0.5 font-sans text-ink-2" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconCamera size={12} />{w.photos!.length}</span>}</div>
+                          <div className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className="font-mono">{w.id}{w.alertId && ` · from ${w.alertId}`}</span>{(w.photos?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-1.5 py-px font-sans text-[11px] font-medium text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconCamera size={12} />{w.photos!.length}</span>}</div>
                         </td>
                         <td className="text-ink-2">{st?.name}<div className="font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
                         <td><PriorityBadge priority={w.priority} /></td>
