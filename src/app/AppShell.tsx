@@ -2,8 +2,7 @@ import { UserMenu } from './UserMenu';
 import clsx from 'clsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRoute } from '../lib/router';
-import { useOps } from '../state/ops';
-import { isOpenWorkOrder } from '../domain/rules';
+import { useAttentionQueue } from '../state/selectors';
 import {
   IconChart, IconClipboard, IconFlask, IconInfo, IconMap, IconStation,
 } from '../ui/icons';
@@ -28,7 +27,8 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { segments } = useRoute();
-  const openWos = useOps((s) => s.workOrders.filter(isOpenWorkOrder).length);
+  // The nav badge counts what needs the supervisor: alerts that still have no work order.
+  const openWos = useAttentionQueue().filter((x) => !x.workOrder).length;
 
   return (
     <div className="flex h-dvh">
@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Icon className={active ? 'text-mint' : 'text-white/45 group-hover:text-white/80'} />
                 <span className="sr-only lg:not-sr-only">{n.label}</span>
                 {n.badge && openWos > 0 && (
-                  <span className="tabular absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-mint px-1 text-center text-[11px] font-semibold leading-[18px] text-navy ring-2 ring-navy lg:static lg:ml-auto lg:min-w-0 lg:px-1.5 lg:leading-normal lg:ring-0">{openWos}</span>
+                  <span className="tabular absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-mint px-1 text-center text-[11px] font-semibold leading-[18px] text-navy ring-2 ring-navy lg:static lg:ml-auto lg:min-w-0 lg:px-1.5 lg:leading-normal lg:ring-0" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
                 )}
               </Link>
             );
@@ -135,7 +135,7 @@ function MobileTabBar({ openWos }: { openWos: number }) {
             <span className="relative">
               <Icon size={22} className={active ? 'text-brand' : undefined} />
               {n.badge && openWos > 0 && (
-                <span className="tabular absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-navy px-1 text-center text-[10.5px] font-semibold leading-[17px] text-mint ring-2 ring-surface">{openWos}</span>
+                <span className="tabular absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-navy px-1 text-center text-[10.5px] font-semibold leading-[17px] text-mint ring-2 ring-surface" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
               )}
             </span>
             {n.label}

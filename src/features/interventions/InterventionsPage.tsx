@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { Tooltip } from '../../ui/Tooltip';
 import { HELP } from '../../ui/help';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Severity } from '../../domain/types';
 const SEVERITY_LABEL: Record<Severity, string> = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
 import { PageHeader } from '../../app/AppShell';
@@ -37,8 +37,11 @@ export function InterventionsPage() {
   const now = useNow();
   const queue = useAttentionQueue();
   const allToDispatch = useMemo(() => queue.filter((x) => !x.workOrder), [queue]);
-  // Two views: work orders (opens on the open ones) and alerts that still need one. ?tab=dispatch opens the second.
-  const [view, setView] = useState<View>(() => (params.get('tab') === 'dispatch' ? 'dispatch' : 'orders'));
+  // Two views in pipeline order: alerts that still need a work order (the supervisor's first job, so the default),
+  // then the work orders being tracked. A work-order link or ?tab=orders/open opens the second.
+  const [view, setView] = useState<View>(() => (selected || ['orders', 'open'].includes(params.get('tab') ?? '') ? 'orders' : 'dispatch'));
+  // Opening a work order (from a toast, the map or a link) shows it next to the work-order list.
+  useEffect(() => { if (selected) setView('orders'); }, [selected]);
   const [q, setQ] = useState('');
   const [statuses, setStatuses] = useState<Set<string>>(() => new Set(OPEN_STATUSES));
   const [who, setWho] = useState<Set<string>>(() => new Set());
@@ -95,8 +98,8 @@ export function InterventionsPage() {
           <div className="flex min-h-[57px] flex-wrap items-center gap-2 sm:flex-nowrap border-b border-line bg-surface px-3 py-2.5 sm:px-5">
             <div className="w-full sm:w-auto sm:shrink-0 [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 [&_button]:whitespace-nowrap">
             <Segmented label="View" value={view} onChange={setView} options={[
-              { value: 'orders', label: `Work orders ${counts.open}` },
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
+              { value: 'orders', label: `Work orders ${counts.open}` },
             ]} />
             </div>
             {view === 'orders' && (() => {
@@ -284,8 +287,8 @@ export function InterventionsPage() {
         <CreateInterventionDialog target={create} onClose={() => setCreate(null)} onCreated={(id) => navigate(`/interventions/${id}`)} />
         {selected && (
           <aside aria-label="Work order details" className="fixed inset-0 z-40 flex flex-col bg-surface lg:static lg:z-auto lg:w-[460px] lg:shrink-0 lg:border-l lg:border-line">
-            <BackBar label="Work orders" onBack={() => navigate('/interventions')} />
-            <div className="min-h-0 flex-1"><WorkOrderDetail id={selected} onClose={() => navigate('/interventions')} /></div>
+            <BackBar label="Work orders" onBack={() => navigate('/interventions?tab=orders')} />
+            <div className="min-h-0 flex-1"><WorkOrderDetail id={selected} onClose={() => navigate('/interventions?tab=orders')} /></div>
           </aside>
         )}
       </div>
