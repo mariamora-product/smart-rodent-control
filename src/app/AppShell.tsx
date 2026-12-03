@@ -131,7 +131,7 @@ function MobileTabBar({ openWos }: { openWos: number }) {
         return (
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
             className={clsx('relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10.5px] font-medium', active ? 'text-navy' : 'text-ink-3')}>
-            {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-brand" />}
+            {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-navy" />}
             <span className="relative">
               <Icon size={22} className={active ? 'text-brand' : undefined} />
               {n.badge && openWos > 0 && (

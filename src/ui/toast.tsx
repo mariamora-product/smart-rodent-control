@@ -21,7 +21,7 @@ export function Toaster({ placement = 'bottom' }: { placement?: 'bottom' | 'top'
     <div className={clsx('pointer-events-none fixed left-1/2', placement === 'top' ? 'top-[calc(64px+env(safe-area-inset-top))]' : 'bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-4', 'z-50 flex -translate-x-1/2 flex-col items-center gap-2 md:left-auto md:right-4 md:translate-x-0 md:items-end')} aria-live="polite">
       {items.map((t) => (
         <div key={t.id} className="pointer-events-auto flex min-w-[280px] max-w-[420px] items-center gap-3 rounded-xl bg-navy px-3.5 py-2.5 text-[13px] text-white shadow-[var(--shadow-pop)]">
-          <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full', t.tone === 'error' ? 'bg-critical-fill text-navy' : t.tone === 'info' ? 'bg-brand' : 'bg-mint text-navy')}>
+          <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full', t.tone === 'error' ? 'bg-critical-fill text-navy' : 'bg-mint text-navy')}>
             {t.tone === 'error' ? <IconX size={12} /> : <IconCheck size={12} />}
           </span>
           <span className="flex-1">{t.text}</span>
