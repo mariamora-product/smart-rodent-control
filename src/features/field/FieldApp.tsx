@@ -400,21 +400,22 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
               return (
                 <li key={w.id}>
                   <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken')}>
-                    {/* Title and state, then where, when, progress and urgency as icon-led items (they wrap cleanly). In Completed the status is the tab itself. */}
+                    {/* Same card as the console's work-order list: title and status; ID and station; priority and due. */}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="min-w-0 text-[15px] font-semibold leading-snug">{w.title}</p>
-                        {w.status !== 'completed' && <span className="shrink-0"><WorkOrderStatusBadge status={w.status} /></span>}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-semibold text-ink">{w.title}</p>
+                          <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}</p>
+                        </div>
+                        {w.status !== 'completed' && <WorkOrderStatusBadge status={w.status} />}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                        <span className="inline-flex min-w-0 items-center gap-1"><IconPin size={13} className="shrink-0" /><span className="truncate">{st?.name}</span></span>
-                        <span className={clsx('inline-flex items-center gap-1', late && 'font-medium text-critical')}>
-                          <IconClock size={13} className="shrink-0" />
-                          {w.status === 'completed' && w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}`
-                            : w.dueAt ? `${late ? 'Overdue, was due ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
-                        </span>
-                        {cl && w.status !== 'completed' && <span className="inline-flex items-center gap-1"><IconCheck size={13} className="shrink-0" />{cl.filter((c) => c.done).length}/{cl.length}</span>}
+                      <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
                         <PriorityBadge priority={w.priority} tip={false} />
+                        {cl && w.status !== 'completed' && <span className="text-ink-3">{cl.filter((c) => c.done).length}/{cl.length} steps</span>}
+                        <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
+                          {w.status === 'completed' && w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}`
+                            : w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
+                        </span>
                       </div>
                     </div>
                     <IconChevronRight className="text-ink-4" size={18} />
