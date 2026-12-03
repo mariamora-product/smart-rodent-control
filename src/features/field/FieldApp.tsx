@@ -293,7 +293,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
                   <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
                     <span className="tabular h-4 text-[11px] text-ink-3">{d.value || ''}</span>
                     <div className="flex h-16 w-full items-end">
-                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-[#3e9c82]' : 'bg-mint-deep')}
+                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-[#4a6a96]' : 'bg-[#c7d5e8]')}
                         style={{ height: `${Math.max(d.value ? 8 : 4, (d.value / max) * 100)}%` }} />
                     </div>
                     <span className={clsx('text-[11.5px]', d.isToday ? 'font-semibold text-navy' : 'text-ink-3')}>{d.label}</span>
