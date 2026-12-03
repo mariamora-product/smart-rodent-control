@@ -26,10 +26,10 @@
   --color-mint: #c7ffda;
   /* Deeper mint from the illustrations: mint shapes on light surfaces use it as their fill. */
   --color-mint-deep: #8fd3c0;
-  /* Chart colour: the brand mint's own hue, darkened until it holds 3:1+ on every light surface
-     (4.4:1 on white). One colour for all bar charts in both apps; -strong marks the highlighted bar. */
-  --color-chart: #3a8854;
-  --color-chart-strong: #255a37;
+  /* Chart colour: a muted teal between the brand teal and the mint (4.7:1 on white, 3:1+ on every light
+     surface). One colour for all bar charts in both apps; -strong marks the highlighted bar. */
+  --color-chart: #2f7f84;
+  --color-chart-strong: #1e5c60;
   --color-brand: #087e8b;
   --color-brand-strong: #0a2342;
   --color-brand-soft: #e4f6ef;
