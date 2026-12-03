@@ -99,53 +99,63 @@ export function InterventionsPage() {
               { value: 'dispatch', label: `Needs dispatch ${counts.dispatch}` },
             ]} />
             </div>
-            {view === 'orders' && (
+            {view === 'orders' && (() => {
+              const statusSec = { id: 'status', title: 'Status', selected: statuses, onChange: setStatuses,
+                options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: WO_STATUS_META[st].label, count: counts.byStatus[st] })) };
+              const whoSec = { id: 'operator', title: 'Operator', selected: who, onChange: setWho,
+                options: [
+                  ...load.map(({ op: o, open, overdue }) => ({ value: o.id, text: o.name, label: o.name, count: `${open} open${overdue ? ` · ${overdue} late` : ''}` })),
+                  ...(unassigned > 0 ? [{ value: 'unassigned', text: 'Unassigned', label: 'Unassigned', count: `${unassigned} open` }] : []),
+                ] };
+              const dueSec = { id: 'due', title: 'Due', selected: due, onChange: setDue,
+                options: [
+                  { value: 'overdue', text: 'Overdue', label: 'Overdue', count: counts.overdue },
+                  { value: 'today', text: 'Due today', label: 'Due today', count: counts.today },
+                ] };
+              const statusDefault = onlyOpen && statuses.size === OPEN_STATUSES.length;
+              const changed = (statusDefault ? 0 : 1) + (who.size ? 1 : 0) + (due.size ? 1 : 0);
+              return (
               <>
-              {/* Phones: the three filters share one row that scrolls sideways. */}
-              <div className="-mx-3 flex w-[calc(100%+24px)] items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
+              {/* Phones: search and one combined Filters button share a row; wider screens keep three named filters. */}
+              <div className="flex w-full items-center gap-2 sm:contents">
+                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:flex-none">
+                  <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
+                  <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
+                </div>
+                <div className="shrink-0 sm:hidden">
+                  <FilterMenu label="Filters" isDefault={changed === 0} summary={changed === 0 ? 'Open' : `${changed} set`}
+                    resetLabel="Reset to open work" onReset={resetFilters} sections={[statusSec, whoSec, dueSec]} />
+                </div>
+              </div>
+              <div className="hidden items-center gap-2 sm:flex sm:flex-wrap">
                 {/* One filter per dimension, each saying what it is set to. */}
-                <FilterMenu label="Status" isDefault={onlyOpen && statuses.size === OPEN_STATUSES.length}
-                  summary={onlyOpen && statuses.size === OPEN_STATUSES.length ? 'Open' : statuses.size === 0 || statuses.size === STATUS_ORDER_WO.length ? 'All' : statuses.size === 1 ? WO_STATUS_META[[...statuses][0] as WorkOrderStatus].label : `${statuses.size} selected`}
-                  resetLabel="Reset to open" onReset={() => setStatuses(new Set(OPEN_STATUSES))} sections={[
-                  { id: 'status', title: 'Status', selected: statuses, onChange: setStatuses,
-                    options: STATUS_ORDER_WO.map((st) => ({ value: st, text: WO_STATUS_META[st].label, label: WO_STATUS_META[st].label, count: counts.byStatus[st] })) }]} />
+                <FilterMenu label="Status" isDefault={statusDefault}
+                  summary={statusDefault ? 'Open' : statuses.size === 0 || statuses.size === STATUS_ORDER_WO.length ? 'All' : statuses.size === 1 ? WO_STATUS_META[[...statuses][0] as WorkOrderStatus].label : `${statuses.size} selected`}
+                  resetLabel="Reset to open" onReset={() => setStatuses(new Set(OPEN_STATUSES))} sections={[statusSec]} />
                 <FilterMenu label="Operator" isDefault={who.size === 0}
                   summary={who.size === 0 ? 'Anyone' : who.size === 1 ? ([...who][0] === 'unassigned' ? 'Unassigned' : op([...who][0])?.name ?? '1 selected') : `${who.size} selected`}
-                  resetLabel="Clear" onReset={() => setWho(new Set())} sections={[
-                  { id: 'operator', title: 'Operator', selected: who, onChange: setWho,
-                    options: [
-                      ...load.map(({ op: o, open, overdue }) => ({ value: o.id, text: o.name, label: o.name, count: `${open} open${overdue ? ` · ${overdue} late` : ''}` })),
-                      ...(unassigned > 0 ? [{ value: 'unassigned', text: 'Unassigned', label: 'Unassigned', count: `${unassigned} open` }] : []),
-                    ] }]} />
+                  resetLabel="Clear" onReset={() => setWho(new Set())} sections={[whoSec]} />
                 <FilterMenu label="Due" isDefault={due.size === 0}
                   summary={due.size === 0 ? 'Any' : due.size === 2 ? 'Overdue, today' : due.has('overdue') ? 'Overdue' : 'Today'}
-                  resetLabel="Clear" onReset={() => setDue(new Set())} sections={[
-                  { id: 'due', title: 'Due', selected: due, onChange: setDue,
-                    options: [
-                      { value: 'overdue', text: 'Overdue', label: 'Overdue', count: counts.overdue },
-                      { value: 'today', text: 'Due today', label: 'Due today', count: counts.today },
-                    ] }]} />
-              </div>
-              <div className="relative w-full sm:ml-auto sm:w-[240px]">
-                <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
-                <Input aria-label="Search work orders" placeholder="Search WO, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
+                  resetLabel="Clear" onReset={() => setDue(new Set())} sections={[dueSec]} />
               </div>
               </>
-            )}
+              );
+            })()}
             {view === 'dispatch' && (
-              <>
-              <div className="-mx-3 flex w-[calc(100%+24px)] items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
-                <FilterMenu label="Severity" isDefault={sev.size === 0}
-                  summary={sev.size === 0 ? 'Any' : sev.size === 1 ? SEVERITY_LABEL[[...sev][0] as Severity] : `${sev.size} selected`}
-                  resetLabel="Clear" onReset={() => setSev(new Set())} sections={[
-                  { id: 'severity', title: 'Severity', selected: sev, onChange: setSev,
-                    options: (['critical', 'high', 'medium', 'low'] as Severity[]).map((v) => ({ value: v, text: SEVERITY_LABEL[v], label: SEVERITY_LABEL[v], count: allToDispatch.filter((x) => x.alert.severity === v).length })) }]} />
+              <div className="flex w-full items-center gap-2 sm:contents">
+                <div className="relative min-w-0 flex-1 sm:order-last sm:ml-auto sm:w-[240px] sm:flex-none">
+                  <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
+                  <Input aria-label="Search alerts" placeholder="Search alert, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
+                </div>
+                <div className="shrink-0">
+                  <FilterMenu label="Severity" isDefault={sev.size === 0}
+                    summary={sev.size === 0 ? 'Any' : sev.size === 1 ? SEVERITY_LABEL[[...sev][0] as Severity] : `${sev.size} selected`}
+                    resetLabel="Clear" onReset={() => setSev(new Set())} sections={[
+                    { id: 'severity', title: 'Severity', selected: sev, onChange: setSev,
+                      options: (['critical', 'high', 'medium', 'low'] as Severity[]).map((v) => ({ value: v, text: SEVERITY_LABEL[v], label: SEVERITY_LABEL[v], count: allToDispatch.filter((x) => x.alert.severity === v).length })) }]} />
+                </div>
               </div>
-              <div className="relative w-full sm:ml-auto sm:w-[240px]">
-                <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-4" />
-                <Input aria-label="Search alerts" placeholder="Search alert, station" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-8 sm:h-8" />
-              </div>
-              </>
             )}
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
