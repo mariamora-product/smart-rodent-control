@@ -265,7 +265,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </p>
         )}
         {next && tab === 'todo' && (
-          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-surface p-3.5 shadow-[inset_3px_0_0_var(--color-navy),var(--shadow-card)] active:bg-canvas">
+          <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-[#e8eef6] p-3.5 ring-1 ring-[#cfdbec] active:bg-[#dbe5f4]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
             <p className="mt-1 text-[16px] font-semibold leading-snug text-navy">{next.title}</p>
             <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-2"><IconPin size={13} />{nextStation?.name}</p>
@@ -276,7 +276,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
         )}
         <div className="mb-2">
           <Segmented touch label="Task list" value={tab} onChange={setTab}
-            options={[{ value: 'todo', label: `To do ${open.length}` }, { value: 'done', label: 'Completed' }]} />
+            options={[{ value: 'todo', label: 'To do', count: open.length }, { value: 'done', label: 'Completed' }]} />
         </div>
         {list.length === 0 ? (
           <EmptyState {...(tab === 'todo' ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/all-done.svg`.replace('//illustrations', '/illustrations') } : { icon: <IconClipboard /> })} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
