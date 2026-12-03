@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconMapSolid, IconClipboardSolid, IconPin, IconPlus, IconUser, IconUserSolid, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconCheck, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
 import { EmptyState, PriorityBadge, Segmented, SeverityBadge, StatusBadge, WorkOrderStatusBadge } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -98,21 +98,21 @@ function StatusBar({ dark }: { dark: boolean }) {
 /** The app's main sections, as an iOS-style tab bar. */
 function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
   const items = [
-    { id: 'tasks', to: '/field', label: 'Tasks', Icon: IconClipboard, Solid: IconClipboardSolid },
-    { id: 'map', to: '/field/map', label: 'Map', Icon: IconMap, Solid: IconMapSolid },
-    { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser, Solid: IconUserSolid },
+    { id: 'tasks', to: '/field', label: 'Tasks', Icon: IconClipboard },
+    { id: 'map', to: '/field/map', label: 'Map', Icon: IconMap },
+    { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
-    // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, with the solid icon;
+    // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, icon slightly bolder;
     // the others stay muted outlines. Tint = mint, as in the sidebar.
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="mx-auto flex max-w-[480px] px-1.5">
-        {items.map(({ id, to, label, Icon, Solid }) => (
+        {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
             className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
             {/* The sidebar's mint marker at exactly its size (24 × 3 px), turned to sit on the bar's top edge. */}
             {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-b-full bg-mint" />}
-            {active === id ? <Solid size={22} /> : <Icon size={22} />}
+            <Icon size={22} strokeWidth={active === id ? 2.1 : undefined} />
             {label}
           </Link>
         ))}

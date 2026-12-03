@@ -62,24 +62,3 @@ export const IconCalculator = make(<><rect x="4" y="2" width="16" height="20" rx
 export const IconArrowUp = make(<path d="M12 19V5m-6 6 6-6 6 6" />, 'ArrowUp');
 export const IconArrowDown = make(<path d="M12 5v14m-6-6 6 6 6-6" />, 'ArrowDown');
 
-/* Solid variants for the selected tab (as iOS tab bars do), drawn as real filled shapes with cut-outs
-   rather than outlines with a tinted fill. Only where a solid form reads better than the outline. */
-function solid(paths: React.ReactNode, name: string) {
-  const Icon = ({ size = 16, ...rest }: P) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false" {...rest}>{paths}</svg>
-  );
-  Icon.displayName = name;
-  return Icon;
-}
-export const IconClipboardSolid = solid(<>
-  <path fillRule="evenodd" d="M7 4.5h10A2.5 2.5 0 0 1 19.5 7v12a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V7A2.5 2.5 0 0 1 7 4.5Zm2.9 6.6a.9.9 0 0 0 0 1.8h4.2a.9.9 0 0 0 0-1.8Zm0 4a.9.9 0 0 0 0 1.8h2.2a.9.9 0 0 0 0-1.8Z" />
-  <rect x="8.5" y="2.4" width="7" height="3.6" rx="1.3" />
-</>, 'ClipboardSolid');
-export const IconMapSolid = solid(<g stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
-  <path d="M2.8 6.3 8.6 4.3v13.9l-5.8 2Z" /><path d="M10 4.4l4 1.4v13.9l-4-1.4Z" /><path d="M15.4 5.8l5.8-2v13.9l-5.8 2Z" />
-</g>, 'MapSolid');
-export const IconUserSolid = solid(<><circle cx="12" cy="8" r="4.3" /><path d="M4.3 20.1a7.7 7.7 0 0 1 15.4 0 .9.9 0 0 1-.9.9H5.2a.9.9 0 0 1-.9-.9Z" /></>, 'UserSolid');
-export const IconStationSolid = solid(<>
-  <path fillRule="evenodd" d="M6 8.3h12a2.5 2.5 0 0 1 2.5 2.5v6.7A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-6.7A2.5 2.5 0 0 1 6 8.3Zm2 5a.9.9 0 0 0 0 1.8h3a.9.9 0 0 0 0-1.8Z" />
-  <path d="M12 9V4M9 5.5c1.6-1.4 4.4-1.4 6 0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-</>, 'StationSolid');

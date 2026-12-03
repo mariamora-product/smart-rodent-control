@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRoute } from '../lib/router';
 import { useAttentionQueue } from '../state/selectors';
 import {
-  IconChart, IconClipboard, IconClipboardSolid, IconFlask, IconInfo, IconMap, IconMapSolid, IconStation, IconStationSolid,
+  IconChart, IconClipboard, IconFlask, IconInfo, IconMap, IconStation,
 } from '../ui/icons';
 import { DemoControls } from './DemoControls';
 import { AnimatedRat } from '../ui/AnimatedRat';
@@ -120,9 +120,6 @@ function AboutLink() {
   );
 }
 
-/** Solid icon for the selected tab, where a solid form exists (Analytics keeps its bars, just bolder). */
-const SOLID: Record<string, typeof IconMapSolid | undefined> = { overview: IconMapSolid, stations: IconStationSolid, interventions: IconClipboardSolid };
-
 function MobileTabBar({ openWos }: { openWos: number }) {
   const { segments } = useRoute();
   return (
@@ -134,10 +131,10 @@ function MobileTabBar({ openWos }: { openWos: number }) {
         return (
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
             className={clsx('relative m-1.5 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg text-[10.5px] font-medium', active ? 'text-mint' : 'text-white/55')}>
-            {/* iOS convention: selected tab in the tint colour (mint) with a filled icon; others muted outlines. */}
+            {/* iOS convention: selected tab in the tint colour (mint), outline icon; others muted outlines. */}
             {active && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-b-full bg-mint" />}
             <span className="relative flex items-center justify-center">
-              {(() => { const S = active && SOLID[n.match]; return S ? <S size={22} /> : <Icon size={22} strokeWidth={active ? 2.1 : undefined} />; })()}
+              <Icon size={22} strokeWidth={active ? 2.1 : undefined} />
               {n.badge && openWos > 0 && (
                 <span className="tabular absolute -right-3.5 -top-2 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
               )}
