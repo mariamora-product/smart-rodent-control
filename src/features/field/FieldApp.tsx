@@ -37,7 +37,7 @@ export function FieldApp() {
   const sub = segments[1];
 
   return (
-    <div className="flow-root min-h-dvh bg-canvas md:bg-navy">
+    <div className="flow-root min-h-dvh bg-canvas md:bg-[#061527]">
       {/* On a computer the app sits as a phone on the brand navy, like the start screen, so nothing around it competes. */}
       <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:my-6 md:min-h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-[28px] md:shadow-[var(--shadow-pop)] md:ring-1 md:ring-white/15">
         {!op ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
