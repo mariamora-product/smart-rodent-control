@@ -132,6 +132,7 @@ function MobileTabBar({ openWos }: { openWos: number }) {
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
             className={clsx('relative m-1.5 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg text-[10.5px] font-medium', active ? 'text-mint' : 'text-white/55')}>
             {/* iOS convention: selected tab in the tint colour (mint) with a filled icon; others muted outlines. */}
+            {active && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-b-full bg-mint" />}
             <span className="relative flex items-center justify-center">
               <Icon size={22} {...(active ? { fill: 'currentColor', fillOpacity: 0.22, strokeWidth: 2 } : {})} />
               {n.badge && openWos > 0 && (

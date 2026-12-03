@@ -110,6 +110,8 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
             className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
+            {/* The sidebar's mint marker at exactly its size (24 × 3 px), turned to sit on the bar's top edge. */}
+            {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-b-full bg-mint" />}
             <Icon size={22} {...(active === id ? { fill: 'currentColor', fillOpacity: 0.22, strokeWidth: 2 } : {})} />
             {label}
           </Link>
