@@ -25,6 +25,7 @@ export const IconSearch = make(<><circle cx="11" cy="11" r="6.5" /><path d="m20 
 export const IconX = make(<path d="M6 6l12 12M18 6 6 18" />, 'X');
 export const IconChevronRight = make(<path d="m9 6 6 6-6 6" />, 'ChevronRight');
 export const IconChevronLeft = make(<path d="m15 18-6-6 6-6" />, 'ChevronLeft');
+export const IconImage = make(<><rect x="4" y="4" width="16" height="16" rx="2.5" /><circle cx="9.5" cy="9.5" r="1.5" /><path d="m20 15-4.5-4.5L6 20" /></>, 'Image');
 export const IconCamera = make(<><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>, 'Camera');
 export const IconChevronDown = make(<path d="m6 9 6 6 6-6" />, 'ChevronDown');
 export const IconArrowLeft = make(<path d="M19 12H5m6-6-6 6 6 6" />, 'ArrowLeft');
