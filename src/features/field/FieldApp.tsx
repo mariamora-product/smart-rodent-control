@@ -352,11 +352,11 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
 
         {/* Today: one ring for progress (the only mint), the two counts beside it, and a line saying what's next. */}
         <div className="mt-4 flex items-center gap-4">
+          <ProgressRing done={doneToday.length} total={totalToday} />
           <div className="flex flex-1 flex-col gap-2">
             <DayStat icon={<IconClipboard size={15} />} label="To do" value={open.length} />
             <DayStat icon={<IconClock size={15} />} label="Overdue" value={overdue} warn={overdue > 0} />
           </div>
-          <ProgressRing done={doneToday.length} total={totalToday} />
         </div>
         <p className="mt-3 text-[13px] text-white/85">{dayLine(doneToday.length, totalToday, dayOff)}</p>
         <p className="mt-0.5 text-[11.5px] text-white/50">Up to date · {fmtTime(new Date(now).toISOString())}</p>
