@@ -415,7 +415,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                 <li key={i} className="flex gap-2.5 text-[13px]">
                   {/* Round markers: the operator's initials, a headset for the supervisor, a quiet clock for the system's own history. */}
                   {kind === 'field' ? (
-                    <Avatar initials={operators.find((o) => o.name === n.by)?.initials ?? n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)} className="mint-on-light" />
+                    <Avatar initials={operators.find((o) => o.name === n.by)?.initials ?? n.by.split(' ').map((w) => w[0]).join('').slice(0, 2)} />
                   ) : kind === 'supervisor' ? (
                     <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-white" aria-hidden><IconHeadset size={13} /></span>
                   ) : (

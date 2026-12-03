@@ -248,9 +248,10 @@ export function Meter({ value, warn, crit, label }: { value: number; warn: numbe
   );
 }
 
+/** An operator's initials: solid deep mint with navy, the same everywhere (lists, tables, notes, field app). */
 export function Avatar({ initials, className }: { initials: string; className?: string }) {
   return (
-    <span className={clsx('inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-[10.5px] font-semibold text-ink-2 ring-1 ring-line', className)}>
+    <span className={clsx('mint-on-light inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold', className)}>
       {initials}
     </span>
   );
