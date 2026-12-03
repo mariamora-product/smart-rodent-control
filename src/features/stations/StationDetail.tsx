@@ -10,7 +10,7 @@ import { useOps } from '../../state/ops';
 import { distanceM, useVmm } from '../../data/vmm';
 import { useNow, useStationView } from '../../state/selectors';
 import {
-  IconSearch, IconActivity, IconBattery, IconChevronRight, IconClock, IconDatabase, IconDroplet, IconPin, IconWrench, IconX,
+  IconSearch, IconActivity, IconBattery, IconChevronRight, IconClock, IconDroplet, IconPin, IconWrench, IconX,
 } from '../../ui/icons';
 import { LineChart } from '../../ui/LineChart';
 import {
@@ -203,8 +203,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                 ))}
               </ul>
             ) : (
-              <div className="mt-2.5 flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-3">
-                <IconDatabase size={15} className="mt-0.5 shrink-0" />
+              <div className="mt-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-3">
                 <p>None within 1 km. Only {vmm.data.antwerp.length} public rat records exist for all of Antwerp, mostly along watercourses. The station’s own sensors are the main signal here.</p>
               </div>
             );
