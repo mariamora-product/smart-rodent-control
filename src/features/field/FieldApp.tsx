@@ -12,7 +12,7 @@ import { addUpdate, updatesStore, type Push } from './updates';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconBell, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconBell, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { Select } from '../../ui/Select';
@@ -921,21 +921,16 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   );
 }
 
-type Problem = 'no_access' | 'unsafe' | 'out_of_time' | 'parts' | 'help' | 'cant';
+type Problem = 'no_access' | 'out_of_time' | 'parts' | 'help' | 'cant';
 
-const PROBLEMS: { group: string; items: { id: Problem; title: string; body: string; icon: typeof IconClock; danger?: boolean }[] }[] = [
-  { group: 'Blocked today', items: [
-    { id: 'no_access', title: 'Can’t get to it', body: 'Locked, blocked, flooded', icon: IconLock },
-    { id: 'unsafe', title: 'Not safe right now', body: 'Weather, traffic, hazard', icon: IconAlert, danger: true },
-    { id: 'out_of_time', title: 'Out of time today', body: 'Moves to the next working day', icon: IconClock },
-  ] },
-  { group: 'Missing something', items: [
-    { id: 'parts', title: 'Parts', body: 'Comes back when they’re ready', icon: IconWrench },
-    { id: 'help', title: 'A second person or equipment', body: 'Your supervisor arranges it', icon: IconUsers },
-  ] },
-  { group: 'Can’t be done', items: [
-    { id: 'cant', title: 'Missing, destroyed, not needed', body: 'Your supervisor decides', icon: IconBan },
-  ] },
+// One flat list, one line each: the operator reads five short answers, not groups and explanations.
+// Each step then says what happens next.
+const PROBLEMS: { id: Problem; title: string; icon: typeof IconClock }[] = [
+  { id: 'no_access', title: 'Can’t get to it', icon: IconLock },
+  { id: 'out_of_time', title: 'Out of time today', icon: IconClock },
+  { id: 'parts', title: 'Need parts', icon: IconWrench },
+  { id: 'help', title: 'Need help or equipment', icon: IconUsers },
+  { id: 'cant', title: 'Can’t be done', icon: IconBan },
 ];
 
 /**
@@ -946,6 +941,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
   const requested = !!pendingParts(wo);
   const [step, setStep] = useState<Problem | null>(null);
   const [retry, setRetry] = useState<RetryWhen>('next_day');
+  const [blockWhy, setBlockWhy] = useState<'no_access' | 'unsafe'>('no_access');
   const [why, setWhy] = useState<ReviewReason>('missing');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -993,19 +989,26 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
   );
   const err = error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>;
 
-  if (step === 'no_access' || step === 'unsafe') {
+  if (step === 'no_access') {
+    const chip = (on: boolean) => clsx('min-h-11 rounded-full border px-4 text-[14px]', on ? 'border-navy bg-navy font-medium text-white' : 'border-line-strong text-ink');
     return (
-      <Dialog open onClose={onClose} title={step === 'unsafe' ? 'Not safe right now' : 'Can’t get to it'}
-        description={step === 'unsafe' ? 'Your supervisor sees it flagged. Don’t take any risks.' : 'The task stays yours and moves to when you’ll try again.'}
-        footer={<>{back}<Button variant="primary" onClick={() => block(step, retry)}>Save</Button></>}>
-        <p className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">Try again</p>
-        <div role="radiogroup" aria-label="Try again" className="flex flex-wrap gap-2">
-          {(['later_today', 'next_day'] as const).map((b) => (
-            <button key={b} type="button" role="radio" aria-checked={retry === b} onClick={() => setRetry(b)}
-              className={clsx('min-h-11 rounded-full border px-4 text-[14px]', retry === b ? 'border-navy bg-navy font-medium text-white' : 'border-line-strong text-ink')}>{b === 'later_today' ? 'Later today' : 'Next working day'}</button>
+      <Dialog open onClose={onClose} title="Can’t get to it" description="The task stays yours and moves to when you’ll try again."
+        footer={<>{back}<Button variant="primary" onClick={() => block(blockWhy, retry)}>Save</Button></>}>
+        <div role="radiogroup" aria-label="Why" className="flex flex-wrap gap-2">
+          {(['no_access', 'unsafe'] as const).map((b) => (
+            <button key={b} type="button" role="radio" aria-checked={blockWhy === b} onClick={() => setBlockWhy(b)} className={chip(blockWhy === b)}>
+              {b === 'no_access' ? 'Blocked or locked' : 'Not safe'}
+            </button>
           ))}
         </div>
-        {noteField(step === 'unsafe' ? 'What’s the risk? (optional)' : 'Gate locked, car parked on it… (optional)')}
+        <p className="mb-2 mt-4 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">Try again</p>
+        <div role="radiogroup" aria-label="Try again" className="flex flex-wrap gap-2">
+          {(['later_today', 'next_day'] as const).map((b) => (
+            <button key={b} type="button" role="radio" aria-checked={retry === b} onClick={() => setRetry(b)} className={chip(retry === b)}>{b === 'later_today' ? 'Later today' : 'Next working day'}</button>
+          ))}
+        </div>
+        {noteField(blockWhy === 'unsafe' ? 'What’s the risk? (optional)' : 'Gate locked, car parked on it… (optional)')}
+        {blockWhy === 'unsafe' && <p className="mt-2 text-[12.5px] text-ink-3">Your supervisor sees it flagged. Don’t take any risks.</p>}
         {err}
       </Dialog>
     );
@@ -1030,7 +1033,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
   }
   if (step === 'help') {
     return (
-      <Dialog open onClose={onClose} title="A second person or equipment" description="Your supervisor arranges it and sends the task back to you."
+      <Dialog open onClose={onClose} title="Need help or equipment" description="Your supervisor arranges it and sends the task back to you."
         footer={<>{back}<Button variant="primary" onClick={() => hold('help')}>Send to supervisor</Button></>}>
         {noteField('What do you need? Ladder, boat, a second pair of hands… (required)')}
         {err}
@@ -1039,7 +1042,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
   }
   if (step === 'cant') {
     return (
-      <Dialog open onClose={onClose} title="This task can’t be done?" description="Your supervisor decides what happens next: close it or send it back to you."
+      <Dialog open onClose={onClose} title="Can’t be done" description="Your supervisor decides what happens next: close it or send it back to you."
         footer={<>{back}<Button variant="primary" onClick={review}>Send to supervisor</Button></>}>
         <div role="radiogroup" aria-label="What did you find?" className="flex flex-col gap-2">
           {(['missing', 'destroyed', 'not_needed', 'other'] as const).map((r) => (
@@ -1061,29 +1064,21 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
   }
 
   return (
-    <Dialog open onClose={onClose} title="What’s stopping you?" description="Your supervisor sees what you pick.">
-      <div className="flex flex-col gap-3">
-        {PROBLEMS.map((g) => (
-          <div key={g.group}>
-            <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{g.group}</p>
-            <ul className="flex flex-col divide-y divide-line">
-              {g.items.map((it) => (
-                <li key={it.id}>
-                  <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : setStep(it.id))}
-                    className="flex min-h-14 w-full items-center gap-3 rounded-lg py-2 text-left active:bg-sunken">
-                    <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg', it.danger ? 'bg-critical-soft text-critical' : 'bg-[#eef2f7] text-navy')}><it.icon size={17} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14.5px] font-medium text-ink">{it.title}</span>
-                      <span className="block text-[12.5px] text-ink-3">{it.body}</span>
-                    </span>
-                    <IconChevronRight size={16} className="shrink-0 text-ink-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+    <Dialog open onClose={onClose} title="What’s stopping you?">
+      <ul className="flex flex-col divide-y divide-line">
+        {PROBLEMS.map((it) => (
+          <li key={it.id}>
+            <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : setStep(it.id))}
+              className="flex min-h-13 w-full items-center gap-3 rounded-lg py-2 text-left active:bg-sunken">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><it.icon size={17} /></span>
+              <span className="min-w-0 flex-1 text-[15px] font-medium text-ink">{it.title}</span>
+              {it.id === 'out_of_time'
+                ? <span className="shrink-0 text-[12.5px] text-ink-3">Next working day</span>
+                : <IconChevronRight size={16} className="shrink-0 text-ink-4" />}
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </Dialog>
   );
 }
