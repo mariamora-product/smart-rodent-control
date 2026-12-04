@@ -534,6 +534,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
     ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
     : sortOpen(mine.filter(isOpenWorkOrder)).sort((a, b) => +!!a.hold - +!!b.hold);
   const pos = siblings.findIndex((w) => w.id === wo.id);
+  const nextOpen = sortOpen(mine.filter((w) => isOpenWorkOrder(w) && !w.hold && w.id !== wo.id))[0];
   const go = (w?: WorkOrder) => w && navigate(`/field/${w.id}${fromMap ? '?from=map' : ''}`);
 
   return (
@@ -654,10 +655,18 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                 <Notice tone="warning">
                   <p className="font-medium">On hold · {HOLD_LABEL[wo.hold!.reason]}</p>
                   <p className="mt-0.5 text-ink-2">
-                    {wo.hold!.reason === 'parts' ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why. Resume it when you can carry on.'}
+                    {wo.hold!.reason === 'parts' ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why and can send it back to you.'}
                   </p>
                 </Notice>
-                <Button size="touch" className="w-full" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, actor); toast(`${wo.id} resumed`, { undo }); }}>Resume task</Button>
+                {/* What the operator needs now is the next job, not this one. */}
+                <Button variant="primary" size="touch" className="w-full" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>
+                  {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
+                </Button>
+                {/* Only when the blocker can clear on site (gate opened, problem solved); parts come back by themselves. */}
+                {wo.hold!.reason !== 'parts' && (
+                  <button type="button" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, actor); toast(`${wo.id} back in your to-do`, { undo }); }}
+                    className="min-h-11 rounded-lg text-[14px] font-medium text-navy active:bg-sunken">I can carry on now</button>
+                )}
               </div>
             ) : (
               <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact onCantFinish={() => setHolding(true)}
@@ -687,6 +696,8 @@ function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string
     const r = actions.holdWorkOrder(wo.id, reason, note, actor);
     if (!r.ok) return setError(r.error);
     onClose();
+    // Done with this one for now: back to the list, where the next task is on top and this one sits under On hold.
+    navigate('/field');
     toast(`${wo.id} on hold`, { undo });
   };
   return (
