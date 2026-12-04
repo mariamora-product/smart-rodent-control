@@ -184,7 +184,9 @@ function PushBanner({ opId }: { opId: string }) {
   return (
     <button key={push.id} type="button" onClick={() => { navigate(push.to); dismiss(); }} aria-live="polite" {...swipe}
       className="fixed inset-x-2 top-[max(8px,env(safe-area-inset-top))] z-[60] flex items-start gap-3 rounded-[18px] bg-white/95 p-3 text-left shadow-[0_10px_30px_rgba(0,0,0,0.25)] ring-1 ring-black/5 backdrop-blur md:absolute md:top-[52px] animate-[pushin_.35s_ease-out]">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-mint"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></span>
+      {/* iOS always shows the app's icon here, so it stays; it is the app icon (navy, like the favicon), with the symbol
+          filling the tile so the rat reads at this size. */}
+      <span className="flex size-[38px] shrink-0 items-center justify-center rounded-[9px] bg-navy"><img src="./brand/symbol-mint.png" alt="" className="w-[90%]" /></span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold text-ink">{push.title}</span><span className="text-[11.5px] text-ink-3">now</span></span>
         <span className="block text-[13px] leading-snug text-ink-2">{push.body}</span>
