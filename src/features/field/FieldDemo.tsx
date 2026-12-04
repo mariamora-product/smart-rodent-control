@@ -74,7 +74,7 @@ export function FieldTestEvents({ opId }: { opId: string }) {
   return (
     <>
       <button ref={btn} type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" aria-label="Test events" title="Test events"
-        className={clsx('flex size-11 items-center justify-center rounded-full border border-dashed text-[#c8cdd4] active:bg-white/10', open ? 'border-mint bg-white/10 text-mint' : 'border-white/30')}>
+        className={clsx('flex size-11 items-center justify-center rounded-xl border border-dashed text-[#c8cdd4] active:bg-white/10', open ? 'border-mint bg-white/10 text-mint' : 'border-white/30')}>
         <IconFlask size={18} />
       </button>
       {open && (
