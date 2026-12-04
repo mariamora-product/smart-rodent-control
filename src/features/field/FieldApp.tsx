@@ -5,10 +5,10 @@ import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
 import { isDayOff, nextWorkingStart } from '../../domain/workdays';
 import { downscaleImage } from '../../lib/image';
-import type { HoldReason, Priority, SparePart } from '../../domain/types';
+import type { HoldReason, PartRequest, Priority, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, HOLD_LABEL, PART_LABEL, PARTS, partsReady, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, HOLD_LABEL, PART_LABEL, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconUser, IconWrench, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -644,7 +644,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
         {holding && <CantFinishDialog wo={wo} actor={actor} onClose={() => setHolding(false)} />}
         {/* Assess, then document: condition (and any parts request) right after the checklist, photos last. */}
-        <ConditionSection wo={wo} actor={actor} editable={active} onCantFinish={() => setHolding(true)} />
+        <ConditionSection wo={wo} actor={actor} editable={active} />
         <PhotoSection wo={wo} actor={actor} editable={active} />
 
         {!closed ? (
@@ -715,14 +715,47 @@ function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string
 }
 
 /**
+ * A parts request as a status row inside Station condition: what was asked for, one item per line, and where it
+ * stands (waiting / ready to collect). No tinted box or link pair: the hold itself lives in the footer (Can't finish).
+ */
+function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => void }) {
+  const ready = req.status === 'ready';
+  return (
+    <div className="mt-2 border-t border-line pt-3">
+      <div className="flex items-center gap-3">
+        <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg', ready ? 'bg-healthy-soft text-healthy' : 'bg-[#dbe5f4] text-navy')}><IconWrench size={17} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14.5px] font-semibold text-ink">{ready ? 'Parts ready to collect' : 'Parts requested'}</p>
+          <p className="text-[12.5px] text-ink-3">{ready ? `Marked ready ${req.readyAt ? fmtTime(req.readyAt) : ''}` : `Sent ${fmtTime(req.at)} · waiting for your supervisor`}</p>
+        </div>
+      </div>
+      <ul className="mt-2.5 flex flex-col gap-1.5 pl-12">
+        {req.items.map((i) => (
+          <li key={i.part} className="flex items-center gap-2.5 text-[14px] text-ink">
+            <span className="tabular inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-sunken px-1.5 text-[12.5px] font-semibold text-ink-2">{i.qty}×</span>
+            {PART_LABEL[i.part]}
+          </li>
+        ))}
+      </ul>
+      {onCancel && (
+        <div className="mt-2 pl-12">
+          <button type="button" onClick={onCancel} className="-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-[13.5px] font-medium text-ink-2 active:bg-sunken">Cancel request</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Station condition: one question first ("Is the station in good condition?"). Only a "No" opens the spare-parts
  * picker, so a routine visit stays one tap. The request goes to the supervisor, who marks the parts ready.
  */
-function ConditionSection({ wo, actor, editable, onCantFinish }: { wo: WorkOrder; actor: string; editable: boolean; onCantFinish: () => void }) {
+function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
   const pending = pendingParts(wo);
   const ready = [...(wo.partRequests ?? [])].reverse().find((r) => r.status === 'ready');
   const empty = () => Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<SparePart, number>;
   const [qty, setQty] = useState(empty);
+  const [more, setMore] = useState(false);
   if (!editable && wo.stationOk === undefined && !pending && !ready) return null;
   const total = Object.values(qty).reduce((a, b) => a + b, 0);
   const bump = (p: SparePart, d: number) => setQty((q) => ({ ...q, [p]: Math.max(0, Math.min(9, q[p] + d)) }));
@@ -731,6 +764,7 @@ function ConditionSection({ wo, actor, editable, onCantFinish }: { wo: WorkOrder
     const r = actions.requestParts(wo.id, PARTS.map((p) => ({ part: p, qty: qty[p] })), actor);
     if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
     setQty(empty());
+    setMore(false);
     toast('Parts requested', { undo });
   };
   const answer = wo.stationOk === undefined ? '' : wo.stationOk ? 'yes' : 'no';
@@ -753,27 +787,17 @@ function ConditionSection({ wo, actor, editable, onCantFinish }: { wo: WorkOrder
         )}
       </div>
       {pending ? (
-        <Notice tone="info" className="mt-3">
-          <p className="font-medium">Parts requested · waiting for your supervisor</p>
-          <p className="mt-0.5 text-ink-2">{partsSummary(pending)}</p>
-          {editable && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4">
-              {/* The usual next step: without the parts the work can't be finished, so offer the hold right here. */}
-              <button type="button" onClick={onCantFinish} className="min-h-8 text-[13px] font-medium text-navy underline underline-offset-2">Can’t finish without them?</button>
-              <button type="button" onClick={() => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); }}
-                className="min-h-8 text-[13px] font-medium text-ink-2 underline underline-offset-2">Cancel request</button>
-            </div>
-          )}
-        </Notice>
+        <PartsStatus req={pending} onCancel={editable ? () => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); } : undefined} />
+      ) : editable && wo.stationOk === false && ready && !more ? (
+        // Parts are ready: show what to collect; asking for more is one tap away instead of the whole picker.
+        <>
+          <PartsStatus req={ready} />
+          <div className="mt-1 pl-12">
+            <button type="button" onClick={() => setMore(true)} className="-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-[13.5px] font-medium text-navy active:bg-sunken">Request more parts</button>
+          </div>
+        </>
       ) : editable && wo.stationOk === false ? (
         <div className="mt-2 border-t border-line pt-3">
-          {/* Parts already ready stay visible while the operator can still ask for more. */}
-          {ready && (
-            <Notice tone="success" className="mb-3">
-              <p className="font-medium">Parts ready to collect</p>
-              <p className="mt-0.5 text-ink-2">{partsSummary(ready)}</p>
-            </Notice>
-          )}
           <p className="text-[13px] text-ink-3">{ready ? 'Need anything else?' : 'Which spare parts do you need?'}</p>
           <ul className="mt-1 flex flex-col divide-y divide-line">
             {PARTS.map((p) => (
@@ -794,10 +818,7 @@ function ConditionSection({ wo, actor, editable, onCantFinish }: { wo: WorkOrder
           </Button>
         </div>
       ) : ready ? (
-        <Notice tone="success" className="mt-3">
-          <p className="font-medium">Parts ready to collect</p>
-          <p className="mt-0.5 text-ink-2">{partsSummary(ready)}</p>
-        </Notice>
+        <PartsStatus req={ready} />
       ) : null}
     </Card>
   );
