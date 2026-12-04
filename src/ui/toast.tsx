@@ -38,7 +38,7 @@ export function Toaster({ placement = 'bottom', className }: { placement?: 'bott
             {t.action && (
               <a href={t.action.href} onClick={() => dismiss(t.id)} className="px-1.5 font-medium text-mint hover:text-white">{t.action.label}</a>
             )}
-            <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className={clsx('grid size-11 shrink-0 place-items-center text-[#8591a0] hover:text-white', (t.undo || t.action) && '-ml-2')}><IconX size={14} /></button>
+            <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className={clsx('grid size-11 shrink-0 place-items-center text-[#8591a0] hover:text-white', (t.undo || t.action) && '-ml-2')}><IconX size={18} strokeWidth={2.2} /></button>
           </span>
         </div>
       ))}
