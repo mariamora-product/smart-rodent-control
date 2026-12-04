@@ -439,6 +439,12 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                         ) : (
                           <>
                             <PriorityBadge priority={w.priority} tip={false} />
+                            {/* Same photo count as the console's work-order list, in every state. */}
+                            {(w.photos?.length ?? 0) > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}>
+                                <IconImage size={14} strokeWidth={2} />{w.photos!.length}
+                              </span>
+                            )}
                             <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
                               {w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
                             </span>
