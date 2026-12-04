@@ -271,8 +271,17 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
       // She judged the station damaged; a whole housing isn't van stock, so she asked the depot for a housing and lid.
       // The task waits (on hold) and moves to the end of the next working day, when she'll have collected them.
       ...(found ? { stationOk: false, dueAt: fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(nextWorkingStart(now)))}T${SHIFT_END}`) } : {}),
-      ...(found ? { partRequests: [{ id: 'PR-seed-1', at: iso(found + 2 * 60_000), by: op.name, items: [{ part: 'housing' as const, qty: 1 }, { part: 'lid' as const, qty: 1 }], status: 'requested' as const }], hold: { reason: 'parts' as const, at: iso(found + 2 * 60_000), by: op.name } } : {}),
+      // For the demo the depot has already prepared them, so the whole flow can be tried: the pickup task is in her
+      // list, and marking it collected brings this task back.
+      ...(found ? { partRequests: [{ id: 'PR-seed-1', at: iso(found + 2 * 60_000), by: op.name, items: [{ part: 'housing' as const, qty: 1 }, { part: 'lid' as const, qty: 1 }], status: 'ready' as const, readyAt: iso(Math.min(now - 5 * 60_000, found + 20 * 60_000)), pickup: 'depot' as const }], hold: { reason: 'parts' as const, at: iso(found + 2 * 60_000), by: op.name } } : {}),
     });
+    if (found) {
+      workOrders.push({
+        id: 'WO-1003', kind: 'pickup', parentId: 'WO-1001', partsRequestId: 'PR-seed-1', stationId: offlineAlert.stationId,
+        title: 'Collect parts for WO-1001', assignedTo: op.id, priority: 'normal', status: 'assigned',
+        createdAt: iso(Math.min(now - 5 * 60_000, found + 20 * 60_000)), dueAt: nextWorkingStart(now), notes: [],
+      });
+    }
   }
   // A second stop in another part of her zone, so the field map shows two places, not one cluster.
   const firstArea = stations.find((x) => x.id === offlineAlert?.stationId)?.area;

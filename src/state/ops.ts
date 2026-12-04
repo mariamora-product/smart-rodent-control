@@ -118,13 +118,13 @@ function fresh(now = Date.now()): OpsState {
   return {
     ...s,
     activity: [{ id: 'EV-1', at: s.seededAt, text: 'Station network synced', kind: 'system' }],
-    seq: { alert: s.alerts.length + 1, wo: 1003, evt: 2 },
+    seq: { alert: s.alerts.length + 1, wo: 1 + Math.max(1002, ...s.workOrders.map((w) => Number(w.id.slice(3)) || 0)), evt: 2 },
   };
 }
 
 export const opsStore = createStore<OpsState>(() => fresh(), {
   key: 'src-ops-state',
-  version: 13,
+  version: 14,
   pick: (s) => s,
   // Sensor timestamps are relative to when the network was seeded. After a long
   // break they would all read as hours without a check-in (offline), so a
