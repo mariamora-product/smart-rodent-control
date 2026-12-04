@@ -362,24 +362,40 @@ export const actions = {
   markPartsReady(woId: string, reqId: string, by = SUPERVISOR, pickup: PartsPickup = 'depot'): Result {
     const wo = opsStore.get().workOrders.find((w) => w.id === woId);
     if (!wo) return { ok: false, error: 'Work order not found.' };
-    opsStore.set((s) => ({
-      workOrders: s.workOrders.map((w) => {
-        if (w.id !== woId) return w;
-        // Collecting is a step of this task, not a task of its own: it goes first in the checklist.
-        const alertType = s.alerts.find((a) => a.id === w.alertId)?.type as AlertType | undefined;
-        const list = w.checklist ?? defaultChecklist(alertType);
-        const stepId = `collect-${reqId}`;
-        const checklist = pickup === 'depot' && !list.some((c) => c.id === stepId)
-          ? [{ id: stepId, label: `Collect the parts at the depot`, done: false }, ...list] : list;
-        return {
+    const at = iso();
+    opsStore.set((s) => {
+      // At the depot: collecting is its own stop, so it becomes a small task of its own for the same operator.
+      const pickupTask: WorkOrder | null = pickup === 'depot' && wo.assignedTo ? {
+        id: `WO-${s.seq.wo}`, kind: 'pickup', parentId: woId, partsRequestId: reqId, stationId: wo.stationId,
+        title: `Collect parts for ${woId}`, assignedTo: wo.assignedTo, priority: wo.priority, status: 'assigned',
+        createdAt: at, dueAt: wo.dueAt, notes: [],
+      } : null;
+      const workOrders = s.workOrders.map((w) => (w.id === woId
+        ? {
           ...w,
-          checklist,
-          partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: iso(), pickup } : r)),
-          // On hold only for the parts: they're ready, so the task goes back to the operator's to-do.
-          ...(w.hold?.reason === 'parts' ? { hold: undefined } : {}),
-        };
-      }),
-      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId} (${PICKUP_LABEL[pickup].toLowerCase()})` }),
+          partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: at, pickup } : r)),
+          // Delivered or in the van: back to the to-do now. At the depot: once they're collected.
+          ...(w.hold?.reason === 'parts' && !pickupTask ? { hold: undefined } : {}),
+        }
+        : w));
+      return {
+        workOrders: pickupTask ? [...workOrders, pickupTask] : workOrders,
+        ...log({ ...s, seq: pickupTask ? { ...s.seq, wo: s.seq.wo + 1 } : s.seq }, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId} (${PICKUP_LABEL[pickup].toLowerCase()})${pickupTask ? `: ${pickupTask.id} to collect them` : ''}` }, at),
+      };
+    });
+    return { ok: true, value: undefined };
+  },
+
+  /** Pickup done: the parts are in the van, the station task goes back to the operator's to-do. */
+  collectParts(pickupId: string, by: string): Result {
+    const p = opsStore.get().workOrders.find((w) => w.id === pickupId);
+    if (!p || p.kind !== 'pickup') return { ok: false, error: 'Pickup not found.' };
+    const at = iso();
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === pickupId
+        ? { ...w, status: 'completed' as const, startedAt: w.startedAt ?? at, completedAt: at }
+        : w.id === p.parentId && w.hold?.reason === 'parts' ? { ...w, hold: undefined } : w)),
+      ...log(s, { kind: 'work_order', workOrderId: p.parentId, stationId: p.stationId, text: `${by} collected the parts for ${p.parentId}` }, at),
     }));
     return { ok: true, value: undefined };
   },

@@ -24,7 +24,8 @@ const onTime = (w: WorkOrder) => !w.dueAt || Date.parse(w.completedAt!) <= Date.
 
 export function operationsMetrics(wos: WorkOrder[], alerts: Alert[], operators: Operator[], now: number, days = 14): OperationsMetrics {
   const from = now - days * 86_400_000;
-  const done = wos.filter((w) => w.status === 'completed' && w.completedAt && Date.parse(w.completedAt) >= from);
+  // Parts pickups are errands, not station work: they stay out of the work metrics.
+  const done = wos.filter((w) => !w.kind && w.status === 'completed' && w.completedAt && Date.parse(w.completedAt) >= from);
   const dispatch = wos
     .filter((w) => w.alertId && Date.parse(w.createdAt) >= from)
     .map((w) => {

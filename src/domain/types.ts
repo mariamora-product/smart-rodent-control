@@ -102,6 +102,10 @@ export interface WorkOrder {
   review?: WorkOrderReview;
   /** Blocked today (no access, not safe, out of time): still the operator's, rescheduled by them. */
   blocked?: WorkOrderBlock;
+  /** 'pickup': collect spare parts at the depot for another task (parentId). Not station work: kept out of work metrics. */
+  kind?: 'pickup';
+  parentId?: string;
+  partsRequestId?: string;
 }
 
 /** Waiting on someone else: parts from the supervisor, or a second person / equipment. Leaves the to-do until resolved. */

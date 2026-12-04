@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { Select } from '../../ui/Select';
@@ -107,14 +107,24 @@ type Push = { id: number; title: string; body: string; to: string };
 function PushBanner({ opId }: { opId: string }) {
   const wos = useOps((s) => s.workOrders);
   const stations = useOps((s) => s.stations);
-  const prev = useRef<Map<string, { ready: number; hold: boolean; review: boolean }> | null>(null);
+  const prev = useRef<Map<string, { ready: number; hold?: string; review: boolean }> | null>(null);
   const [push, setPush] = useState<Push | null>(null);
   useEffect(() => {
     const mine = wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w));
-    const now = new Map(mine.map((w) => [w.id, { ready: (w.partRequests ?? []).filter((r) => r.status === 'ready').length, hold: !!w.hold, review: !!w.review }]));
+    const now = new Map(mine.map((w) => [w.id, { ready: (w.partRequests ?? []).filter((r) => r.status === 'ready').length, hold: w.hold?.reason, review: !!w.review }]));
     const before = prev.current;
     prev.current = now;
     if (!before) return; // first render: nothing is news
+    // Pickups first: 'parts ready to collect' is the news (the station task's own change follows from it).
+    for (const w of mine) {
+      const b = before.get(w.id);
+      if (!b && w.kind === 'pickup') {
+        const parent = wos.find((x) => x.id === w.parentId);
+        const r = parent?.partRequests?.find((x) => x.id === w.partsRequestId);
+        setPush({ id: Date.now(), title: 'Parts ready to collect', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.parentId}, at the depot.`, to: `/field/${w.id}` });
+        return;
+      }
+    }
     for (const w of mine) {
       const b = before.get(w.id);
       const st = stations.find((x) => x.id === w.stationId)?.name ?? w.stationId;
@@ -126,7 +136,8 @@ function PushBanner({ opId }: { opId: string }) {
         setPush({ id: Date.now(), title: 'Parts ready', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.id}: ${where}.`, to: `/field/${w.id}` });
         return;
       }
-      if ((b.review && !now1.review) || (b.hold && !now1.hold && now1.ready === b.ready)) {
+      // Only the supervisor's decisions are news; a parts hold ending follows the operator's own pickup.
+      if ((b.review && !now1.review) || (b.hold && b.hold !== 'parts' && !now1.hold)) {
         setPush({ id: Date.now(), title: 'Back in your to-do', body: `${w.id} · ${w.title}`, to: `/field/${w.id}` });
         return;
       }
@@ -195,7 +206,7 @@ function FieldMap({ opId }: { opId: string }) {
   const wos = useOps((s) => s.workOrders);
   const views = useStationViews();
   const now = useNow();
-  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold && !w.review))
+  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold && !w.review && !w.kind))
     .map((w) => ({ w, st: views.find((v) => v.id === w.stationId)! }))
     .filter((x) => x.st);
   const [sel, setSel] = useState<string | undefined>(stops[0]?.st.id);
@@ -306,7 +317,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
   const wos = useOps((s) => s.workOrders);
   const now = useNow();
   const mine = wos.filter((w) => w.assignedTo === opId);
-  const done = mine.filter((w) => w.status === 'completed');
+  const done = mine.filter((w) => w.status === 'completed' && !w.kind); // pickups aren't station work
   const open = mine.filter(isOpenWorkOrder).length;
   const monday = weekStartKey(now);
   const week = weekStats(done, monday, now);
@@ -411,7 +422,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
   const next = open[0];
   const dayOff = isDayOff(now);
   const resumeLabel = new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(nextWorkingStart(now)));
-  const nextStation = stations.find((s) => s.id === next?.stationId);
+  const nextStation = next?.kind === 'pickup' ? { name: DEPOT.name } : stations.find((s) => s.id === next?.stationId);
   const totalToday = open.length + doneToday.length;
   const list = tab === 'todo' ? [...open, ...held] : mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
 
@@ -485,7 +496,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-[15px] font-semibold text-ink">{w.title}</p>
-                          <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}</p>
+                          <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink-3"><span className="font-mono">{w.id}</span> · {w.kind === 'pickup' ? DEPOT.name : st?.name}</p>
                         </div>
                         {w.status !== 'completed' && (
                           <span className="flex shrink-0 flex-col items-end gap-1">
@@ -587,6 +598,61 @@ function dayLine(done: number, total: number, dayOff: boolean) {
   return `${done * 2 === total ? 'Halfway there.' : done * 2 > total ? 'Almost there.' : 'Good start.'} ${rest}`;
 }
 
+/** A parts pickup: where, what, and one action. Collected sends the station task back to the to-do. */
+function PickupDetail({ wo, actor }: { wo: WorkOrder; actor: string }) {
+  const parent = useOps((s) => s.workOrders.find((w) => w.id === wo.parentId));
+  const req = parent?.partRequests?.find((r) => r.id === wo.partsRequestId);
+  const station = useOps((s) => s.stations.find((x) => x.id === parent?.stationId));
+  const closed = wo.status === 'completed' || wo.status === 'cancelled';
+  const collect = () => {
+    const undo = undoPoint();
+    const r = actions.collectParts(wo.id, actor);
+    if (!r.ok) return toast(r.error, { tone: 'error' });
+    navigate(parent ? `/field/${parent.id}` : '/field');
+    toast(`Parts collected · ${parent?.title ?? 'the task'} is ready to finish`, { undo });
+  };
+  return (
+    <>
+      <BackBar persistent label="Tasks" onBack={() => navigate('/field')}><span className="pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span></BackBar>
+      <main className="flex flex-1 flex-col gap-3 px-3 py-3">
+        <Card as="section" className="p-4">
+          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><span className="text-[12.5px] text-ink-3">Parts pickup</span></div>
+          <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
+          {parent && <p className="mt-1 text-[13px] text-ink-3">For <Link to={`/field/${parent.id}`} className="font-medium text-navy underline underline-offset-2">{parent.title}</Link>{station ? ` · ${station.name}` : ''}</p>}
+        </Card>
+        <Card as="section" className="p-4">
+          <SectionTitle>Where</SectionTitle>
+          <p className="mt-2 text-[15px] font-semibold">{DEPOT.name}</p>
+          <p className="text-[13px] text-ink-3">Open {DEPOT.hours}</p>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${DEPOT.lat},${DEPOT.lng}`} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'touch', 'mt-3 w-full')}>
+            <IconPin size={16} />Navigate in Maps
+          </a>
+        </Card>
+        {req && (
+          <Card as="section" className="p-4">
+            <SectionTitle>What to collect</SectionTitle>
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {req.items.map((i) => (
+                <li key={i.part} className="flex items-center gap-2.5 text-[14.5px]">
+                  <span className="tabular inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-sunken px-1.5 text-[12.5px] font-semibold text-ink-2">{i.qty}×</span>{PART_LABEL[i.part]}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        <div className="flex-1" />
+        {!closed ? (
+          <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:pb-[24px]">
+            <Button variant="primary" size="touch" className="w-full" onClick={collect}><IconCheck size={16} />Collected</Button>
+          </section>
+        ) : (
+          <Notice tone="success"><p className="font-semibold">Collected {wo.completedAt && fmtTime(wo.completedAt)}</p></Notice>
+        )}
+      </main>
+    </>
+  );
+}
+
 function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const fromMap = useRoute().params.get('from') === 'map';
   const wo = useOps((s) => s.workOrders.find((w) => w.id === id));
@@ -597,6 +663,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const [holding, setHolding] = useState(false);
   const opId = useOps((s) => s.operators.find((o) => o.name === actor)?.id);
   const mine = all.filter((w) => w.assignedTo === opId);
+  if (wo?.kind === 'pickup') return <PickupDetail wo={wo} actor={actor} />;
   if (!wo || !st) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
   const maps = `https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lng}`;
   const checklist = wo.checklist ?? defaultChecklist(alert?.type);
@@ -948,6 +1015,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
  */
 function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => void }) {
   const ready = req.status === 'ready';
+  const pickupTask = useOps((s) => s.workOrders.find((w) => w.kind === 'pickup' && w.partsRequestId === req.id));
   return (
     <div className="mt-2 border-t border-line pt-3">
       <div className="flex items-center gap-3">
@@ -969,9 +1037,9 @@ function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => voi
         <div className="mt-3 rounded-lg bg-canvas px-3 py-2.5">
           <p className="text-[13.5px] font-medium text-ink">{DEPOT.name}</p>
           <p className="text-[12.5px] text-ink-3">Open {DEPOT.hours}</p>
-          <a href={`https://www.google.com/maps/search/?api=1&query=${DEPOT.lat},${DEPOT.lng}`} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'touch', 'mt-2.5 w-full')}>
-            <IconPin size={16} />Navigate to the depot
-          </a>
+          {pickupTask && pickupTask.status !== 'completed' ? (
+            <Link to={`/field/${pickupTask.id}`} className={buttonClass('secondary', 'touch', 'mt-2.5 w-full')}>Open pickup task · {pickupTask.id}</Link>
+          ) : pickupTask ? <p className="mt-1.5 text-[12.5px] font-medium text-healthy">Collected</p> : null}
         </div>
       )}
       {/* A real touch button (full width, 44 px), not a text link: it is easy to hit with a thumb and reads as an action. */}
