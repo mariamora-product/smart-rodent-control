@@ -50,8 +50,8 @@ export function FieldApp() {
   const deviceScale = useDeviceScale();
   // Every screen opens at its top (the scroll area is shared between screens, so it would keep the last position).
   const scroller = useRef<HTMLDivElement>(null);
-  const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub === 'updates' ? 'updates' : sub ? 'detail' : 'tasks';
-  const tabs = screen === 'tasks' || screen === 'map' || screen === 'updates' || screen === 'profile';
+  const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub ? 'detail' : 'tasks';
+  const tabs = screen === 'tasks' || screen === 'map' || screen === 'profile';
   useEffect(() => { scroller.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [screen, sub]);
 
   return (
@@ -68,7 +68,6 @@ export function FieldApp() {
             {screen === 'signin' ? <SignIn onSignIn={signIn} />
               : screen === 'profile' ? <Profile opId={op!.id} onSignOut={signOut} />
               : screen === 'map' ? <FieldMap opId={op!.id} />
-              : screen === 'updates' ? <UpdatesScreen />
               : screen === 'detail' ? <TaskDetail id={sub!} actor={op!.name} />
               : <TaskList opId={op!.id} opName={op!.name} />}
           </div>
@@ -195,59 +194,18 @@ function PushBanner({ opId }: { opId: string }) {
   );
 }
 
-/** The operator's recent updates (today and yesterday) whose task still exists. */
-function useRecentUpdates() {
-  const items = useStore(updatesStore, (s) => s.items);
-  const wos = useOps((s) => s.workOrders);
-  const cutoff = Date.now() - 2 * 24 * 3_600_000;
-  const recent = items.filter((u) => u.at >= cutoff && wos.some((w) => u.to.endsWith(`/${w.id}`)));
-  return { recent, unread: recent.filter((u) => !u.read).length };
-}
-
 /**
- * Updates tab: what the supervisor sent (new tasks, parts ready, tasks sent back), today and yesterday. A tab, not a
- * bell in the header: it sits in thumb reach and the count shows on the tab, as in native apps. Opening it marks all read.
+ * Tasks the supervisor changed that the operator hasn't opened since (a push they may have missed): the task list
+ * marks them, and opening the task clears it. The list is the inbox; there is no separate notifications screen.
  */
-function UpdatesScreen() {
-  const { recent } = useRecentUpdates();
-  // Mark read on open, but keep this visit's "new" dots so the operator still sees what was new.
-  const [fresh] = useState(() => new Set(recent.filter((u) => !u.read).map((u) => u.id)));
-  // Runs on every render while the tab is open, so a push that arrives here is read at once; it only writes when needed.
-  useEffect(() => { if (updatesStore.get().items.some((u) => !u.read)) updatesStore.set((s) => ({ items: s.items.map((u) => (u.read ? u : { ...u, read: true })) })); });
-  const today = new Date().toDateString();
-  return (
-    <>
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 px-4 pb-3 pt-2 backdrop-blur">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">Updates</h1>
-        <p className="text-[13px] text-ink-3">From your supervisor, today and yesterday</p>
-      </header>
-      {recent.length === 0 ? (
-        // Same empty state as the other tabs (illustration, title, one line), not a pale icon tile that disappears on the canvas.
-        <div className="flex flex-1 flex-col justify-center">
-          <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-updates.svg`.replace('//illustrations', '/illustrations')}
-            title="Nothing new" body="New tasks and parts ready show up here." />
-        </div>
-      ) : (
-        <ul className="mx-4 mt-3 flex flex-col divide-y divide-line rounded-xl bg-surface px-3 shadow-[0_1px_2px_rgba(10,35,66,0.06)] ring-1 ring-line">
-          {recent.map((u) => (
-            <li key={u.id}>
-              {/* No icon per row: it was the same bell on every update and said nothing the title doesn't. The unread
-                  dot sits in its own gutter, so titles stay aligned whether or not they're new. */}
-              <Link to={u.to} className="relative flex min-h-16 w-full flex-col py-3 pl-4 text-left active:bg-sunken">
-                {fresh.has(u.id) && <span aria-label="New" className="absolute left-0.5 top-[19px] size-2 rounded-full bg-[#e5372f]" />}
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-[14.5px] font-medium text-ink">{u.title}</span>
-                  <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span>
-                </span>
-                <span className="block text-[13px] leading-snug text-ink-2">{u.body}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
+function useUnseenTasks() {
+  const items = useStore(updatesStore, (s) => s.items);
+  return new Set(items.filter((u) => !u.read).map((u) => u.to.split('/').pop()!));
 }
+const markTaskSeen = (woId: string) => {
+  if (updatesStore.get().items.some((u) => !u.read && u.to.endsWith(`/${woId}`)))
+    updatesStore.set((s) => ({ items: s.items.map((u) => (!u.read && u.to.endsWith(`/${woId}`) ? { ...u, read: true } : u)) }));
+};
 
 /** Desktop-only phone status bar: time, signal, wifi, battery, around the camera island. */
 function StatusBar({ dark }: { dark: boolean }) {
@@ -266,12 +224,10 @@ function StatusBar({ dark }: { dark: boolean }) {
 }
 
 /** The app's main sections, as an iOS-style tab bar. */
-function TabBar({ active }: { active: 'tasks' | 'map' | 'updates' | 'profile' }) {
-  const { unread } = useRecentUpdates();
+function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
   const items = [
     { id: 'tasks', to: '/field', label: 'Tasks', Icon: IconClipboard },
     { id: 'map', to: '/field/map', label: 'Map', Icon: IconMap },
-    { id: 'updates', to: '/field/updates', label: 'Updates', Icon: IconBell },
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
@@ -280,19 +236,13 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'updates' | 'profile' })
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="relative isolate mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
-          <Link key={id} to={to} aria-current={active === id ? 'page' : undefined} aria-label={id === 'updates' && unread ? `Updates, ${unread} new` : undefined}
+          <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
             className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
             <TabGlow on={active === id} />
             {/* The sidebar's mint marker (3 px thick, a bit longer than in the sidebar so it reads on a horizontal bar), turned to sit on the bar's top edge. */}
             {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-mint" />}
             {/* Solid colour, not white at 55 % alpha: with alpha, strokes that overlap (map folds, joins) show darker seams. */}
-            <span className="relative">
-              <Icon size={22} strokeWidth={2.1} className={active === id ? undefined : 'text-[#919caa]'} />
-              {/* Unread count as an iOS tab badge: red with white text, on the icon's top-right corner. */}
-              {id === 'updates' && unread > 0 && active !== id && (
-                <span aria-hidden className="tabular absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-[#e5372f] px-1 text-center text-[11px] font-semibold leading-[18px] text-white ring-2 ring-navy">{unread}</span>
-              )}
-            </span>
+            <Icon size={22} strokeWidth={2.1} className={active === id ? undefined : 'text-[#919caa]'} />
             {label}
           </Link>
         ))}
@@ -514,6 +464,7 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
   const stations = useOps((s) => s.stations);
   const now = useNow();
   const [tab, setTab] = useState<'todo' | 'done'>('todo');
+  const unseen = useUnseenTasks();
   const mine = wos.filter((w) => w.assignedTo === opId);
   // Tasks sent for review (can't be done) wait on the supervisor: they leave the operator's list.
   const allOpen = sortOpen(mine.filter((w) => isOpenWorkOrder(w) && !w.review));
@@ -597,7 +548,11 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="truncate text-[15px] font-semibold text-ink">{w.title}</p>
+                          {/* Changed by the supervisor and not opened since: the same red dot as an unread push. */}
+                          <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                            {unseen.has(w.id) && <span aria-label="New" className="size-2 shrink-0 rounded-full bg-[#e5372f]" />}
+                            <span className="truncate">{w.title}</span>
+                          </p>
                           <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink-3"><span className="font-mono">{w.id}</span> · {w.kind === 'pickup' ? DEPOT.name : st?.name}</p>
                         </div>
                         {w.status !== 'completed' && (
@@ -764,6 +719,8 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const all = useOps((s) => s.workOrders);
   const [holding, setHolding] = useState(false);
   const opId = useOps((s) => s.operators.find((o) => o.name === actor)?.id);
+  // Opening the task is reading what changed: its "new" mark in the list clears.
+  useEffect(() => { markTaskSeen(id); }, [id]);
   const mine = all.filter((w) => w.assignedTo === opId);
   if (wo?.kind === 'pickup') return <PickupDetail wo={wo} actor={actor} />;
   if (!wo || !st) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
