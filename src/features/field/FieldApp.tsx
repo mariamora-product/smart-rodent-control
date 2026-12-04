@@ -542,6 +542,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
     : sortOpen(mine.filter(isOpenWorkOrder)).sort((a, b) => +!!a.hold - +!!b.hold);
   const pos = siblings.findIndex((w) => w.id === wo.id);
   const nextOpen = sortOpen(mine.filter((w) => isOpenWorkOrder(w) && !w.hold && w.id !== wo.id))[0];
+  const resume = () => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, actor); toast(`${wo.id} back in your to-do`, { undo }); };
   const go = (w?: WorkOrder) => w && navigate(`/field/${w.id}${fromMap ? '?from=map' : ''}`);
 
   return (
@@ -662,14 +663,20 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                     {wo.hold!.reason === 'parts' ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why and can send it back to you.'}
                   </p>
                 </Notice>
-                {/* What the operator needs now is the next job, not this one. */}
-                <Button variant="primary" size="touch" className="w-full" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>
-                  {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
-                </Button>
-                {/* Only when the blocker can clear on site (gate opened, problem solved); parts come back by themselves. */}
-                {wo.hold!.reason !== 'parts' && (
-                  <button type="button" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, actor); toast(`${wo.id} back in your to-do`, { undo }); }}
-                    className="min-h-11 rounded-lg text-[14px] font-medium text-navy active:bg-sunken">I can carry on now</button>
+                {/* Opening a held task on purpose usually means "can I carry on?": resuming leads when the blocker can
+                    clear on site. Waiting for parts can't be resumed by the operator alone, so there Next task leads. */}
+                {wo.hold!.reason === 'parts' ? (
+                  <>
+                    <Button variant="primary" size="touch" className="w-full" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>
+                      {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
+                    </Button>
+                    <button type="button" onClick={resume} className="min-h-11 rounded-lg text-[14px] font-medium text-navy active:bg-sunken">I have the parts now</button>
+                  </>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button variant="primary" size="touch" className="flex-1" onClick={resume}>Resume task</Button>
+                    <Button size="touch" className="flex-1" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>{nextOpen ? 'Next task' : 'Back to tasks'}</Button>
+                  </div>
                 )}
               </div>
             ) : (
