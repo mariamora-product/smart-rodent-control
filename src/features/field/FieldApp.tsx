@@ -922,14 +922,14 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   );
 }
 
-type Problem = 'no_access' | 'out_of_time' | 'parts' | 'help' | 'cant';
+type Problem = 'no_access' | 'out_of_time' | 'help' | 'cant';
 
-// One flat list, one line each: the operator reads five short answers, not groups and explanations.
+// One flat list, one line each: four short answers, not groups and explanations. Parts aren't here: they're handled
+// in Station condition (fitted from the van, or requested from the depot, which puts the task on hold by itself).
 // Each step then says what happens next.
 const PROBLEMS: { id: Problem; title: string; icon: typeof IconClock }[] = [
   { id: 'no_access', title: 'Can’t get to it', icon: IconLock },
   { id: 'out_of_time', title: 'Out of time today', icon: IconClock },
-  { id: 'parts', title: 'Need parts', icon: IconWrench },
   { id: 'help', title: 'Need help or equipment', icon: IconUsers },
   { id: 'cant', title: 'Can’t be done', icon: IconBan },
 ];
@@ -970,13 +970,6 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
     const r = actions.requestReview(wo.id, why, note, actor);
     if (!r.ok) return setError(r.error);
     done(`${wo.id} sent to your supervisor`, undo);
-  };
-  const toPicker = () => {
-    // Parts: straight to the picker in Station condition, where the operator logs them from the van or asks the depot.
-    const s0 = start(); if (!s0.ok) return setError(s0.error);
-    actions.setStationOk(wo.id, false);
-    onClose();
-    setTimeout(() => document.getElementById(`condition-${wo.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
   const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
@@ -1047,10 +1040,10 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
 
   return (
     <Dialog open onClose={onClose} title="What’s stopping you?">
-      <ul className="flex flex-col divide-y divide-line">
+      <ul className="flex flex-col gap-1">
         {PROBLEMS.map((it) => (
           <li key={it.id}>
-            <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : it.id === 'parts' ? toPicker() : setStep(it.id))}
+            <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : setStep(it.id))}
               className="flex min-h-13 w-full items-center gap-3 rounded-lg py-2 text-left active:bg-sunken">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><it.icon size={17} /></span>
               <span className="min-w-0 flex-1 text-[15px] font-medium text-ink">{it.title}</span>
