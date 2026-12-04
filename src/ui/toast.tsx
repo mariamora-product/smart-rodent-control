@@ -28,14 +28,18 @@ export function Toaster({ placement = 'bottom', className }: { placement?: 'bott
             {t.tone === 'error' ? <IconX size={12} /> : <IconCheck size={12} />}
           </span>
           <span className="flex-1">{t.text}</span>
-          {t.undo && (
-            <button type="button" onClick={() => { t.undo!(); dismiss(t.id); toast('Undone', { tone: 'info' }); }}
-              className="-my-1 min-h-8 rounded-md px-1.5 font-medium text-mint hover:text-white">Undo</button>
-          )}
-          {t.action && (
-            <a href={t.action.href} onClick={() => dismiss(t.id)} className="font-medium text-mint hover:text-white">{t.action.label}</a>
-          )}
-          <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className="-my-3 -mr-3 grid size-11 shrink-0 place-items-center text-[#8591a0] hover:text-white"><IconX size={14} /></button>
+          {/* Undo and close sit together as one group: no flex gap between them, and the close button's 44 px touch
+              area overlaps the space instead of adding to it, so the two read as a pair. */}
+          <span className="-my-3 -mr-3 flex shrink-0 items-center">
+            {t.undo && (
+              <button type="button" onClick={() => { t.undo!(); dismiss(t.id); toast('Undone', { tone: 'info' }); }}
+                className="min-h-8 rounded-md px-1.5 font-medium text-mint hover:text-white">Undo</button>
+            )}
+            {t.action && (
+              <a href={t.action.href} onClick={() => dismiss(t.id)} className="px-1.5 font-medium text-mint hover:text-white">{t.action.label}</a>
+            )}
+            <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className={clsx('grid size-11 shrink-0 place-items-center text-[#8591a0] hover:text-white', (t.undo || t.action) && '-ml-2')}><IconX size={14} /></button>
+          </span>
         </div>
       ))}
     </div>
