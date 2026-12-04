@@ -231,17 +231,15 @@ function UpdatesScreen() {
         <ul className="mx-4 mt-3 flex flex-col divide-y divide-line rounded-xl bg-surface px-3 shadow-[0_1px_2px_rgba(10,35,66,0.06)] ring-1 ring-line">
           {recent.map((u) => (
             <li key={u.id}>
-              <Link to={u.to} className="flex min-h-16 w-full items-start gap-3 py-3 text-left active:bg-sunken">
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><IconBell size={16} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[14.5px] font-medium text-ink">
-                      {fresh.has(u.id) && <span aria-label="New" className="size-2 shrink-0 rounded-full bg-[#e5372f]" />}{u.title}
-                    </span>
-                    <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span>
-                  </span>
-                  <span className="block text-[13px] leading-snug text-ink-2">{u.body}</span>
+              {/* No icon per row: it was the same bell on every update and said nothing the title doesn't. The unread
+                  dot sits in its own gutter, so titles stay aligned whether or not they're new. */}
+              <Link to={u.to} className="relative flex min-h-16 w-full flex-col py-3 pl-4 text-left active:bg-sunken">
+                {fresh.has(u.id) && <span aria-label="New" className="absolute left-0.5 top-[19px] size-2 rounded-full bg-[#e5372f]" />}
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-[14.5px] font-medium text-ink">{u.title}</span>
+                  <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span>
                 </span>
+                <span className="block text-[13px] leading-snug text-ink-2">{u.body}</span>
               </Link>
             </li>
           ))}
