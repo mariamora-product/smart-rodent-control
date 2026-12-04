@@ -936,7 +936,8 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
     setMore(false);
     toast('Parts requested', { undo });
   };
-  const answer = wo.stationOk === undefined ? '' : wo.stationOk ? 'yes' : 'no';
+  // Most stations are fine: the answer starts at Yes, and the operator only changes it when something is wrong.
+  const answer = wo.stationOk === false ? 'no' : 'yes';
   return (
     <Card as="section" id={`condition-${wo.id}`} className="scroll-mt-16 p-4">
       <SectionTitle>Station condition</SectionTitle>
@@ -945,13 +946,12 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
         {editable && !pending ? (
           <Select aria-label="Is the station in good condition?" value={answer} className="!h-10 w-[120px] shrink-0 text-[14px]"
             onChange={(e) => actions.setStationOk(wo.id, e.target.value === 'yes')}>
-            <option value="" disabled>Choose</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
           </Select>
         ) : (
           <span className={clsx('shrink-0 text-[14px]', wo.stationOk === false ? 'font-medium text-attention' : 'text-ink-2')}>
-            {answer === 'yes' ? 'Yes' : answer === 'no' ? 'No' : 'Not checked'}
+            {answer === 'yes' ? 'Yes' : 'No'}
           </span>
         )}
       </div>
