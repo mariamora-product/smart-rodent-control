@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 {active && <span aria-hidden="true" className="absolute -left-3 top-1.5 hidden h-6 w-[3px] rounded-r-full bg-mint lg:block" />}
-                <Icon className={active ? 'text-mint' : 'text-white/45 group-hover:text-white/80'} />
+                <Icon className={active ? 'text-mint' : 'text-[#788697] group-hover:text-[#ced3d9]'} />
                 <span className="sr-only lg:not-sr-only">{n.label}</span>
                 {n.badge && openWos > 0 && (
                   <span className="tabular absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-mint px-1 text-center text-[11px] font-semibold leading-[18px] text-navy ring-2 ring-navy lg:static lg:ml-auto lg:min-w-0 lg:px-1.5 lg:leading-normal lg:ring-0" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
@@ -133,7 +133,7 @@ function MobileTabBar({ openWos }: { openWos: number }) {
             {/* iOS convention: selected tab in the tint colour (mint), outline icon; others muted outlines. */}
             {active && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-mint" />}
             <span className="relative flex items-center justify-center">
-              <Icon size={22} strokeWidth={2.1} />
+              <Icon size={22} strokeWidth={2.1} className={active ? undefined : 'text-[#919caa]'} />
               {n.badge && openWos > 0 && (
                 <span className="tabular absolute -right-3.5 -top-2 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy" aria-label={`${openWos} alerts to dispatch`}>{openWos}</span>
               )}

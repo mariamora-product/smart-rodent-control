@@ -34,7 +34,7 @@ export function Toaster({ placement = 'bottom' }: { placement?: 'bottom' | 'top'
           {t.action && (
             <a href={t.action.href} onClick={() => dismiss(t.id)} className="font-medium text-mint hover:text-white">{t.action.label}</a>
           )}
-          <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className="-my-3 -mr-3 grid size-11 shrink-0 place-items-center text-white/50 hover:text-white"><IconX size={14} /></button>
+          <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className="-my-3 -mr-3 grid size-11 shrink-0 place-items-center text-[#8591a0] hover:text-white"><IconX size={14} /></button>
         </div>
       ))}
     </div>

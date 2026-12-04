@@ -63,9 +63,10 @@ export function FieldApp() {
           <span aria-hidden className={clsx("pointer-events-none absolute bottom-2 left-1/2 z-30 hidden h-[5px] w-[134px] -translate-x-1/2 rounded-full md:block", tabs ? "bg-white/70" : "bg-ink/80")} />
         </div>
       </div>
-      {/* Demo navigation, outside the app itself: under it on a phone, in the top corners on a computer. */}
+      {/* Demo navigation, outside the app itself: only on a computer, in the top corners. On a phone the app fills the
+          screen like the real thing; the logo on the task list still leads back to the demo start. */}
       {!IS_FIELD_APP && (
-        <nav aria-label="Demo" className={clsx("flex justify-center gap-2 px-4 pb-6 pt-3 md:pointer-events-none md:fixed md:inset-x-0 md:top-0 md:justify-between md:p-6", tabs && "mb-[calc(56px+env(safe-area-inset-bottom))] md:mb-0")}>
+        <nav aria-label="Demo" className="pointer-events-none fixed inset-x-0 top-0 hidden justify-between p-6 md:flex">
           <Link to="/start" className={DEMO_LINK}><IconChevronLeft size={15} />Demo start</Link>
           <Link to="/overview" className={DEMO_LINK}>Supervisor console<IconChevronRight size={15} /></Link>
         </nav>
@@ -116,7 +117,8 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
             <TabGlow on={active === id} />
             {/* The sidebar's mint marker (3 px thick, a bit longer than in the sidebar so it reads on a horizontal bar), turned to sit on the bar's top edge. */}
             {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-mint" />}
-            <Icon size={22} strokeWidth={2.1} />
+            {/* Solid colour, not white at 55 % alpha: with alpha, strokes that overlap (map folds, joins) show darker seams. */}
+            <Icon size={22} strokeWidth={2.1} className={active === id ? undefined : 'text-[#919caa]'} />
             {label}
           </Link>
         ))}
@@ -175,7 +177,7 @@ function FieldMap({ opId }: { opId: string }) {
   );
 }
 
-const DEMO_LINK = 'pointer-events-auto inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[13px] font-medium text-ink-2 ring-1 ring-line-strong hover:bg-surface md:text-white/75 md:ring-white/15 md:hover:bg-white/10 md:hover:text-white';
+const DEMO_LINK = 'pointer-events-auto inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[13px] font-medium text-white/75 ring-1 ring-white/15 hover:bg-white/10 hover:text-white';
 
 function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
   return (
@@ -472,7 +474,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
 function DayStat({ icon, label, value, warn }: { icon: React.ReactNode; label: string; value: number; warn?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.07] px-3 py-2">
-      <span className={clsx('flex size-7 items-center justify-center rounded-lg', warn ? 'bg-coral-300/20 text-coral-300' : 'bg-white/10 text-white/75')}>{icon}</span>
+      <span className={clsx('flex size-7 items-center justify-center rounded-lg', warn ? 'bg-coral-300/20 text-coral-300' : 'bg-white/10 text-[#c8cdd4]')}>{icon}</span>
       <span className="text-[13px] text-white/70">{label}</span>
       <span className={clsx('tabular ml-auto text-[18px] font-semibold', warn ? 'text-coral-300' : 'text-white')}>{value}</span>
     </div>
