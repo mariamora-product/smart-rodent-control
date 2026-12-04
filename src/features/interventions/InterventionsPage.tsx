@@ -11,7 +11,7 @@ import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
 import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime } from '../../lib/time';
-import { actions, undoPoint, HOLD_LABEL, REVIEW_LABEL, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
@@ -245,7 +245,8 @@ export function InterventionsPage() {
                           </div>
                           <span className="flex shrink-0 flex-col items-end gap-1">
                             <WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />
-                            {w.review ? <span className="whitespace-nowrap text-[11.5px] font-medium text-attention">{REVIEW_LABEL[w.review.reason]}</span>
+                            {w.blocked ? <span className={clsx('whitespace-nowrap text-[11.5px] font-medium', w.blocked.reason === 'unsafe' ? 'text-critical' : 'text-attention')}>{BLOCK_LABEL[w.blocked.reason]}</span>
+                              : w.review ? <span className="whitespace-nowrap text-[11.5px] font-medium text-attention">{REVIEW_LABEL[w.review.reason]}</span>
                               : w.hold ? <span className="whitespace-nowrap text-[11.5px] font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
                               : pendingParts(w) && <span className="flex items-center gap-1 text-[11.5px] text-ink-3"><IconWrench size={12} />Waiting for parts</span>}
                           </span>
@@ -280,7 +281,8 @@ export function InterventionsPage() {
                         </td>
                         <td className="truncate text-ink-2">{st?.name}<div className="truncate font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
                         <td><PriorityBadge priority={w.priority} /></td>
-                        <td><WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />{w.review ? <span className="mt-0.5 block text-[11.5px] font-medium text-attention">{REVIEW_LABEL[w.review.reason]}</span>
+                        <td><WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />{w.blocked ? <span className={clsx('mt-0.5 block text-[11.5px] font-medium', w.blocked.reason === 'unsafe' ? 'text-critical' : 'text-attention')}>{BLOCK_LABEL[w.blocked.reason]}</span>
+                          : w.review ? <span className="mt-0.5 block text-[11.5px] font-medium text-attention">{REVIEW_LABEL[w.review.reason]}</span>
                           : w.hold ? <span className="mt-0.5 block text-[11.5px] font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
                           : pendingParts(w) && <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-ink-3"><IconWrench size={12} />Waiting for parts</span>}{overdue && <span className="mt-0.5 block text-[11.5px] font-medium text-critical @[60rem]:hidden">Overdue</span>}</td>
                         <td>{op(w.assignedTo) ? <span className="inline-flex items-center gap-2" title={op(w.assignedTo)!.name}><Avatar initials={op(w.assignedTo)!.initials} />{/* With the detail open the pane narrows: initials only (full name on hover) and no time column; overdue moves under the status. */}<span className="hidden whitespace-nowrap @[60rem]:inline">{op(w.assignedTo)!.name}</span></span> : <span className="text-attention">Unassigned</span>}</td>

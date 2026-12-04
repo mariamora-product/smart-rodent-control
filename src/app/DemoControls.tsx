@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
 import { actions, undoPoint } from '../state/ops';
 import { navigate } from '../lib/router';
-import { IconActivity, IconDroplet, IconPlay, IconSignalOff, IconSmartphone } from '../ui/icons';
+import { IconActivity, IconDroplet, IconSignalOff } from '../ui/icons';
 import { DemoFooter } from './DemoFooter';
 import { toast } from '../ui/toast';
 
@@ -68,8 +68,8 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
       </ul>
       <DemoFooter
         links={[
-          { label: 'Demo start', body: 'The screen to choose a role.', icon: IconPlay, onClick: () => { onClose(); navigate('/start'); } },
-          { label: 'Field app', body: 'What the operator sees on the phone.', icon: IconSmartphone, onClick: () => { onClose(); navigate('/field'); } },
+          { label: 'Demo start', onClick: () => { onClose(); navigate('/start'); } },
+          { label: 'Field app', onClick: () => { onClose(); navigate('/field'); } },
         ]}
         onReset={() => { const undo = undoPoint(); actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info', undo }); navigate('/overview'); }}
       />

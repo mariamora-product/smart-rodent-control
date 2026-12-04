@@ -4,7 +4,7 @@ import type { AlertType, Priority, Severity } from '../../domain/types';
 import { isOpenWorkOrder } from '../../domain/rules';
 import { navigate } from '../../lib/router';
 import { actions, pendingParts, undoPoint, useOps } from '../../state/ops';
-import { IconClipboard, IconFlask, IconMonitor, IconPlay, IconWrench } from '../../ui/icons';
+import { IconClipboard, IconFlask, IconWrench } from '../../ui/icons';
 import { DemoFooter } from '../../app/DemoFooter';
 import { toast } from '../../ui/toast';
 
@@ -99,8 +99,8 @@ export function FieldTestEvents({ opId }: { opId: string }) {
           </ul>
           <DemoFooter
             links={[
-              { label: 'Demo start', body: 'The screen to choose a role.', icon: IconPlay, onClick: () => { close(); navigate('/start'); } },
-              { label: 'Supervisor console', body: 'The back office for the same data.', icon: IconMonitor, onClick: () => { close(); navigate('/overview'); } },
+              { label: 'Demo start', onClick: () => { close(); navigate('/start'); } },
+              { label: 'Supervisor console', onClick: () => { close(); navigate('/overview'); } },
             ]}
             onReset={() => { const undo = undoPoint(); actions.resetDemo(); close(); toast('Data reset', { tone: 'info', undo }); navigate('/field'); }}
           />

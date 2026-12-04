@@ -5,12 +5,12 @@ import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
 import { isDayOff, nextWorkingStart } from '../../domain/workdays';
 import { downscaleImage } from '../../lib/image';
-import type { HoldReason, PartRequest, Priority, ReturnBy, ReviewReason, SparePart } from '../../domain/types';
+import type { BlockReason, HoldReason, PartRequest, Priority, RetryWhen, ReviewReason, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, HOLD_LABEL, REVIEW_LABEL, RETURN_LABEL, PART_LABEL, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconUser, IconWrench, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { Select } from '../../ui/Select';
@@ -330,7 +330,9 @@ const dayKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: LOC
 const todayLabel = () => new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
 function sortOpen(list: WorkOrder[]) {
+  // Blocked tasks the operator will retry another time go last, so 'Continue' points at work that can happen now.
   return [...list].sort((a, b) =>
+    Number(!!a.blocked) - Number(!!b.blocked) ||
     Number(b.status === 'in_progress') - Number(a.status === 'in_progress') ||
     PRI_RANK[a.priority] - PRI_RANK[b.priority] ||
     (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
@@ -462,6 +464,11 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                             {/* On hold, the due time means nothing (the work can't be done yet): the reason takes its place. */}
                             {w.hold ? (
                               <span className="ml-auto shrink-0 font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
+                            ) : w.blocked ? (
+                              // Blocked today: why, and when the operator said they'd retry.
+                              <span className={clsx('ml-auto shrink-0 font-medium', w.blocked.reason === 'unsafe' ? 'text-critical' : 'text-attention')}>
+                                {BLOCK_LABEL[w.blocked.reason]} · {w.blocked.retry === 'next_day' ? 'next working day' : 'later today'}
+                              </span>
                             ) : (
                               <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
                                 {w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
@@ -655,7 +662,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           </ul>
         </Card>
 
-        {holding && <FinishLaterDialog wo={wo} actor={actor} onClose={() => setHolding(false)} />}
+        {holding && <ProblemSheet wo={wo} actor={actor} onClose={() => setHolding(false)} />}
         {/* Assess, then document: condition (and any parts request) right after the checklist, photos last. */}
         <ConditionSection wo={wo} actor={actor} editable={active} />
         <PhotoSection wo={wo} actor={actor} editable={active} />
@@ -697,7 +704,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                 )}
               </div>
             ) : (
-              <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact onCantFinish={() => setHolding(true)}
+              <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact onLater={() => navigate('/field')} onProblem={() => setHolding(true)}
                 completeBlocker={left > 0 ? `Complete unlocks when the checklist is done (${left} step${left > 1 ? 's' : ''} left).` : null} />
             )}
           </section>
@@ -712,100 +719,169 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   );
 }
 
+type Problem = 'no_access' | 'unsafe' | 'out_of_time' | 'parts' | 'help' | 'cant';
+
+const PROBLEMS: { group: string; items: { id: Problem; title: string; body: string; icon: typeof IconClock; danger?: boolean }[] }[] = [
+  { group: 'Blocked today', items: [
+    { id: 'no_access', title: 'Can’t get to it', body: 'Locked, blocked, flooded', icon: IconLock },
+    { id: 'unsafe', title: 'Not safe right now', body: 'Weather, traffic, hazard', icon: IconAlert, danger: true },
+    { id: 'out_of_time', title: 'Out of time today', body: 'Moves to the next working day', icon: IconClock },
+  ] },
+  { group: 'Missing something', items: [
+    { id: 'parts', title: 'Parts', body: 'Comes back when they’re ready', icon: IconWrench },
+    { id: 'help', title: 'A second person or equipment', body: 'Your supervisor arranges it', icon: IconUsers },
+  ] },
+  { group: 'Can’t be done', items: [
+    { id: 'cant', title: 'Missing, destroyed, not needed', body: 'Your supervisor decides', icon: IconBan },
+  ] },
+];
+
 /**
- * Finish later: pause with a reason and when the operator can come back (Save for later). A quiet link at the
- * bottom covers the rare case: the task can't be done at all, so it goes to the supervisor to decide.
+ * "Can't complete it?": what actually stops the work, grouped by what happens next. One tap picks the case; the
+ * second step asks only what that case needs (nothing at all for Out of time). Breaks need none of this: Continue later.
  */
-function FinishLaterDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
+function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
   const requested = !!pendingParts(wo);
-  const [mode, setMode] = useState<'later' | 'cant'>('later');
-  const [reason, setReason] = useState<HoldReason>(requested ? 'parts' : 'no_access');
-  const [returnBy, setReturnBy] = useState<ReturnBy>(requested ? 'parts' : 'next_visit');
+  const [step, setStep] = useState<Problem | null>(null);
+  const [retry, setRetry] = useState<RetryWhen>('next_day');
   const [why, setWhy] = useState<ReviewReason>('missing');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const photos = useOps((s) => s.workOrders.find((w) => w.id === wo.id)?.photos?.length ?? 0);
-
+  const done = (msg: string, undo: () => void) => { onClose(); navigate('/field'); toast(msg, { undo }); };
   const start = () => (wo.status === 'assigned' ? actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor }) : { ok: true as const, value: undefined });
-  const saveLater = () => {
-    if (reason === 'other' && !note.trim()) return setError('Say what stopped the work.');
+
+  const block = (reason: BlockReason, when: RetryWhen) => {
+    const undo = undoPoint();
+    const r = actions.blockWorkOrder(wo.id, reason, when, note, actor);
+    if (!r.ok) return setError(r.error);
+    done(when === 'next_day' ? `${wo.id} moved to the next working day` : `${wo.id} moved to later today`, undo);
+  };
+  const hold = (reason: HoldReason) => {
+    if (reason === 'help' && !note.trim()) return setError('Say what you need.');
     const undo = undoPoint();
     const s0 = start(); if (!s0.ok) return setError(s0.error);
-    const r = actions.holdWorkOrder(wo.id, reason, note, actor, returnBy);
+    const r = actions.holdWorkOrder(wo.id, reason, note, actor);
     if (!r.ok) return setError(r.error);
-    onClose();
-    // Done with this one for now: back to the list, where the next task is on top and this one sits under On hold.
-    navigate('/field');
-    toast(`${wo.id} saved for later`, { undo });
+    done(reason === 'parts' ? `${wo.id} waiting for parts` : `${wo.id} sent to your supervisor`, undo);
   };
-  const sendToSupervisor = () => {
+  const review = () => {
     if (!note.trim()) return setError('Say what you found, for your supervisor.');
     const undo = undoPoint();
     const r = actions.requestReview(wo.id, why, note, actor);
     if (!r.ok) return setError(r.error);
+    done(`${wo.id} sent to your supervisor`, undo);
+  };
+  const toPicker = () => {
+    // Not in the van: open the parts picker in Station condition.
+    const s0 = start(); if (!s0.ok) return setError(s0.error);
+    actions.setStationOk(wo.id, false);
     onClose();
-    navigate('/field');
-    toast(`${wo.id} sent to your supervisor`, { undo });
+    setTimeout(() => document.getElementById(`condition-${wo.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
   const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
     try { const url = await downscaleImage(f); const r = actions.addPhoto(wo.id, url, actor); if (!r.ok) toast(r.error, { tone: 'error' }); } catch (err) { toast((err as Error).message, { tone: 'error' }); }
   };
-
-  const Option = ({ on, children, onClick, disabled, hint }: { on: boolean; children: React.ReactNode; onClick: () => void; disabled?: boolean; hint?: string }) => (
-    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => { onClick(); setError(null); }}
-      className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px] disabled:cursor-not-allowed disabled:text-ink-3', on ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
-      <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-navy' : 'border-ink-4')}>{on && <span className="size-2.5 rounded-full bg-navy" />}</span>
-      {children}
-      {hint && <span className="ml-auto text-[12px] font-normal text-ink-3">{hint}</span>}
-    </button>
+  const back = <Button onClick={() => { setStep(null); setNote(''); setError(null); }}>Back</Button>;
+  const noteField = (placeholder: string) => (
+    <Textarea aria-label="Note for your supervisor" rows={2} className="mt-3" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder={placeholder} />
   );
+  const err = error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>;
 
-  if (mode === 'cant') {
+  if (step === 'no_access' || step === 'unsafe') {
     return (
-      <Dialog open onClose={onClose} title="This task can’t be done?"
-        description="Your supervisor decides what happens next: close it or send it back to you."
-        footer={<><Button onClick={() => { setMode('later'); setError(null); }}>Back</Button><Button variant="primary" onClick={sendToSupervisor}>Send to supervisor</Button></>}>
-        <div role="radiogroup" aria-label="What did you find?" className="flex flex-col gap-2">
-          {(['missing', 'destroyed', 'not_needed', 'other'] as const).map((r) => <Option key={r} on={why === r} onClick={() => setWhy(r)}>{REVIEW_LABEL[r]}</Option>)}
+      <Dialog open onClose={onClose} title={step === 'unsafe' ? 'Not safe right now' : 'Can’t get to it'}
+        description={step === 'unsafe' ? 'Your supervisor sees it flagged. Don’t take any risks.' : 'The task stays yours and moves to when you’ll try again.'}
+        footer={<>{back}<Button variant="primary" onClick={() => block(step, retry)}>Save</Button></>}>
+        <p className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">Try again</p>
+        <div role="radiogroup" aria-label="Try again" className="flex flex-wrap gap-2">
+          {(['later_today', 'next_day'] as const).map((b) => (
+            <button key={b} type="button" role="radio" aria-checked={retry === b} onClick={() => setRetry(b)}
+              className={clsx('min-h-11 rounded-full border px-4 text-[14px]', retry === b ? 'border-navy bg-navy font-medium text-white' : 'border-line-strong text-ink')}>{b === 'later_today' ? 'Later today' : 'Next working day'}</button>
+          ))}
         </div>
-        <Textarea aria-label="What you found" rows={2} className="mt-3" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="What you found (required)" />
+        {noteField(step === 'unsafe' ? 'What’s the risk? (optional)' : 'Gate locked, car parked on it… (optional)')}
+        {err}
+      </Dialog>
+    );
+  }
+  if (step === 'parts') {
+    return requested ? (
+      <Dialog open onClose={onClose} title="Wait for the parts?" description={`Requested: ${partsSummary(pendingParts(wo)!)}. The task comes back to your to-do when your supervisor marks them ready.`}
+        footer={<>{back}<Button variant="primary" onClick={() => hold('parts')}>Wait for parts</Button></>}>
+        {noteField('Anything your supervisor should know (optional)')}
+        {err}
+      </Dialog>
+    ) : (
+      <Dialog open onClose={onClose} title="Do you have them in the van?" description="Check before asking: it saves a second trip."
+        footer={back}>
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" size="touch" className="w-full" onClick={onClose}>Yes, carry on</Button>
+          <Button size="touch" className="w-full" onClick={toPicker}>No, request them</Button>
+        </div>
+        {err}
+      </Dialog>
+    );
+  }
+  if (step === 'help') {
+    return (
+      <Dialog open onClose={onClose} title="A second person or equipment" description="Your supervisor arranges it and sends the task back to you."
+        footer={<>{back}<Button variant="primary" onClick={() => hold('help')}>Send to supervisor</Button></>}>
+        {noteField('What do you need? Ladder, boat, a second pair of hands… (required)')}
+        {err}
+      </Dialog>
+    );
+  }
+  if (step === 'cant') {
+    return (
+      <Dialog open onClose={onClose} title="This task can’t be done?" description="Your supervisor decides what happens next: close it or send it back to you."
+        footer={<>{back}<Button variant="primary" onClick={review}>Send to supervisor</Button></>}>
+        <div role="radiogroup" aria-label="What did you find?" className="flex flex-col gap-2">
+          {(['missing', 'destroyed', 'not_needed', 'other'] as const).map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={why === r} onClick={() => setWhy(r)}
+              className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px]', why === r ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
+              <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full border-2', why === r ? 'border-navy' : 'border-ink-4')}>{why === r && <span className="size-2.5 rounded-full bg-navy" />}</span>
+              {REVIEW_LABEL[r]}
+            </button>
+          ))}
+        </div>
+        {noteField('What you found (required)')}
         <Button size="touch" className="mt-3 w-full" onClick={() => photoInput.current?.click()} disabled={photos >= 3}>
           <IconCamera size={16} />{photos ? `Add a photo (${photos} added)` : 'Add a photo (recommended)'}
         </Button>
         <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onPhoto} />
-        {error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>}
+        {err}
       </Dialog>
     );
   }
 
   return (
-    <Dialog open onClose={onClose} title="Finish this task later?"
-      description="It keeps the steps you’ve done and comes back to your to-do."
-      footer={<><Button onClick={onClose}>Back</Button><Button variant="primary" onClick={saveLater}>Save for later</Button></>}>
-      <p className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">Why</p>
-      <div role="radiogroup" aria-label="Why" className="flex flex-col gap-2">
-        {(['parts', 'no_access', 'other'] as const).map((r) => (
-          // Waiting for parts only makes sense once they're requested: otherwise nobody would ever mark them ready.
-          <Option key={r} on={reason === r} disabled={r === 'parts' && !requested} hint={r === 'parts' ? (requested ? 'Request sent' : 'Request parts first') : undefined}
-            onClick={() => { setReason(r); if (r === 'parts') setReturnBy('parts'); else if (returnBy === 'parts') setReturnBy('next_visit'); }}>{HOLD_LABEL[r]}</Option>
+    <Dialog open onClose={onClose} title="What’s stopping you?" description="Your supervisor sees what you pick.">
+      <div className="flex flex-col gap-3">
+        {PROBLEMS.map((g) => (
+          <div key={g.group}>
+            <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">{g.group}</p>
+            <ul className="flex flex-col divide-y divide-line">
+              {g.items.map((it) => (
+                <li key={it.id}>
+                  <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : setStep(it.id))}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-lg py-2 text-left active:bg-sunken">
+                    <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg', it.danger ? 'bg-critical-soft text-critical' : 'bg-[#eef2f7] text-navy')}><it.icon size={17} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14.5px] font-medium text-ink">{it.title}</span>
+                      <span className="block text-[12.5px] text-ink-3">{it.body}</span>
+                    </span>
+                    <IconChevronRight size={16} className="shrink-0 text-ink-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
-      <p className="mb-2 mt-4 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">When can you come back?</p>
-      <div role="radiogroup" aria-label="When can you come back?" className="flex flex-wrap gap-2">
-        {(reason === 'parts' ? (['parts'] as const) : (['later_today', 'next_visit'] as const)).map((b) => (
-          <button key={b} type="button" role="radio" aria-checked={returnBy === b} onClick={() => setReturnBy(b)}
-            className={clsx('min-h-11 rounded-full border px-4 text-[14px]', returnBy === b ? 'border-navy bg-navy font-medium text-white' : 'border-line-strong text-ink')}>{RETURN_LABEL[b]}</button>
-        ))}
-      </div>
-      <Textarea aria-label="Note for your supervisor" rows={2} className="mt-4" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }}
-        placeholder={reason === 'other' ? 'What stopped the work? (required)' : 'Anything your supervisor should know (optional)'} />
-      {error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>}
-      {/* The rare case, kept out of the action bar: one tap away, worded as an exception. */}
-      <button type="button" onClick={() => { setMode('cant'); setNote(''); setError(null); }}
-        className="mt-3 min-h-11 w-full rounded-lg text-[14px] font-medium text-navy active:bg-sunken">It can’t be done at all?</button>
     </Dialog>
   );
 }
@@ -862,7 +938,7 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
   };
   const answer = wo.stationOk === undefined ? '' : wo.stationOk ? 'yes' : 'no';
   return (
-    <Card as="section" className="p-4">
+    <Card as="section" id={`condition-${wo.id}`} className="scroll-mt-16 p-4">
       <SectionTitle>Station condition</SectionTitle>
       <div className="mt-2 flex min-h-12 items-center justify-between gap-3">
         <span className="text-[14.5px]">Is the station in good condition?</span>

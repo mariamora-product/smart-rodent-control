@@ -100,9 +100,23 @@ export interface WorkOrder {
   hold?: WorkOrderHold;
   /** Can't be done at all (station missing, destroyed…): the operator sent it to the supervisor to decide. */
   review?: WorkOrderReview;
+  /** Blocked today (no access, not safe, out of time): still the operator's, rescheduled by them. */
+  blocked?: WorkOrderBlock;
 }
 
-export type HoldReason = 'parts' | 'no_access' | 'other';
+/** Waiting on someone else: parts from the supervisor, or a second person / equipment. Leaves the to-do until resolved. */
+export type HoldReason = 'parts' | 'help' | 'no_access' | 'other';
+
+export type BlockReason = 'no_access' | 'unsafe' | 'out_of_time';
+export type RetryWhen = 'later_today' | 'next_day';
+
+export interface WorkOrderBlock {
+  reason: BlockReason;
+  retry: RetryWhen;
+  note?: string;
+  at: string;
+  by: string;
+}
 export type ReturnBy = 'later_today' | 'next_visit' | 'parts';
 
 export interface WorkOrderHold {

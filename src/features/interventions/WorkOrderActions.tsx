@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fmtDateTime, fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { actions, undoPoint, HOLD_LABEL, REVIEW_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
+import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
@@ -19,7 +19,7 @@ export function defaultResolution(alertType?: string): ResolutionAction {
  * Lifecycle controls shared by the supervisor drawer and the field app.
  * Only valid next steps are rendered; the domain layer validates again.
  */
-export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFinish }: { wo: WorkOrder; actor: string; compact?: boolean; completeBlocker?: string | null; onCantFinish?: () => void }) {
+export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater, onProblem }: { wo: WorkOrder; actor: string; compact?: boolean; completeBlocker?: string | null; onLater?: () => void; onProblem?: () => void }) {
   const operators = useOps((s) => s.operators);
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo.alertId));
   const [mode, setMode] = useState<null | 'complete' | 'close' | 'cancel'>(null);
@@ -134,6 +134,12 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to start it from the field app.
         </p>
       )}
+      {!compact && wo.blocked && (
+        <Notice tone={wo.blocked.reason === 'unsafe' ? 'error' : 'warning'}>
+          <p className="font-medium">{BLOCK_LABEL[wo.blocked.reason]} · retry {wo.blocked.retry === 'next_day' ? 'next working day' : 'later today'}</p>
+          <p className="mt-0.5 text-ink-2">Reported by {wo.blocked.by} ({fmtDateTime(wo.blocked.at)}){wo.blocked.note ? `: ${wo.blocked.note}` : '.'} The due time moved to match.</p>
+        </Notice>
+      )}
       {!compact && wo.review && (
         <Notice tone="warning">
           <p className="font-medium">Needs review · {REVIEW_LABEL[wo.review.reason]}</p>
@@ -154,7 +160,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
           )}
         </Notice>
       )}
-      {!compact && wo.status === 'in_progress' && !fieldDone && !wo.hold && !wo.review && (
+      {!compact && wo.status === 'in_progress' && !fieldDone && !wo.hold && !wo.review && !wo.blocked && (
         <p className="text-[12.5px] text-ink-3">
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to finish the checklist
           {wo.checklist?.length ? ` (${wo.checklist.filter((c) => c.done).length}/${wo.checklist.length})` : ''}. It closes from the field app.
@@ -171,8 +177,9 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
           </Button>
         )}
         {/* Field only: the second way out of a task, besides Complete (pause, or flag that it can't be done). */}
-        {compact && (wo.status === 'assigned' || wo.status === 'in_progress') && onCantFinish && (
-          <Button variant="secondary" size="touch" className="flex-1" onClick={onCantFinish}>Finish later</Button>
+        {/* Continue later: just leave; progress is kept and the task waits under Continue on the home. */}
+        {compact && (wo.status === 'assigned' || wo.status === 'in_progress') && onLater && (
+          <Button variant="secondary" size="touch" className="flex-1" onClick={onLater}>Continue later</Button>
         )}
         {!compact && wo.status === 'in_progress' && !fieldDone && !wo.review && (
           <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button variant="secondary" onClick={() => { setError(null); setMode('close'); }}>Close without evidence</Button></Tooltip>
@@ -185,6 +192,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
       {/* Complete stays disabled until the checklist is done; this line says why, always visible (grey, not an error). */}
       {completeBlocker && <p id={`blocker-${wo.id}`} className="text-[12.5px] text-ink-3">{completeBlocker}</p>}
+      {/* Something actually stops the work: a quiet link, kept apart from the two everyday choices above. */}
+      {compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress') && (
+        <button type="button" onClick={onProblem} className="min-h-11 self-center rounded-lg px-3 text-[14px] font-medium text-navy underline underline-offset-2 active:bg-sunken">Can’t complete it?</button>
+      )}
     </div>
   );
 }
