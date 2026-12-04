@@ -336,6 +336,22 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
     const w = [...history].reverse().find((x) => x.title === title);
     if (w?.startedAt) w.photos = [samplePhoto(name, Date.parse(w.startedAt) + after * 60_000, OPERATORS.find((o) => o.id === w.assignedTo)?.name ?? 'Operator')];
   }
+  // Lotte (the field-app demo operator) also has photos on her own recent work, so her Completed list shows them.
+  const PHOTO_FOR: Record<string, string> = {
+    'Refill bait inserts': 'bait-consumed', 'Replace battery': 'battery-swap',
+    'Investigate elevated activity': 'activity-droppings', 'Routine station check': 'station-in-place',
+  };
+  const lotte = OPERATORS.find((o) => o.id === 'op-1');
+  if (lotte) {
+    const hers = history.filter((w) => w.assignedTo === lotte.id && w.startedAt && w.completedAt && !w.photos)
+      .sort((x, y) => y.completedAt!.localeCompare(x.completedAt!)).slice(0, 2);
+    hers.forEach((w, i) => {
+      const t0 = Date.parse(w.startedAt!), t1 = Date.parse(w.completedAt!);
+      w.photos = i === 0
+        ? [samplePhoto('station-open-bait', t0 + 4 * 60_000, lotte.name), samplePhoto(PHOTO_FOR[w.title] ?? 'station-in-place', t1 - 3 * 60_000, lotte.name)]
+        : [samplePhoto(PHOTO_FOR[w.title] ?? 'station-in-place', t1 - 3 * 60_000, lotte.name)];
+    });
+  }
   workOrders.push(...history);
 
   return { stations, alerts, workOrders, operators: OPERATORS, seededAt: iso(now) };
