@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { useStore } from '../../lib/store';
 import { addUpdate, updatesStore, type Push } from './updates';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, holdLabel, openPickupFor, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconBell, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -601,7 +601,7 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
                         {w.status !== 'completed' && (
                           <span className="flex shrink-0 flex-col items-end gap-1">
                             <WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />
-                            {partsReady(w) && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
+                            {partsReady(w) && !w.hold && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
                           </span>
                         )}
                       </div>
@@ -630,7 +630,7 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
                             )}
                             {/* On hold, the due time means nothing (the work can't be done yet): the reason takes its place. */}
                             {w.hold ? (
-                              <span className="ml-auto shrink-0 font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
+                              <span className="ml-auto shrink-0 font-medium text-attention">{holdLabel(w, wos)}</span>
                             ) : w.blocked ? (
                               // Blocked today: why, and when the operator said they'd retry.
                               <span className={clsx('ml-auto shrink-0 font-medium', w.blocked.reason === 'unsafe' ? 'text-critical' : 'text-attention')}>
@@ -771,8 +771,12 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const onHold = !!wo.hold;
   const inReview = !!wo.review;
   const active = wo.status === 'in_progress' && !onHold && !inReview;
+  // Waiting for parts only blocks Complete: on site, the rest of the checklist, photos and condition stay open.
+  const partsWait = wo.hold?.reason === 'parts';
+  const working = active || (wo.status === 'in_progress' && partsWait && !inReview);
+  const pickup = partsWait ? openPickupFor(wo, all) : undefined;
   const closed = wo.status === 'completed' || wo.status === 'cancelled';
-  const canTick = active || (wo.status === 'assigned' && !inReview);
+  const canTick = working || (wo.status === 'assigned' && !inReview);
   // Step through the same list the operator came from: today's open tasks, or the completed ones.
   const siblings = closed
     ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
@@ -887,8 +891,8 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
         {holding && <ProblemSheet wo={wo} actor={actor} onClose={() => setHolding(false)} />}
         {/* Assess, then document: condition (and any parts request) right after the checklist, photos last. */}
-        <ConditionSection wo={wo} actor={actor} editable={active} />
-        <PhotoSection wo={wo} actor={actor} editable={active} />
+        <ConditionSection wo={wo} actor={actor} editable={working} />
+        <PhotoSection wo={wo} actor={actor} editable={working} />
 
         {!closed ? (
           <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:pb-[24px]">
@@ -905,18 +909,24 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
             ) : onHold ? (
               <div className="flex flex-col gap-2">
                 <Notice tone="warning">
-                  <p className="font-medium">On hold · {HOLD_LABEL[wo.hold!.reason]}</p>
+                  <p className="font-medium">On hold · {pickup ? `Waiting on ${pickup.id}` : HOLD_LABEL[wo.hold!.reason]}</p>
                   <p className="mt-0.5 text-ink-2">
-                    {wo.hold!.reason === 'parts' ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why and can send it back to you.'}
+                    {pickup ? 'Collect the parts at the depot. This task comes back to your to-do when you mark them collected.'
+                      : partsWait ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why and can send it back to you.'}
                   </p>
                 </Notice>
                 {/* Opening a held task on purpose usually means "can I carry on?": resuming leads when the blocker can
                     clear on site. Waiting for parts can't be resumed by the operator alone, so there Next task leads. */}
                 {wo.hold!.reason === 'parts' ? (
                   <>
-                    <Button variant="primary" size="touch" className="w-full" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>
-                      {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
-                    </Button>
+                    {/* The parts are ready at the depot: the next step is the pickup, so it leads. */}
+                    {pickup ? (
+                      <Link to={`/field/${pickup.id}`} className={buttonClass('primary', 'touch', 'w-full')}>Open pickup task · {pickup.id}<IconChevronRight size={16} /></Link>
+                    ) : (
+                      <Button variant="primary" size="touch" className="w-full" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>
+                        {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
+                      </Button>
+                    )}
                     <button type="button" onClick={resume} className="min-h-11 rounded-lg text-[14px] font-medium text-navy active:bg-sunken">I have the parts now</button>
                   </>
                 ) : (
@@ -1108,7 +1118,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
  * A parts request as a status row inside Station condition: what was asked for, one item per line, and where it
  * stands (waiting / ready to collect). No tinted box or link pair: the hold itself lives in the footer (Can't finish).
  */
-function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => void }) {
+function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; onCancel?: () => void; pickupLink?: boolean }) {
   const ready = req.status === 'ready';
   const pickupTask = useOps((s) => s.workOrders.find((w) => w.kind === 'pickup' && w.partsRequestId === req.id));
   return (
@@ -1132,7 +1142,7 @@ function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => voi
         <div className="mt-3 rounded-lg bg-canvas px-3 py-2.5">
           <p className="text-[13.5px] font-medium text-ink">{DEPOT.name}</p>
           <p className="text-[12.5px] text-ink-3">Open {DEPOT.hours}</p>
-          {pickupTask && pickupTask.status !== 'completed' ? (
+          {pickupTask && pickupTask.status !== 'completed' ? (pickupLink &&
             <Link to={`/field/${pickupTask.id}`} className={buttonClass('secondary', 'touch', 'mt-2.5 w-full')}>Open pickup task · {pickupTask.id}</Link>
           ) : pickupTask ? <p className="mt-1.5 text-[12.5px] font-medium text-healthy">Collected</p> : null}
         </div>
@@ -1162,7 +1172,7 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
     if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
     setQty(empty());
     setMore(false);
-    toast('Parts requested', { undo });
+    toast(`Parts requested · ${wo.id} on hold until they’re ready`, { undo });
   };
   // Most stations are fine: the answer starts at Yes, and the operator only changes it when something is wrong.
   const answer = wo.stationOk === false ? 'no' : 'yes';
@@ -1188,7 +1198,8 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
       ) : editable && wo.stationOk === false && ready && !more ? (
         // Parts are ready: show what to collect; asking for more is one tap away instead of the whole picker.
         <>
-          <PartsStatus req={ready} />
+          {/* On hold for the pickup, the footer already leads to it: no second button here. */}
+          <PartsStatus req={ready} pickupLink={!wo.hold} />
           <Button size="touch" className="mt-3 w-full" onClick={() => setMore(true)}><IconWrench size={16} />Request more parts</Button>
         </>
       ) : editable && wo.stationOk === false ? (

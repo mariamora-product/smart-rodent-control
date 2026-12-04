@@ -37,6 +37,19 @@ export const HOLD_LABEL: Record<HoldReason, string> = {
   no_access: 'No access to the station',
   other: 'Other reason',
 };
+/** The open pickup task a held task depends on (parts ready at the depot, not collected yet). */
+export const openPickupFor = (w: WorkOrder, all: WorkOrder[]) =>
+  all.find((p) => p.kind === 'pickup' && p.parentId === w.id && p.status !== 'completed' && p.status !== 'cancelled');
+/**
+ * Why a task is on hold, as shown in lists. Waiting for parts turns into "collect them" once the supervisor has them
+ * ready at the depot: the task now depends on the operator's pickup task, not on the supervisor.
+ */
+export const holdLabel = (w: WorkOrder, all: WorkOrder[], who: 'field' | 'console' = 'field') => {
+  const p = w.hold?.reason === 'parts' ? openPickupFor(w, all) : undefined;
+  if (p) return who === 'field' ? 'Collect parts first' : 'Parts to collect';
+  return w.hold ? HOLD_LABEL[w.hold.reason] : '';
+};
+
 
 export const BLOCK_LABEL: Record<BlockReason, string> = {
   no_access: 'Can’t get to it',
@@ -108,7 +121,7 @@ function fresh(now = Date.now()): OpsState {
 
 export const opsStore = createStore<OpsState>(() => fresh(), {
   key: 'src-ops-state',
-  version: 11,
+  version: 12,
   pick: (s) => s,
   // Sensor timestamps are relative to when the network was seeded. After a long
   // break they would all read as hours without a check-in (offline), so a
@@ -341,8 +354,14 @@ export const actions = {
     const req: PartRequest = { id: `PR-${Date.now()}`, at: iso(), by, items: picked, status: 'requested' };
     const list = picked.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
     opsStore.set((s) => ({
-      workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, partRequests: [...(w.partRequests ?? []), req] } : w)),
-      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} requested parts for ${woId}: ${list}` }),
+      // Asking for parts means the task can't be finished without them: it waits (on hold) from now on. The visit has
+      // happened, so an assigned task starts. The rest of the checklist and photos stay open in the meantime.
+      workOrders: s.workOrders.map((w) => (w.id === woId ? {
+        ...w, partRequests: [...(w.partRequests ?? []), req],
+        status: w.status === 'assigned' ? 'in_progress' as const : w.status, startedAt: w.startedAt ?? req.at,
+        blocked: undefined, hold: { reason: 'parts' as const, at: req.at, by },
+      } : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} requested parts for ${woId}: ${list} · on hold until they're ready` }),
     }));
     return { ok: true, value: undefined };
   },
@@ -352,7 +371,8 @@ export const actions = {
     if (!wo) return { ok: false, error: 'Work order not found.' };
     opsStore.set((s) => ({
       workOrders: s.workOrders.map((w) => (w.id === woId
-        ? { ...w, partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId && r.status === 'requested' ? { ...r, status: 'cancelled' as const } : r)) }
+        // No parts coming: nothing to wait for any more, so a parts hold ends with the request.
+        ? { ...w, partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId && r.status === 'requested' ? { ...r, status: 'cancelled' as const } : r)), ...(w.hold?.reason === 'parts' ? { hold: undefined } : {}) }
         : w)),
       ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} cancelled the parts request for ${woId}` }),
     }));

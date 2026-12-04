@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fmtDateTime, fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
+import { actions, undoPoint, BLOCK_LABEL, holdLabel, openPickupFor, REVIEW_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
@@ -22,6 +22,7 @@ export function defaultResolution(alertType?: string): ResolutionAction {
  */
 export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater, onProblem }: { wo: WorkOrder; actor: string; compact?: boolean; completeBlocker?: string | null; onLater?: () => void; onProblem?: () => void }) {
   const operators = useOps((s) => s.operators);
+  const allWorkOrders = useOps((s) => s.workOrders);
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo.alertId));
   const [mode, setMode] = useState<null | 'complete' | 'close' | 'cancel'>(null);
   const [assignee, setAssignee] = useState(wo.assignedTo ?? '');
@@ -153,9 +154,11 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
       )}
       {!compact && wo.status === 'in_progress' && wo.hold && (
         <Notice tone="warning">
-          <p className="font-medium">On hold · {HOLD_LABEL[wo.hold.reason]}</p>
+          <p className="font-medium">On hold · {holdLabel(wo, allWorkOrders, 'console')}</p>
           <p className="mt-0.5 text-ink-2">{wo.hold.by} couldn’t finish it ({fmtDateTime(wo.hold.at)}){wo.hold.note ? `: ${wo.hold.note}` : '.'}
-            {wo.hold.reason === 'parts' ? ' Mark the parts ready and it goes back to their to-do.' : ' It stays open until it goes back to their to-do, or you close it.'}</p>
+            {wo.hold.reason !== 'parts' ? ' It stays open until it goes back to their to-do, or you close it.'
+              : openPickupFor(wo, allWorkOrders) ? ' The parts are ready at the depot: it goes back to their to-do once they collect them.'
+              : ' Mark the parts ready and it goes back to their to-do.'}</p>
           {wo.hold.reason !== 'parts' && (
             <Button size="sm" className="mt-2" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, 'Supervisor'); toast(`${wo.id} sent back to the operator`, { undo }); }}>Send back to their to-do</Button>
           )}
