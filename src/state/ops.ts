@@ -4,6 +4,9 @@ import { generateSeed } from '../domain/seed';
 import { defaultChecklist } from '../domain/checklists';
 import { isDayOff, nextWorkingStart, SHIFT_END } from '../domain/workdays';
 import { fromLocalInputValue, LOCAL_TZ } from '../lib/time';
+
+/** End of the next working day's shift: when a task that waits for depot parts is now due. */
+const nextWorkingEnd = () => fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(nextWorkingStart()))}T${SHIFT_END}`);
 import type {
   Alert, AlertType, BlockReason, PartsPickup, HoldReason, RetryWhen, ReturnBy, ReviewReason, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
 } from '../domain/types';
@@ -21,7 +24,7 @@ export const PART_LABEL: Record<SparePart, string> = {
 };
 /** Order the operator sees them in: the station shell first, consumables last. */
 export const PARTS: SparePart[] = ['housing', 'lid', 'sensor', 'antenna', 'battery', 'bait_insert', 'anchor'];
-export const partsSummary = (r: PartRequest) => r.items.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
+export const partsSummary = (r: Pick<PartRequest, 'items'>) => r.items.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
 /** Simulated depot for the demo (SRC's parts store in the north of Antwerp). */
 export const DEPOT = { name: 'SRC depot · Antwerp North', hours: '07:30–16:00', lat: 51.2465, lng: 4.4205 };
 
@@ -121,7 +124,7 @@ function fresh(now = Date.now()): OpsState {
 
 export const opsStore = createStore<OpsState>(() => fresh(), {
   key: 'src-ops-state',
-  version: 12,
+  version: 13,
   pick: (s) => s,
   // Sensor timestamps are relative to when the network was seeded. After a long
   // break they would all read as hours without a check-in (offline), so a
@@ -345,6 +348,24 @@ export const actions = {
     opsStore.set((s) => ({ workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, stationOk: ok } : w)) }));
   },
 
+  /** Fitted from the van (the usual case): logged on the task for restocking and the report. Nothing waits. */
+  useParts(woId: string, items: { part: SparePart; qty: number }[], by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    const picked = items.filter((i) => i.qty > 0);
+    if (picked.length === 0) return { ok: false, error: 'Pick at least one part.' };
+    const at = iso();
+    const list = picked.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId ? {
+        ...w, partsUsed: [...(w.partsUsed ?? []), { at, by, items: picked }],
+        status: w.status === 'assigned' ? 'in_progress' as const : w.status, startedAt: w.startedAt ?? at,
+      } : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} fitted ${list} from the van on ${woId}` }, at),
+    }));
+    return { ok: true, value: undefined };
+  },
+
   requestParts(woId: string, items: { part: SparePart; qty: number }[], by: string): Result {
     const wo = opsStore.get().workOrders.find((w) => w.id === woId);
     if (!wo) return { ok: false, error: 'Work order not found.' };
@@ -359,9 +380,12 @@ export const actions = {
       workOrders: s.workOrders.map((w) => (w.id === woId ? {
         ...w, partRequests: [...(w.partRequests ?? []), req],
         status: w.status === 'assigned' ? 'in_progress' as const : w.status, startedAt: w.startedAt ?? req.at,
+        // Not in the van: the depot prepares them and the operator collects them first thing next working day, so the
+        // task moves to the end of that day.
+        dueAt: nextWorkingEnd(),
         blocked: undefined, hold: { reason: 'parts' as const, at: req.at, by },
       } : w)),
-      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} requested parts for ${woId}: ${list} · on hold until they're ready` }),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} requested parts from the depot for ${woId}: ${list} · on hold until collected` }),
     }));
     return { ok: true, value: undefined };
   },
@@ -387,8 +411,10 @@ export const actions = {
       // At the depot: collecting is its own stop, so it becomes a small task of its own for the same operator.
       const pickupTask: WorkOrder | null = pickup === 'depot' && wo.assignedTo ? {
         id: `WO-${s.seq.wo}`, kind: 'pickup', parentId: woId, partsRequestId: reqId, stationId: wo.stationId,
-        title: `Collect parts for ${woId}`, assignedTo: wo.assignedTo, priority: wo.priority, status: 'assigned',
-        createdAt: at, dueAt: wo.dueAt, notes: [],
+        // First stop of the next working day (operators start their day at the depot): a normal-priority errand, not
+        // a copy of the station task's urgency.
+        title: `Collect parts for ${woId}`, assignedTo: wo.assignedTo, priority: 'normal', status: 'assigned',
+        createdAt: at, dueAt: nextWorkingStart(), notes: [],
       } : null;
       const workOrders = s.workOrders.map((w) => (w.id === woId
         ? {

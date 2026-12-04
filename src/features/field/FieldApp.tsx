@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { useStore } from '../../lib/store';
 import { addUpdate, updatesStore, type Push } from './updates';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, holdLabel, openPickupFor, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, DEPOT, BLOCK_LABEL, HOLD_LABEL, holdLabel, openPickupFor, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconBell, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -143,7 +143,7 @@ function PushBanner({ opId }: { opId: string }) {
       if (!b && w.kind === 'pickup') {
         const parent = wos.find((x) => x.id === w.parentId);
         const r = parent?.partRequests?.find((x) => x.id === w.partsRequestId);
-        setPush({ id: Date.now(), title: 'Parts ready to collect', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.parentId}, at the depot.`, to: `/field/${w.id}` });
+        setPush({ id: Date.now(), title: 'Parts ready to collect', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.parentId}. Collect them at the depot ${w.dueAt ? fmtRelativeDay(w.dueAt) : ''}.`.replace(' .', '.'), to: `/field/${w.id}` });
         continue;
       }
     }
@@ -308,8 +308,12 @@ function FieldMap({ opId }: { opId: string }) {
   const wos = useOps((s) => s.workOrders);
   const views = useStationViews();
   const now = useNow();
-  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold && !w.review && !w.kind))
-    .map((w) => ({ w, st: views.find((v) => v.id === w.stationId)! }))
+  // A depot pickup is a stop too: it sits at the depot, not at the station it's for.
+  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold && !w.review))
+    .map((w) => {
+      const st = views.find((v) => v.id === w.stationId);
+      return { w, st: w.kind === 'pickup' && st ? { ...st, id: `depot-${w.id}`, name: DEPOT.name, lat: DEPOT.lat, lng: DEPOT.lng, status: 'healthy' as const } : st! };
+    })
     .filter((x) => x.st);
   const [sel, setSel] = useState<string | undefined>(stops[0]?.st.id);
   const current = stops.find((x) => x.st.id === sel);
@@ -319,14 +323,14 @@ function FieldMap({ opId }: { opId: string }) {
     <>
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 px-4 pb-3 pt-2 backdrop-blur">
         <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">Map</h1>
-        <p className="text-[13px] text-ink-3">{stops.length === 0 ? 'No stops left today' : `${stops.length} stop${stops.length === 1 ? '' : 's'} today · tap one to see its task`}</p>
+        <p className="text-[13px] text-ink-3">{stops.length === 0 ? 'No stops left' : `${stops.length} stop${stops.length === 1 ? '' : 's'} · tap one to see its task`}</p>
       </header>
       {stops.length === 0 ? (
         <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/all-done.svg`.replace('//illustrations', '/illustrations')} title="You’re all done" body="New assignments from your supervisor will appear here." />
       ) : (
         <div className="relative min-h-[420px] flex-1">
           <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}>
-            <div className="absolute inset-0"><MapView stations={stops.map((x) => x.st)} records={[]} selectedId={sel} onSelect={setSel} fitKey={stops.map((x) => x.st.id).join(',')} /></div>
+            <div className="absolute inset-0"><MapView stations={stops.map((x) => x.st)} records={[]} selectedId={sel} onSelect={setSel} fitKey={stops.map((x) => x.st.id).join(',')} bottomInset={170} /></div>
           </Suspense>
           {current && (
             <Link to={`/field/${current.w.id}?from=map`} className="absolute inset-x-3 bottom-3 z-10 block rounded-xl bg-surface p-3.5 shadow-[var(--shadow-pop)] active:bg-canvas">
@@ -911,8 +915,8 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                 <Notice tone="warning">
                   <p className="font-medium">On hold · {pickup ? `Waiting on ${pickup.id}` : HOLD_LABEL[wo.hold!.reason]}</p>
                   <p className="mt-0.5 text-ink-2">
-                    {pickup ? 'Collect the parts at the depot. This task comes back to your to-do when you mark them collected.'
-                      : partsWait ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why and can send it back to you.'}
+                    {pickup ? `Collect the parts at the depot ${fmtRelativeDay(pickup.dueAt ?? new Date().toISOString())}. This task comes back to your to-do when you mark them collected.`
+                      : partsWait ? 'The depot is preparing the parts. You’ll get a pickup task for the next working day, and this task comes back once you’ve collected them.' : 'Your supervisor can see why and can send it back to you.'}
                   </p>
                 </Notice>
                 {/* Opening a held task on purpose usually means "can I carry on?": resuming leads when the blocker can
@@ -971,7 +975,6 @@ const PROBLEMS: { id: Problem; title: string; icon: typeof IconClock }[] = [
  * second step asks only what that case needs (nothing at all for Out of time). Breaks need none of this: Continue later.
  */
 function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
-  const requested = !!pendingParts(wo);
   const [step, setStep] = useState<Problem | null>(null);
   const [retry, setRetry] = useState<RetryWhen>('next_day');
   const [blockWhy, setBlockWhy] = useState<'no_access' | 'unsafe'>('no_access');
@@ -1005,7 +1008,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
     done(`${wo.id} sent to your supervisor`, undo);
   };
   const toPicker = () => {
-    // Not in the van: open the parts picker in Station condition.
+    // Parts: straight to the picker in Station condition, where the operator logs them from the van or asks the depot.
     const s0 = start(); if (!s0.ok) return setError(s0.error);
     actions.setStationOk(wo.id, false);
     onClose();
@@ -1042,24 +1045,6 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
         </div>
         {noteField(blockWhy === 'unsafe' ? 'What’s the risk? (optional)' : 'Gate locked, car parked on it… (optional)')}
         {blockWhy === 'unsafe' && <p className="mt-2 text-[12.5px] text-ink-3">Your supervisor sees it flagged. Don’t take any risks.</p>}
-        {err}
-      </Dialog>
-    );
-  }
-  if (step === 'parts') {
-    return requested ? (
-      <Dialog open onClose={onClose} title="Wait for the parts?" description={`Requested: ${partsSummary(pendingParts(wo)!)}. The task comes back to your to-do when your supervisor marks them ready.`}
-        footer={<>{back}<Button variant="primary" onClick={() => hold('parts')}>Wait for parts</Button></>}>
-        {noteField('Anything your supervisor should know (optional)')}
-        {err}
-      </Dialog>
-    ) : (
-      <Dialog open onClose={onClose} title="Do you have them in the van?" description="Check before asking: it saves a second trip."
-        footer={back}>
-        <div className="flex flex-col gap-2">
-          <Button variant="primary" size="touch" className="w-full" onClick={onClose}>Yes, carry on</Button>
-          <Button size="touch" className="w-full" onClick={toPicker}>No, request them</Button>
-        </div>
         {err}
       </Dialog>
     );
@@ -1101,7 +1086,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
       <ul className="flex flex-col divide-y divide-line">
         {PROBLEMS.map((it) => (
           <li key={it.id}>
-            <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : setStep(it.id))}
+            <button type="button" onClick={() => (it.id === 'out_of_time' ? block('out_of_time', 'next_day') : it.id === 'parts' ? toPicker() : setStep(it.id))}
               className="flex min-h-13 w-full items-center gap-3 rounded-lg py-2 text-left active:bg-sunken">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><it.icon size={17} /></span>
               <span className="min-w-0 flex-1 text-[15px] font-medium text-ink">{it.title}</span>
@@ -1116,6 +1101,15 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
   );
 }
 
+/** "this morning" / "tomorrow morning" / "Monday morning": when a depot pickup is due, as the operator says it. */
+function fmtRelativeDay(iso: string) {
+  const day = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(ms));
+  const t = Date.parse(iso);
+  if (day(t) === day(Date.now())) return 'today';
+  if (day(t) === day(Date.now() + 86_400_000)) return 'tomorrow morning';
+  return `${new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long' }).format(new Date(t))} morning`;
+}
+
 /**
  * A parts request as a status row inside Station condition: what was asked for, one item per line, and where it
  * stands (waiting / ready to collect). No tinted box or link pair: the hold itself lives in the footer (Can't finish).
@@ -1128,8 +1122,8 @@ function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; o
       <div className="flex items-center gap-3">
         <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg', ready ? 'bg-healthy-soft text-healthy' : 'bg-[#dbe5f4] text-navy')}><IconWrench size={17} /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14.5px] font-semibold text-ink">{ready ? 'Parts ready' : 'Parts requested'}</p>
-          <p className="text-[12.5px] text-ink-3">{ready ? `${PICKUP_LABEL[req.pickup ?? 'depot']}${req.readyAt ? ` · ready ${fmtTime(req.readyAt)}` : ''}` : `Sent ${fmtTime(req.at)} · waiting for your supervisor`}</p>
+          <p className="text-[14.5px] font-semibold text-ink">{ready ? 'Ready at the depot' : 'Requested from the depot'}</p>
+          <p className="text-[12.5px] text-ink-3">{ready ? `Collect them ${pickupTask?.dueAt ? fmtRelativeDay(pickupTask.dueAt) : 'at the depot'}` : `Sent ${fmtTime(req.at)} · being prepared`}</p>
         </div>
       </div>
       <ul className="mt-2.5 flex flex-col gap-1.5 pl-12">
@@ -1156,34 +1150,47 @@ function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; o
 }
 
 /**
- * Station condition: one question first ("Is the station in good condition?"). Only a "No" opens the spare-parts
- * picker, so a routine visit stays one tap. The request goes to the supervisor, who marks the parts ready.
+ * Station condition: one question first ("Is the station in good condition?"). Only a "No" opens the spare parts.
+ * The usual case: the operator fits them from the van and logs what they used (restocking, client report), and the
+ * task carries on. Only parts the van doesn't carry are requested from the depot: the task then waits, and the
+ * operator collects them first thing next working day.
  */
 function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
   const pending = pendingParts(wo);
   const ready = [...(wo.partRequests ?? [])].reverse().find((r) => r.status === 'ready');
+  const used = wo.partsUsed ?? [];
   const empty = () => Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<SparePart, number>;
   const [qty, setQty] = useState(empty);
   const [more, setMore] = useState(false);
-  if (!editable && wo.stationOk === undefined && !pending && !ready) return null;
+  if (!editable && wo.stationOk === undefined && !pending && !ready && used.length === 0) return null;
   const total = Object.values(qty).reduce((a, b) => a + b, 0);
+  const picked = PARTS.map((p) => ({ part: p, qty: qty[p] }));
   const bump = (p: SparePart, d: number) => setQty((q) => ({ ...q, [p]: Math.max(0, Math.min(9, q[p] + d)) }));
-  const send = () => {
+  const fitted = () => {
     const undo = undoPoint();
-    const r = actions.requestParts(wo.id, PARTS.map((p) => ({ part: p, qty: qty[p] })), actor);
+    const r = actions.useParts(wo.id, picked, actor);
     if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
-    setQty(empty());
-    setMore(false);
-    toast(`Parts requested · ${wo.id} on hold until they’re ready`, { undo });
+    setQty(empty()); setMore(false);
+    toast(`Logged ${total} part${total > 1 ? 's' : ''} from your van`, { undo });
+  };
+  const request = () => {
+    const undo = undoPoint();
+    const r = actions.requestParts(wo.id, picked, actor);
+    if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
+    setQty(empty()); setMore(false);
+    toast(`Requested from the depot · ${wo.id} moves to the next working day`, { undo });
   };
   // Most stations are fine: the answer starts at Yes, and the operator only changes it when something is wrong.
   const answer = wo.stationOk === false ? 'no' : 'yes';
+  // Something already recorded (fitted, requested or ready): show it, with "more" one tap away instead of the picker.
+  const recorded = used.length > 0 || !!ready;
+  const showPicker = editable && wo.stationOk === false && !pending && (!recorded || more);
   return (
     <Card as="section" id={`condition-${wo.id}`} className="scroll-mt-16 p-4">
       <SectionTitle>Station condition</SectionTitle>
       <div className="mt-2 flex min-h-12 items-center justify-between gap-3">
         <span className="text-[14.5px]">Is the station in good condition?</span>
-        {editable && !pending ? (
+        {editable && !pending && !ready && used.length === 0 ? (
           <Select aria-label="Is the station in good condition?" value={answer} className="!h-10 w-[120px] shrink-0 text-[14px]"
             onChange={(e) => actions.setStationOk(wo.id, e.target.value === 'yes')}>
             <option value="yes">Yes</option>
@@ -1195,18 +1202,32 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
           </span>
         )}
       </div>
-      {pending ? (
-        <PartsStatus req={pending} onCancel={editable ? () => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); } : undefined} />
-      ) : editable && wo.stationOk === false && ready && !more ? (
-        // Parts are ready: show what to collect; asking for more is one tap away instead of the whole picker.
-        <>
-          {/* On hold for the pickup, the footer already leads to it: no second button here. */}
-          <PartsStatus req={ready} pickupLink={!wo.hold} />
-          <Button size="touch" className="mt-3 w-full" onClick={() => setMore(true)}><IconWrench size={16} />Request more parts</Button>
-        </>
-      ) : editable && wo.stationOk === false ? (
+      {used.length > 0 && (
         <div className="mt-2 border-t border-line pt-3">
-          <p className="text-[13px] text-ink-3">{ready ? 'Need anything else?' : 'Which spare parts do you need?'}</p>
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-healthy-soft text-healthy"><IconWrench size={17} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[14.5px] font-semibold text-ink">Fitted from your van</p>
+              <p className="text-[12.5px] text-ink-3">Logged {fmtTime(used[used.length - 1].at)} · the depot restocks your van</p>
+            </div>
+          </div>
+          <ul className="mt-2.5 flex flex-col gap-1.5 pl-12">
+            {used.flatMap((u) => u.items).map((i, n) => (
+              <li key={n} className="flex items-center gap-2.5 text-[14px] text-ink">
+                <span className="tabular inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-sunken px-1.5 text-[12.5px] font-semibold text-ink-2">{i.qty}×</span>
+                {PART_LABEL[i.part]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {pending && (
+        <PartsStatus req={pending} onCancel={editable ? () => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); } : undefined} />
+      )}
+      {!pending && ready && <PartsStatus req={ready} pickupLink={!wo.hold} />}
+      {showPicker ? (
+        <div className="mt-2 border-t border-line pt-3">
+          <p className="text-[13px] text-ink-3">{recorded ? 'Which other parts?' : 'Which parts does it need?'}</p>
           <ul className="mt-1 flex flex-col divide-y divide-line">
             {PARTS.map((p) => (
               <li key={p} className="flex min-h-12 items-center justify-between gap-3">
@@ -1221,12 +1242,15 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
               </li>
             ))}
           </ul>
-          <Button size="touch" className="mt-2 w-full" disabled={total === 0} onClick={send}>
-            <IconWrench size={16} />{total === 0 ? 'Request parts' : `Request ${total} part${total > 1 ? 's' : ''}`}
+          {/* The usual case leads: fitted from the van. Asking the depot is the exception, so it's the secondary action. */}
+          <Button variant="primary" size="touch" className="mt-2 w-full" disabled={total === 0} onClick={fitted}>
+            {total === 0 ? 'Fitted from my van' : `Fitted ${total} from my van`}
           </Button>
+          <Button size="touch" className="mt-2 w-full" disabled={total === 0} onClick={request}>Not in the van · request from depot</Button>
+          {recorded && <button type="button" onClick={() => { setMore(false); setQty(empty()); }} className="mt-1 min-h-11 w-full rounded-lg text-[14px] font-medium text-navy active:bg-sunken">Cancel</button>}
         </div>
-      ) : ready ? (
-        <PartsStatus req={ready} />
+      ) : editable && wo.stationOk === false && !pending && recorded ? (
+        <Button size="touch" className="mt-3 w-full" onClick={() => setMore(true)}><IconWrench size={16} />More parts</Button>
       ) : null}
     </Card>
   );

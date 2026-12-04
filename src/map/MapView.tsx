@@ -58,13 +58,15 @@ function glyph(status: StationStatus | 'record', selected = false): ImageData {
   return g.getImageData(0, 0, size, size);
 }
 
-export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
+export function MapView({ stations, records, selectedId, onSelect, fitKey, bottomInset = 60 }: {
   stations: StationView[];
   records: VmmRecord[];
   selectedId?: string;
   onSelect: (id: string) => void;
   /** Changes when filters change; the map refits to the visible stations. */
   fitKey: string;
+  /** Space kept clear at the bottom when fitting (the field map floats a task card there). */
+  bottomInset?: number;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -204,7 +206,7 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey }: {
     if (!ready || !map.current || !stations.length) return;
     const b = new maplibregl.LngLatBounds();
     stations.forEach((s) => b.extend([s.lng, s.lat]));
-    map.current.fitBounds(b, { padding: { top: 60, bottom: 60, left: 60, right: 60 }, maxZoom: 15, duration: 700 });
+    map.current.fitBounds(b, { padding: { top: 60, bottom: bottomInset, left: 60, right: 60 }, maxZoom: 15, duration: 700 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, fitKey]);
 

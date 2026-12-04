@@ -7,11 +7,11 @@ const SEVERITY_LABEL: Record<Severity, string> = { critical: 'Critical', high: '
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
-import type { PartsPickup, Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
+import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
 import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime } from '../../lib/time';
-import { actions, undoPoint, PICKUP_LABEL, BLOCK_LABEL, holdLabel, REVIEW_LABEL, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, DEPOT, BLOCK_LABEL, holdLabel, REVIEW_LABEL, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
@@ -241,7 +241,7 @@ export function InterventionsPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="truncate text-[14px] font-medium text-ink">{w.title}</div>
-                            <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
+                            <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {w.kind === 'pickup' ? DEPOT.name : st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
                           </div>
                           <span className="flex shrink-0 flex-col items-end gap-1">
                             <WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />
@@ -279,7 +279,7 @@ export function InterventionsPage() {
                           {/* Clicking the open work order again closes its detail, like the row. */}<a href={w.id === selected ? '#/interventions?tab=orders' : `#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
                           <div className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className="font-mono">{w.id}{w.alertId && ` · from ${w.alertId}`}</span>{(w.photos?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
                         </td>
-                        <td className="truncate text-ink-2">{st?.name}<div className="truncate font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
+                        <td className="truncate text-ink-2">{w.kind === 'pickup' ? <>{DEPOT.name}<div className="truncate text-[11.5px] text-ink-3">Parts for {w.parentId}</div></> : <>{st?.name}<div className="truncate font-mono text-[11.5px] text-ink-3">{w.stationId}</div></>}</td>
                         <td><PriorityBadge priority={w.priority} /></td>
                         <td><WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />{w.blocked ? <span className={clsx('mt-0.5 block text-[11.5px] font-medium', w.blocked.reason === 'unsafe' ? 'text-critical' : 'text-attention')}>{BLOCK_LABEL[w.blocked.reason]}</span>
                           : w.review ? <span className="mt-0.5 block text-[11.5px] font-medium text-attention">{REVIEW_LABEL[w.review.reason]}</span>
@@ -407,7 +407,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
             )}
           </section>
         )}
-        {(wo.stationOk !== undefined || (wo.partRequests?.length ?? 0) > 0) && (
+        {(wo.stationOk !== undefined || (wo.partRequests?.length ?? 0) > 0 || (wo.partsUsed?.length ?? 0) > 0) && (
           <section className="border-t border-line px-5 py-4">
             <SectionTitle>Condition and parts</SectionTitle>
             {wo.stationOk !== undefined && (
@@ -416,12 +416,22 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                 <span className={wo.stationOk ? 'text-ink-2' : 'font-medium text-attention'}>{wo.stationOk ? 'Yes' : 'No, needs parts'}</span>
               </p>
             )}
+            {(wo.partsUsed ?? []).map((u, i) => (
+              <div key={`used-${i}`} className="mt-3 flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
+                <IconWrench size={16} className="mt-0.5 shrink-0 text-ink-3" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{partsSummary(u)}</p>
+                  <p className="text-[12px] text-ink-3">{u.by} · {fmtDateTime(u.at)} · fitted from the van</p>
+                </div>
+                <span className="text-[12px] font-medium text-healthy">Fitted</span>
+              </div>
+            ))}
             {[...(wo.partRequests ?? [])].reverse().map((r) => (
               <div key={r.id} className="mt-3 flex flex-wrap items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
                 <IconWrench size={16} className="mt-0.5 shrink-0 text-ink-3" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{partsSummary(r)}</p>
-                  <p className="text-[12px] text-ink-3">{r.by} · {fmtDateTime(r.at)}{r.status === 'ready' && r.readyAt ? ` · ready ${fmtTime(r.readyAt)}${r.pickup ? ` · ${PICKUP_LABEL[r.pickup].toLowerCase()}` : ''}` : ''}</p>
+                  <p className="text-[12px] text-ink-3">{r.by} · {fmtDateTime(r.at)} · requested from the depot{r.status === 'ready' && r.readyAt ? ` · ready ${fmtTime(r.readyAt)}` : ''}</p>
                 </div>
                 {r.status === 'requested' && isOpenWorkOrder(wo) ? <MarkReady woId={wo.id} reqId={r.id} />
                   : r.status === 'ready' ? <span className="text-[12px] font-medium text-healthy">Ready</span>
@@ -482,24 +492,11 @@ export type { WorkOrder };
 
 /** Mark ready asks where the operator gets the parts: depot (default, adds a collect step), delivered to the station, or van. */
 function MarkReady({ woId, reqId }: { woId: string; reqId: string }) {
-  const [open, setOpen] = useState(false);
-  const mark = (pickup: PartsPickup) => {
+  // Parts the van doesn't carry are prepared at the depot; the operator collects them first thing next working day.
+  const mark = () => {
     const undo = undoPoint();
-    actions.markPartsReady(woId, reqId, undefined, pickup);
-    setOpen(false);
-    toast(`Parts ready · ${PICKUP_LABEL[pickup].toLowerCase()}`, { undo });
+    actions.markPartsReady(woId, reqId, undefined, 'depot');
+    toast('Parts ready at the depot · pickup added for the next working day', { undo });
   };
-  if (!open) return <Button size="sm" onClick={() => setOpen(true)}>Mark ready</Button>;
-  return (
-    // Takes the card's full width under the request, so the parts list keeps its room.
-    <div className="flex basis-full flex-col gap-1.5 border-t border-line pt-2.5" role="group" aria-label="Where does the operator get them?">
-      <span className="text-[12px] text-ink-3">Where does the operator get them?</span>
-      <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" variant="primary" onClick={() => mark('depot')}>Depot</Button>
-        <Button size="sm" onClick={() => mark('site')}>At the station</Button>
-        <Button size="sm" onClick={() => mark('van')}>In the van</Button>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-      </div>
-    </div>
-  );
+  return <Button size="sm" onClick={mark}>Mark ready at depot</Button>;
 }

@@ -268,9 +268,9 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
         ...(found ? [{ at: iso(found + 60_000), by: op.name, text: 'Station knocked over, lid cracked and pulled off its anchor plate. Replacing the housing.' }] : []),
       ],
       ...(found ? { photos: [samplePhoto('station-damaged', found, op.name)] } : {}),
-      // She judged the station damaged and asked for a new housing and lid, so the task waits (on hold) until the
-      // supervisor marks them ready.
-      ...(found ? { stationOk: false } : {}),
+      // She judged the station damaged; a whole housing isn't van stock, so she asked the depot for a housing and lid.
+      // The task waits (on hold) and moves to the end of the next working day, when she'll have collected them.
+      ...(found ? { stationOk: false, dueAt: fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(nextWorkingStart(now)))}T${SHIFT_END}`) } : {}),
       ...(found ? { partRequests: [{ id: 'PR-seed-1', at: iso(found + 2 * 60_000), by: op.name, items: [{ part: 'housing' as const, qty: 1 }, { part: 'lid' as const, qty: 1 }], status: 'requested' as const }], hold: { reason: 'parts' as const, at: iso(found + 2 * 60_000), by: op.name } } : {}),
     });
   }

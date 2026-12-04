@@ -96,6 +96,8 @@ export interface WorkOrder {
   stationOk?: boolean;
   /** Spare parts the operator asked for; the supervisor marks them ready to collect. */
   partRequests?: PartRequest[];
+  /** Spare parts the operator fitted from their van stock (the usual case): recorded for restocking and the client report. */
+  partsUsed?: PartsUsed[];
   /** Finish later: paused for a reason that clears (parts, access…). Still open; leaves today's to-do until resumed. */
   hold?: WorkOrderHold;
   /** Can't be done at all (station missing, destroyed…): the operator sent it to the supervisor to decide. */
@@ -143,6 +145,12 @@ export interface WorkOrderReview {
 export type PartsPickup = 'depot' | 'site' | 'van';
 
 export type SparePart = 'housing' | 'lid' | 'sensor' | 'antenna' | 'battery' | 'bait_insert' | 'anchor';
+
+export interface PartsUsed {
+  at: string;
+  by: string;
+  items: { part: SparePart; qty: number }[];
+}
 
 export interface PartRequest {
   id: string; // PR-…

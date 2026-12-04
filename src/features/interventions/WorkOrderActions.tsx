@@ -158,7 +158,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
           <p className="mt-0.5 text-ink-2">{wo.hold.by} couldn’t finish it ({fmtDateTime(wo.hold.at)}){wo.hold.note ? `: ${wo.hold.note}` : '.'}
             {wo.hold.reason !== 'parts' ? ' It stays open until it goes back to their to-do, or you close it.'
               : openPickupFor(wo, allWorkOrders) ? ' The parts are ready at the depot: it goes back to their to-do once they collect them.'
-              : ' Mark the parts ready and it goes back to their to-do.'}</p>
+              : ' Mark the parts ready at the depot: they collect them next working day, then it goes back to their to-do.'}</p>
           {wo.hold.reason !== 'parts' && (
             <Button size="sm" className="mt-2" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, 'Supervisor'); toast(`${wo.id} sent back to the operator`, { undo }); }}>Send back to their to-do</Button>
           )}
