@@ -173,8 +173,8 @@ function TestEvents({ inSidebar, compact }: { inSidebar?: boolean; compact?: boo
             : clsx('border-brand/60 text-[#06606a] hover:bg-teal-soft', open && 'border-brand bg-teal-soft'),
         )}
       >
-        {/* Icon only where the button has no room for its label (icon sidebar on tablet). */}
-        <IconFlask className={inSidebar ? 'shrink-0 lg:hidden' : compact ? 'shrink-0' : 'hidden'} />
+        {/* The flask marks demo tools everywhere (sidebar, phone header, field app), with or without the label. */}
+        <IconFlask className={inSidebar || compact ? 'shrink-0' : 'hidden'} />
         <span className={inSidebar ? 'sr-only lg:not-sr-only' : compact ? 'sr-only' : undefined}>Test events</span>
       </button>
       {open && <DemoControls className={inSidebar ? 'fixed bottom-16 left-[76px] lg:left-[248px]' : compact ? 'fixed inset-x-3 top-14 w-auto' : undefined} onClose={() => { setOpen(false); btnRef.current?.focus(); }} />}

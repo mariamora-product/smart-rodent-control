@@ -2,9 +2,10 @@ import { createStore, useStore } from '../lib/store';
 import { evaluateConditions, isOpenWorkOrder, severityFor, stationStatus, validateTransition } from '../domain/rules';
 import { generateSeed } from '../domain/seed';
 import { defaultChecklist } from '../domain/checklists';
-import { isDayOff } from '../domain/workdays';
+import { isDayOff, nextWorkingStart, SHIFT_END } from '../domain/workdays';
+import { fromLocalInputValue, LOCAL_TZ } from '../lib/time';
 import type {
-  Alert, AlertType, HoldReason, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
+  Alert, AlertType, HoldReason, ReturnBy, ReviewReason, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
 } from '../domain/types';
 
 // ── spare parts ────────────────────────────────────────────────────────────
@@ -24,6 +25,19 @@ export const partsSummary = (r: PartRequest) => r.items.map((i) => `${i.qty}× $
 export const HOLD_LABEL: Record<HoldReason, string> = {
   parts: 'Waiting for parts',
   no_access: 'No access to the station',
+  other: 'Other reason',
+};
+
+export const RETURN_LABEL: Record<ReturnBy, string> = {
+  later_today: 'Later today',
+  next_visit: 'Next visit',
+  parts: 'When parts arrive',
+};
+
+export const REVIEW_LABEL: Record<ReviewReason, string> = {
+  missing: 'Station is missing',
+  destroyed: 'Station is destroyed',
+  not_needed: 'Not needed any more',
   other: 'Other reason',
 };
 
@@ -220,7 +234,7 @@ export const actions = {
     const now = iso();
     const by = opts.by ?? SUPERVISOR;
     // Closing or cancelling ends any hold; the reason stays in the notes.
-    const next: WorkOrder = { ...wo, status: to, ...(to === 'completed' || to === 'cancelled' ? { hold: undefined } : {}) };
+    const next: WorkOrder = { ...wo, status: to, ...(to === 'completed' || to === 'cancelled' ? { hold: undefined, review: undefined } : {}) };
     if (to === 'assigned') next.assignedTo = opts.assignee ?? wo.assignedTo;
     if (to === 'in_progress') next.startedAt = now;
     if (to === 'completed') next.completedAt = now;
@@ -345,18 +359,49 @@ export const actions = {
   },
 
   /** The operator can't finish now. The task stays open (in progress) with the reason; the supervisor sees it. */
-  holdWorkOrder(woId: string, reason: HoldReason, note: string, by: string): Result {
+  holdWorkOrder(woId: string, reason: HoldReason, note: string, by: string, returnBy?: ReturnBy): Result {
     const wo = opsStore.get().workOrders.find((w) => w.id === woId);
     if (!wo) return { ok: false, error: 'Work order not found.' };
     if (wo.status !== 'in_progress') return { ok: false, error: 'Only a task in progress can be put on hold.' };
     if (reason === 'other' && !note.trim()) return { ok: false, error: 'Say what stopped the work.' };
     const at = iso();
-    const text = `Can't finish: ${HOLD_LABEL[reason]}${note.trim() ? ` — ${note.trim()}` : ''}`;
+    // "When can you come back?" moves the due time, so the supervisor's plan stays true.
+    const todayEnd = fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date())}T${SHIFT_END}`);
+    const nextEnd = fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(nextWorkingStart()))}T${SHIFT_END}`);
+    const dueAt = returnBy === 'later_today' ? (Date.parse(todayEnd) > Date.now() ? todayEnd : nextEnd) : returnBy === 'next_visit' ? nextEnd : wo.dueAt;
+    const text = `Finish later: ${HOLD_LABEL[reason]}${returnBy ? ` · ${RETURN_LABEL[returnBy].toLowerCase()}` : ''}${note.trim() ? ` — ${note.trim()}` : ''}`;
     opsStore.set((s) => ({
       workOrders: s.workOrders.map((w) => (w.id === woId
-        ? { ...w, hold: { reason, note: note.trim() || undefined, at, by }, notes: [...w.notes, { at, by, text }] }
+        ? { ...w, dueAt, hold: { reason, returnBy, note: note.trim() || undefined, at, by }, notes: [...w.notes, { at, by, text }] }
         : w)),
       ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${woId} on hold: ${HOLD_LABEL[reason]}` }, at),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  /** "It can't be done at all": the task leaves the operator's list and waits for the supervisor to close or send it back. */
+  requestReview(woId: string, reason: ReviewReason, note: string, by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    if (!isOpenWorkOrder(wo)) return { ok: false, error: 'This task is already closed.' };
+    if (!note.trim()) return { ok: false, error: 'Say what you found, for your supervisor.' };
+    const at = iso();
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId
+        ? { ...w, hold: undefined, review: { reason, note: note.trim(), at, by }, notes: [...w.notes, { at, by, text: `Can't be done: ${REVIEW_LABEL[reason]} — ${note.trim()}` }] }
+        : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${woId} needs review: ${REVIEW_LABEL[reason]}` }, at),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  /** Supervisor disagrees: the task goes back to the operator's to-do. */
+  sendBackFromReview(woId: string, by = SUPERVISOR): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo?.review) return { ok: false, error: 'This task is not waiting for review.' };
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, review: undefined } : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} sent ${woId} back to the operator` }),
     }));
     return { ok: true, value: undefined };
   },

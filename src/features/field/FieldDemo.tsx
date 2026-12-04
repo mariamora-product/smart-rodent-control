@@ -4,8 +4,8 @@ import type { AlertType, Priority, Severity } from '../../domain/types';
 import { isOpenWorkOrder } from '../../domain/rules';
 import { navigate } from '../../lib/router';
 import { actions, pendingParts, undoPoint, useOps } from '../../state/ops';
-import { IconClipboard, IconFlask, IconWrench } from '../../ui/icons';
-import { Button } from '../../ui/primitives';
+import { IconClipboard, IconFlask, IconMonitor, IconPlay, IconWrench } from '../../ui/icons';
+import { DemoFooter } from '../../app/DemoFooter';
 import { toast } from '../../ui/toast';
 
 const TITLE: Record<AlertType, string> = {
@@ -22,7 +22,6 @@ const PRIORITY: Record<Severity, Priority> = { critical: 'urgent', high: 'high',
  */
 export function FieldTestEvents({ opId }: { opId: string }) {
   const [open, setOpen] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const alerts = useOps((s) => s.alerts);
@@ -45,7 +44,7 @@ export function FieldTestEvents({ opId }: { opId: string }) {
   const nextAlert = inZone ?? free[0];
   const waiting = wos.find((w) => w.assignedTo === opId && pendingParts(w));
 
-  const close = () => { setOpen(false); setConfirmReset(false); };
+  const close = () => setOpen(false);
   const newTask = () => {
     if (!nextAlert) return toast('No open alert left to turn into a task. Reset the data first.', { tone: 'error' });
     const undo = undoPoint();
@@ -98,26 +97,13 @@ export function FieldTestEvents({ opId }: { opId: string }) {
               </li>
             ))}
           </ul>
-          <div className="mt-1 border-t border-line px-2 pb-1 pt-2.5">
-            {confirmReset ? (
-              <div className="flex flex-col gap-2">
-                <span className="text-[13px] text-ink-2">Discard all changes and restore the initial data?</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="secondary" onClick={() => setConfirmReset(false)}>Cancel</Button>
-                  <Button variant="danger" onClick={() => { const undo = undoPoint(); actions.resetDemo(); close(); toast('Data reset', { tone: 'info', undo }); navigate('/field'); }}>Reset data</Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-2 gap-2">
-                  {/* Plain labels: on a phone, left/right arrows suggest swiping between screens, not leaving the app. */}
-                  <Button variant="secondary" className="justify-center" onClick={() => { close(); navigate('/start'); }}>Demo start</Button>
-                  <Button variant="secondary" className="justify-center" onClick={() => { close(); navigate('/overview'); }}>Supervisor console</Button>
-                </div>
-                <button type="button" onClick={() => setConfirmReset(true)} className="h-10 rounded-md text-[13px] font-medium text-critical active:bg-critical-soft">Reset data</button>
-              </div>
-            )}
-          </div>
+          <DemoFooter
+            links={[
+              { label: 'Demo start', body: 'The screen to choose a role.', icon: IconPlay, onClick: () => { close(); navigate('/start'); } },
+              { label: 'Supervisor console', body: 'The back office for the same data.', icon: IconMonitor, onClick: () => { close(); navigate('/overview'); } },
+            ]}
+            onReset={() => { const undo = undoPoint(); actions.resetDemo(); close(); toast('Data reset', { tone: 'info', undo }); navigate('/field'); }}
+          />
         </div>
       )}
     </>

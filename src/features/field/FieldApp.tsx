@@ -5,10 +5,10 @@ import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
 import { isDayOff, nextWorkingStart } from '../../domain/workdays';
 import { downscaleImage } from '../../lib/image';
-import type { HoldReason, PartRequest, Priority, SparePart } from '../../domain/types';
+import type { HoldReason, PartRequest, Priority, ReturnBy, ReviewReason, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, HOLD_LABEL, PART_LABEL, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, HOLD_LABEL, REVIEW_LABEL, RETURN_LABEL, PART_LABEL, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconUser, IconWrench, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -139,7 +139,7 @@ function FieldMap({ opId }: { opId: string }) {
   const wos = useOps((s) => s.workOrders);
   const views = useStationViews();
   const now = useNow();
-  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold))
+  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold && !w.review))
     .map((w) => ({ w, st: views.find((v) => v.id === w.stationId)! }))
     .filter((x) => x.st);
   const [sel, setSel] = useState<string | undefined>(stops[0]?.st.id);
@@ -167,11 +167,16 @@ function FieldMap({ opId }: { opId: string }) {
                   <p className="truncate text-[15px] font-semibold text-ink">{current.w.title}</p>
                   <p className="truncate text-[12.5px] text-ink-3"><span className="font-mono">{current.w.id}</span> · {current.st.name}</p>
                 </div>
-                <WorkOrderStatusBadge status={current.w.status} hold={!!current.w.hold} />
+                <WorkOrderStatusBadge status={current.w.status} hold={!!current.w.hold} review={!!current.w.review} />
               </div>
               <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
                 <PriorityBadge priority={current.w.priority} tip={false} />
-                {current.w.checklist && <span className="text-ink-3">{current.w.checklist.filter((c) => c.done).length}/{current.w.checklist.length} steps</span>}
+                {/* Same content as the list card: no step count; the photo count when there are photos. */}
+                {(current.w.photos?.length ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px text-[11.5px] font-semibold text-navy" aria-label={`${current.w.photos!.length} field photo${current.w.photos!.length > 1 ? 's' : ''}`}>
+                    <IconImage size={14} strokeWidth={2} />{current.w.photos!.length}
+                  </span>
+                )}
                 <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
                   {current.w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(current.w.dueAt, now)}` : ''}
                 </span>
@@ -337,7 +342,8 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
   const now = useNow();
   const [tab, setTab] = useState<'todo' | 'done'>('todo');
   const mine = wos.filter((w) => w.assignedTo === opId);
-  const allOpen = sortOpen(mine.filter(isOpenWorkOrder));
+  // Tasks sent for review (can't be done) wait on the supervisor: they leave the operator's list.
+  const allOpen = sortOpen(mine.filter((w) => isOpenWorkOrder(w) && !w.review));
   // On-hold tasks are still open but can't be worked today: they leave the counts and sit in their own group.
   const open = allOpen.filter((w) => !w.hold);
   const held = allOpen.filter((w) => w.hold);
@@ -425,7 +431,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                         </div>
                         {w.status !== 'completed' && (
                           <span className="flex shrink-0 flex-col items-end gap-1">
-                            <WorkOrderStatusBadge status={w.status} hold={!!w.hold} />
+                            <WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />
                             {partsReady(w) && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
                           </span>
                         )}
@@ -533,15 +539,16 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const checklist = wo.checklist ?? defaultChecklist(alert?.type);
   const left = checklist.filter((c) => !c.done).length;
   const onHold = !!wo.hold;
-  const active = wo.status === 'in_progress' && !onHold;
+  const inReview = !!wo.review;
+  const active = wo.status === 'in_progress' && !onHold && !inReview;
   const closed = wo.status === 'completed' || wo.status === 'cancelled';
-  const canTick = active || wo.status === 'assigned';
+  const canTick = active || (wo.status === 'assigned' && !inReview);
   // Step through the same list the operator came from: today's open tasks, or the completed ones.
   const siblings = closed
     ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
     : sortOpen(mine.filter(isOpenWorkOrder)).sort((a, b) => +!!a.hold - +!!b.hold);
   const pos = siblings.findIndex((w) => w.id === wo.id);
-  const nextOpen = sortOpen(mine.filter((w) => isOpenWorkOrder(w) && !w.hold && w.id !== wo.id))[0];
+  const nextOpen = sortOpen(mine.filter((w) => isOpenWorkOrder(w) && !w.hold && !w.review && w.id !== wo.id))[0];
   const resume = () => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, actor); toast(`${wo.id} back in your to-do`, { undo }); };
   const go = (w?: WorkOrder) => w && navigate(`/field/${w.id}${fromMap ? '?from=map' : ''}`);
 
@@ -560,7 +567,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
       </BackBar>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
         <Card as="section" className="p-4">
-          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} hold={!!wo.hold} /><PriorityBadge priority={wo.priority} tip={false} /></div>
+          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} hold={!!wo.hold} review={!!wo.review} /><PriorityBadge priority={wo.priority} tip={false} /></div>
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
           <p className="mt-1 text-[13px] text-ink-3"><span className="font-mono">{wo.id}</span>{wo.dueAt && !closed && <> · Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</>}</p>
           {alert && (
@@ -648,14 +655,24 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           </ul>
         </Card>
 
-        {holding && <CantFinishDialog wo={wo} actor={actor} onClose={() => setHolding(false)} />}
+        {holding && <FinishLaterDialog wo={wo} actor={actor} onClose={() => setHolding(false)} />}
         {/* Assess, then document: condition (and any parts request) right after the checklist, photos last. */}
         <ConditionSection wo={wo} actor={actor} editable={active} />
         <PhotoSection wo={wo} actor={actor} editable={active} />
 
         {!closed ? (
           <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:pb-[24px]">
-            {onHold ? (
+            {inReview ? (
+              <div className="flex flex-col gap-2">
+                <Notice tone="warning">
+                  <p className="font-medium">Sent to your supervisor · {REVIEW_LABEL[wo.review!.reason]}</p>
+                  <p className="mt-0.5 text-ink-2">They’ll close it or send it back to you.</p>
+                </Notice>
+                <Button variant="primary" size="touch" className="w-full" onClick={() => navigate(nextOpen ? `/field/${nextOpen.id}` : '/field')}>
+                  {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
+                </Button>
+              </div>
+            ) : onHold ? (
               <div className="flex flex-col gap-2">
                 <Notice tone="warning">
                   <p className="font-medium">On hold · {HOLD_LABEL[wo.hold!.reason]}</p>
@@ -695,49 +712,100 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   );
 }
 
-/** "Can't finish": the reason (parts pre-selected when a request is waiting) and an optional note. Keeps the task open. */
-function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
+/**
+ * Finish later: pause with a reason and when the operator can come back (Save for later). A quiet link at the
+ * bottom covers the rare case: the task can't be done at all, so it goes to the supervisor to decide.
+ */
+function FinishLaterDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
   const requested = !!pendingParts(wo);
+  const [mode, setMode] = useState<'later' | 'cant'>('later');
   const [reason, setReason] = useState<HoldReason>(requested ? 'parts' : 'no_access');
+  const [returnBy, setReturnBy] = useState<ReturnBy>(requested ? 'parts' : 'next_visit');
+  const [why, setWhy] = useState<ReviewReason>('missing');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const done = (wo.checklist ?? []).filter((c) => c.done).length;
-  const save = () => {
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photos = useOps((s) => s.workOrders.find((w) => w.id === wo.id)?.photos?.length ?? 0);
+
+  const start = () => (wo.status === 'assigned' ? actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor }) : { ok: true as const, value: undefined });
+  const saveLater = () => {
     if (reason === 'other' && !note.trim()) return setError('Say what stopped the work.');
     const undo = undoPoint();
-    // Not started yet (e.g. the gate is locked on arrival): the visit itself counts as starting it.
-    if (wo.status === 'assigned') {
-      const s = actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor });
-      if (!s.ok) return setError(s.error);
-    }
-    const r = actions.holdWorkOrder(wo.id, reason, note, actor);
+    const s0 = start(); if (!s0.ok) return setError(s0.error);
+    const r = actions.holdWorkOrder(wo.id, reason, note, actor, returnBy);
     if (!r.ok) return setError(r.error);
     onClose();
     // Done with this one for now: back to the list, where the next task is on top and this one sits under On hold.
     navigate('/field');
-    toast(`${wo.id} on hold`, { undo });
+    toast(`${wo.id} saved for later`, { undo });
   };
+  const sendToSupervisor = () => {
+    if (!note.trim()) return setError('Say what you found, for your supervisor.');
+    const undo = undoPoint();
+    const r = actions.requestReview(wo.id, why, note, actor);
+    if (!r.ok) return setError(r.error);
+    onClose();
+    navigate('/field');
+    toast(`${wo.id} sent to your supervisor`, { undo });
+  };
+  const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try { const url = await downscaleImage(f); const r = actions.addPhoto(wo.id, url, actor); if (!r.ok) toast(r.error, { tone: 'error' }); } catch (err) { toast((err as Error).message, { tone: 'error' }); }
+  };
+
+  const Option = ({ on, children, onClick, disabled, hint }: { on: boolean; children: React.ReactNode; onClick: () => void; disabled?: boolean; hint?: string }) => (
+    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => { onClick(); setError(null); }}
+      className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px] disabled:cursor-not-allowed disabled:text-ink-3', on ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
+      <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-navy' : 'border-ink-4')}>{on && <span className="size-2.5 rounded-full bg-navy" />}</span>
+      {children}
+      {hint && <span className="ml-auto text-[12px] font-normal text-ink-3">{hint}</span>}
+    </button>
+  );
+
+  if (mode === 'cant') {
+    return (
+      <Dialog open onClose={onClose} title="This task can’t be done?"
+        description="Your supervisor decides what happens next: close it or send it back to you."
+        footer={<><Button onClick={() => { setMode('later'); setError(null); }}>Back</Button><Button variant="primary" onClick={sendToSupervisor}>Send to supervisor</Button></>}>
+        <div role="radiogroup" aria-label="What did you find?" className="flex flex-col gap-2">
+          {(['missing', 'destroyed', 'not_needed', 'other'] as const).map((r) => <Option key={r} on={why === r} onClick={() => setWhy(r)}>{REVIEW_LABEL[r]}</Option>)}
+        </div>
+        <Textarea aria-label="What you found" rows={2} className="mt-3" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="What you found (required)" />
+        <Button size="touch" className="mt-3 w-full" onClick={() => photoInput.current?.click()} disabled={photos >= 3}>
+          <IconCamera size={16} />{photos ? `Add a photo (${photos} added)` : 'Add a photo (recommended)'}
+        </Button>
+        <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onPhoto} />
+        {error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>}
+      </Dialog>
+    );
+  }
+
   return (
-    <Dialog open onClose={onClose} title="Can’t finish this task?"
-      description={`It stays open with the steps you've done${done ? ` (${done})` : ''}. Your supervisor sees why.`}
-      footer={<><Button onClick={onClose}>Back</Button><Button variant="primary" onClick={save}>Put on hold</Button></>}>
-      <div role="radiogroup" aria-label="Reason" className="flex flex-col gap-2">
+    <Dialog open onClose={onClose} title="Finish this task later?"
+      description="It keeps the steps you’ve done and comes back to your to-do."
+      footer={<><Button onClick={onClose}>Back</Button><Button variant="primary" onClick={saveLater}>Save for later</Button></>}>
+      <p className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">Why</p>
+      <div role="radiogroup" aria-label="Why" className="flex flex-col gap-2">
         {(['parts', 'no_access', 'other'] as const).map((r) => (
           // Waiting for parts only makes sense once they're requested: otherwise nobody would ever mark them ready.
-          <button key={r} type="button" role="radio" aria-checked={reason === r} disabled={r === 'parts' && !requested}
-            onClick={() => { setReason(r); setError(null); }}
-            className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px] disabled:cursor-not-allowed disabled:text-ink-3', reason === r ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
-            <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full border-2', reason === r ? 'border-navy' : 'border-ink-4')}>
-              {reason === r && <span className="size-2.5 rounded-full bg-navy" />}
-            </span>
-            {HOLD_LABEL[r]}
-            {r === 'parts' && <span className="ml-auto text-[12px] font-normal text-ink-3">{requested ? 'Request sent' : 'Request parts first'}</span>}
-          </button>
+          <Option key={r} on={reason === r} disabled={r === 'parts' && !requested} hint={r === 'parts' ? (requested ? 'Request sent' : 'Request parts first') : undefined}
+            onClick={() => { setReason(r); if (r === 'parts') setReturnBy('parts'); else if (returnBy === 'parts') setReturnBy('next_visit'); }}>{HOLD_LABEL[r]}</Option>
         ))}
       </div>
-      <Textarea aria-label="Note for your supervisor" rows={2} className="mt-3" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }}
+      <p className="mb-2 mt-4 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">When can you come back?</p>
+      <div role="radiogroup" aria-label="When can you come back?" className="flex flex-wrap gap-2">
+        {(reason === 'parts' ? (['parts'] as const) : (['later_today', 'next_visit'] as const)).map((b) => (
+          <button key={b} type="button" role="radio" aria-checked={returnBy === b} onClick={() => setReturnBy(b)}
+            className={clsx('min-h-11 rounded-full border px-4 text-[14px]', returnBy === b ? 'border-navy bg-navy font-medium text-white' : 'border-line-strong text-ink')}>{RETURN_LABEL[b]}</button>
+        ))}
+      </div>
+      <Textarea aria-label="Note for your supervisor" rows={2} className="mt-4" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }}
         placeholder={reason === 'other' ? 'What stopped the work? (required)' : 'Anything your supervisor should know (optional)'} />
       {error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>}
+      {/* The rare case, kept out of the action bar: one tap away, worded as an exception. */}
+      <button type="button" onClick={() => { setMode('cant'); setNote(''); setError(null); }}
+        className="mt-3 min-h-11 w-full rounded-lg text-[14px] font-medium text-navy active:bg-sunken">It can’t be done at all?</button>
     </Dialog>
   );
 }

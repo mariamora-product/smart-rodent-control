@@ -1,9 +1,9 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { actions, undoPoint } from '../state/ops';
 import { navigate } from '../lib/router';
-import { Button } from '../ui/primitives';
-import { IconActivity, IconChevronLeft, IconChevronRight, IconDroplet, IconSignalOff } from '../ui/icons';
+import { IconActivity, IconDroplet, IconPlay, IconSignalOff, IconSmartphone } from '../ui/icons';
+import { DemoFooter } from './DemoFooter';
 import { toast } from '../ui/toast';
 
 const SCENARIOS = [
@@ -26,7 +26,6 @@ const SCENARIOS = [
 
 export function DemoControls({ onClose, className }: { onClose: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>('button')?.focus();
@@ -67,26 +66,13 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
           </li>
         ))}
       </ul>
-      <div className="mt-1 border-t border-line px-2 pb-1 pt-2.5">
-        {confirmReset ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-[12.5px] text-ink-2">Discard all changes and restore the initial data?</span>
-            <div className="flex justify-end gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setConfirmReset(false)}>Cancel</Button>
-            <Button size="sm" variant="danger" onClick={() => { const undo = undoPoint(); actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info', undo }); navigate('/overview'); }}>Reset data</Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {/* Switch views: the start screen or the other app, as clear rows rather than loose text buttons. */}
-            <div className="grid grid-cols-2 gap-2">
-              <Button size="sm" variant="secondary" className="justify-center" onClick={() => { onClose(); navigate('/start'); }}><IconChevronLeft size={14} />Demo start</Button>
-              <Button size="sm" variant="secondary" className="justify-center" onClick={() => { onClose(); navigate('/field'); }}>Field app<IconChevronRight size={14} /></Button>
-            </div>
-            <button type="button" onClick={() => setConfirmReset(true)} className="h-8 rounded-md text-[12.5px] font-medium text-critical hover:bg-critical-soft">Reset data</button>
-          </div>
-        )}
-      </div>
+      <DemoFooter
+        links={[
+          { label: 'Demo start', body: 'The screen to choose a role.', icon: IconPlay, onClick: () => { onClose(); navigate('/start'); } },
+          { label: 'Field app', body: 'What the operator sees on the phone.', icon: IconSmartphone, onClick: () => { onClose(); navigate('/field'); } },
+        ]}
+        onReset={() => { const undo = undoPoint(); actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info', undo }); navigate('/overview'); }}
+      />
     </div>
   );
 }

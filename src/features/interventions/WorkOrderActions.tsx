@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fmtDateTime, fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { actions, undoPoint, HOLD_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
+import { actions, undoPoint, HOLD_LABEL, REVIEW_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
@@ -129,10 +129,20 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
         </div>
       )}
       {/* While the field is still working there's no primary here: completing belongs to the operator. */}
-      {!compact && wo.status === 'assigned' && wo.assignedTo && (
+      {!compact && wo.status === 'assigned' && wo.assignedTo && !wo.review && (
         <p className="text-[12.5px] text-ink-3">
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to start it from the field app.
         </p>
+      )}
+      {!compact && wo.review && (
+        <Notice tone="warning">
+          <p className="font-medium">Needs review · {REVIEW_LABEL[wo.review.reason]}</p>
+          <p className="mt-0.5 text-ink-2">{wo.review.by} says it can’t be done ({fmtDateTime(wo.review.at)}): {wo.review.note}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" onClick={() => run('cancelled', { note: `Can't be done: ${REVIEW_LABEL[wo.review!.reason]} — ${wo.review!.note}` }, `${wo.id} closed`)}>Close task</Button>
+            <Button size="sm" onClick={() => { const undo = undoPoint(); actions.sendBackFromReview(wo.id); toast(`${wo.id} sent back to the operator`, { undo }); }}>Send back</Button>
+          </div>
+        </Notice>
       )}
       {!compact && wo.status === 'in_progress' && wo.hold && (
         <Notice tone="warning">
@@ -144,7 +154,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
           )}
         </Notice>
       )}
-      {!compact && wo.status === 'in_progress' && !fieldDone && !wo.hold && (
+      {!compact && wo.status === 'in_progress' && !fieldDone && !wo.hold && !wo.review && (
         <p className="text-[12.5px] text-ink-3">
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to finish the checklist
           {wo.checklist?.length ? ` (${wo.checklist.filter((c) => c.done).length}/${wo.checklist.length})` : ''}. It closes from the field app.
@@ -160,14 +170,15 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
             Complete
           </Button>
         )}
-        {/* Field only: the honest way out when the work can't be finished now (parts, access…). */}
+        {/* Field only: the second way out of a task, besides Complete (pause, or flag that it can't be done). */}
         {compact && (wo.status === 'assigned' || wo.status === 'in_progress') && onCantFinish && (
-          <Button variant="secondary" size="touch" className="flex-1" onClick={onCantFinish}>Can’t finish</Button>
+          <Button variant="secondary" size="touch" className="flex-1" onClick={onCantFinish}>Finish later</Button>
         )}
-        {!compact && wo.status === 'in_progress' && !fieldDone && (
+        {!compact && wo.status === 'in_progress' && !fieldDone && !wo.review && (
           <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button variant="secondary" onClick={() => { setError(null); setMode('close'); }}>Close without evidence</Button></Tooltip>
         )}
-        {!compact && (
+        {/* While it waits for review, Close task / Send back above are the decision; no second way to cancel. */}
+        {!compact && !wo.review && (
           <span><Tooltip interactive content="Stops this work order. You'll be asked for a reason first; nothing changes until you confirm."><Button variant="ghost" className="!text-critical hover:!bg-critical-soft" onClick={() => setMode('cancel')}>Cancel work order</Button></Tooltip></span>
         )}
       </div>

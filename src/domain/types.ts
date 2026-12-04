@@ -96,15 +96,28 @@ export interface WorkOrder {
   stationOk?: boolean;
   /** Spare parts the operator asked for; the supervisor marks them ready to collect. */
   partRequests?: PartRequest[];
-  /** Started but the operator couldn't finish (parts, access…). Still open; leaves today's to-do until resumed. */
+  /** Finish later: paused for a reason that clears (parts, access…). Still open; leaves today's to-do until resumed. */
   hold?: WorkOrderHold;
+  /** Can't be done at all (station missing, destroyed…): the operator sent it to the supervisor to decide. */
+  review?: WorkOrderReview;
 }
 
 export type HoldReason = 'parts' | 'no_access' | 'other';
+export type ReturnBy = 'later_today' | 'next_visit' | 'parts';
 
 export interface WorkOrderHold {
   reason: HoldReason;
+  returnBy?: ReturnBy;
   note?: string;
+  at: string;
+  by: string;
+}
+
+export type ReviewReason = 'missing' | 'destroyed' | 'not_needed' | 'other';
+
+export interface WorkOrderReview {
+  reason: ReviewReason;
+  note: string;
   at: string;
   by: string;
 }

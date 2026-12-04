@@ -257,7 +257,11 @@ export const WO_STATUS_META: Record<WorkOrderStatus, { label: string; cls: strin
   cancelled: { label: 'Cancelled', cls: 'bg-surface text-ink-2 ring-1 ring-inset ring-line-strong', dot: 'bg-ink-3' },
 };
 /** `hold`: started but paused (parts, access…). Shown as its own grey "On hold" so it never reads as work happening. */
-export function WorkOrderStatusBadge({ status, hold }: { status: WorkOrderStatus; hold?: boolean }) {
+export function WorkOrderStatusBadge({ status, hold, review }: { status: WorkOrderStatus; hold?: boolean; review?: boolean }) {
+  // Can't be done: waiting for the supervisor's decision. Amber, as it asks for action.
+  if (review && (status === 'assigned' || status === 'in_progress')) {
+    return <span className={clsx('inline-flex h-6 items-center rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, 'bg-attention-soft text-attention')}>Needs review</span>;
+  }
   if (hold && status === 'in_progress') {
     return <span className={clsx('inline-flex h-6 items-center rounded-[7px] px-2 text-[12px] font-medium', BADGE_EDGE, 'bg-offline-soft text-ink-2')}>On hold</span>;
   }
