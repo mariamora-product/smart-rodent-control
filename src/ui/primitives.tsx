@@ -98,7 +98,7 @@ export function Notice({ tone = 'neutral', className, children, role }: { tone?:
 
 /** Small neutral or blue label (zones, device hints, record methods): the badge shape without a status meaning. */
 export function Tag({ tone = 'neutral', className, children }: { tone?: 'neutral' | 'blue'; className?: string; children: ReactNode }) {
-  return <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', tone === 'blue' ? 'bg-[#dbe5f4] text-navy' : 'bg-sunken text-ink-2', className)}>{children}</span>;
+  return <span className={clsx('inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium', tone === 'blue' ? 'bg-[#dbe5f4] text-navy' : 'bg-offline-soft text-ink-2', className)}>{children}</span>;
 }
 
 /** A reading tile (label, value, optional context). Shared by the station panel and the field app's task. */
@@ -176,7 +176,7 @@ const SEV: Record<Severity, { cls: string; label: string; Icon: typeof IconAlert
   critical: { cls: 'bg-critical-soft text-critical ring-1 ring-inset ring-critical-fill/50', label: 'Critical', Icon: IconOctagon },
   high: { cls: 'bg-critical-soft text-critical', label: 'High', Icon: IconOctagon },
   medium: { cls: 'bg-attention-soft text-attention', label: 'Medium', Icon: IconAlert },
-  low: { cls: 'bg-sunken text-ink-2', label: 'Low', Icon: IconAlert },
+  low: { cls: 'bg-offline-soft text-ink-2', label: 'Low', Icon: IconAlert },
 };
 const SEV_HELP: Record<Severity, string> = {
   critical: 'Activity far above this station’s usual level. Deal with it first.',

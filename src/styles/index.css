@@ -85,7 +85,9 @@
   --color-critical: var(--color-coral-700);
   --color-critical-soft: var(--color-coral-100);
   --color-offline: #5b6576;
-  --color-offline-soft: #eceef1;
+  /* Neutral badge tint: one step darker than canvas and sunken, so grey badges (Low, Offline, neutral tags)
+     stay visible inside grey containers and on hovered rows. */
+  --color-offline-soft: #e1e5eb;
 
   --radius-card: 12px;
   --shadow-card: 0 1px 2px rgb(10 35 66 / 0.05), 0 0 0 1px rgb(10 35 66 / 0.05);
