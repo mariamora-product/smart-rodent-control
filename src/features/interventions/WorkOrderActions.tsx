@@ -152,20 +152,16 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
       )}
       {/* One row, side by side: the next step first, then the quiet exceptions and cancel. */}
       <div className="flex flex-wrap items-center gap-2">
-        {/* Starting is the operator's step, from the field app; the console doesn't stand in for it. */}
-        {compact && wo.status === 'assigned' && (
-          <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} onClick={() => run('in_progress', {}, `${wo.id} started`)}>
-            Start work
-          </Button>
-        )}
-        {wo.status === 'in_progress' && (compact || fieldDone) && (
+        {/* Field: no separate Start work. The first checklist tick starts the task, so Complete simply waits (disabled)
+            until the checklist is done. */}
+        {((compact && (wo.status === 'assigned' || wo.status === 'in_progress')) || (!compact && wo.status === 'in_progress' && fieldDone)) && (
           <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} disabled={!!completeBlocker}
             aria-describedby={completeBlocker ? `blocker-${wo.id}` : undefined} onClick={() => { setError(null); setMode('complete'); }}>
             Complete
           </Button>
         )}
         {/* Field only: the honest way out when the work can't be finished now (parts, access…). */}
-        {compact && wo.status === 'in_progress' && onCantFinish && (
+        {compact && (wo.status === 'assigned' || wo.status === 'in_progress') && onCantFinish && (
           <Button variant="secondary" size="touch" className="flex-1" onClick={onCantFinish}>Can’t finish</Button>
         )}
         {!compact && wo.status === 'in_progress' && !fieldDone && (

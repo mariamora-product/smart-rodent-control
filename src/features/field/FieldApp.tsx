@@ -696,7 +696,13 @@ function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string
   const [error, setError] = useState<string | null>(null);
   const done = (wo.checklist ?? []).filter((c) => c.done).length;
   const save = () => {
+    if (reason === 'other' && !note.trim()) return setError('Say what stopped the work.');
     const undo = undoPoint();
+    // Not started yet (e.g. the gate is locked on arrival): the visit itself counts as starting it.
+    if (wo.status === 'assigned') {
+      const s = actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor });
+      if (!s.ok) return setError(s.error);
+    }
     const r = actions.holdWorkOrder(wo.id, reason, note, actor);
     if (!r.ok) return setError(r.error);
     onClose();
