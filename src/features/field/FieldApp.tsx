@@ -236,7 +236,7 @@ function UpdatesScreen() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-[14.5px] font-medium text-ink">
-                      {fresh.has(u.id) && <span aria-label="New" className="size-2 shrink-0 rounded-full bg-[#2f6fd6]" />}{u.title}
+                      {fresh.has(u.id) && <span aria-label="New" className="size-2 shrink-0 rounded-full bg-[#e5372f]" />}{u.title}
                     </span>
                     <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span>
                   </span>
