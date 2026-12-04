@@ -4,7 +4,7 @@ import { generateSeed } from '../domain/seed';
 import { defaultChecklist } from '../domain/checklists';
 import { isDayOff } from '../domain/workdays';
 import type {
-  Alert, AlertType, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
+  Alert, AlertType, HoldReason, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
 } from '../domain/types';
 
 // ── spare parts ────────────────────────────────────────────────────────────
@@ -21,6 +21,12 @@ export const PART_LABEL: Record<SparePart, string> = {
 /** Order the operator sees them in: the station shell first, consumables last. */
 export const PARTS: SparePart[] = ['housing', 'lid', 'sensor', 'antenna', 'battery', 'bait_insert', 'anchor'];
 export const partsSummary = (r: PartRequest) => r.items.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
+export const HOLD_LABEL: Record<HoldReason, string> = {
+  parts: 'Waiting for parts',
+  no_access: 'No access to the station',
+  other: 'Other reason',
+};
+
 /** The request still waiting for the supervisor, on an open work order. */
 export const pendingParts = (w: WorkOrder) =>
   w.status !== 'completed' && w.status !== 'cancelled' ? w.partRequests?.find((r) => r.status === 'requested') : undefined;
@@ -213,7 +219,8 @@ export const actions = {
 
     const now = iso();
     const by = opts.by ?? SUPERVISOR;
-    const next: WorkOrder = { ...wo, status: to };
+    // Closing or cancelling ends any hold; the reason stays in the notes.
+    const next: WorkOrder = { ...wo, status: to, ...(to === 'completed' || to === 'cancelled' ? { hold: undefined } : {}) };
     if (to === 'assigned') next.assignedTo = opts.assignee ?? wo.assignedTo;
     if (to === 'in_progress') next.startedAt = now;
     if (to === 'completed') next.completedAt = now;
@@ -325,9 +332,41 @@ export const actions = {
     if (!wo) return { ok: false, error: 'Work order not found.' };
     opsStore.set((s) => ({
       workOrders: s.workOrders.map((w) => (w.id === woId
-        ? { ...w, partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: iso() } : r)) }
+        ? {
+          ...w,
+          partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: iso() } : r)),
+          // On hold only for the parts: they're ready, so the task goes back to the operator's to-do.
+          ...(w.hold?.reason === 'parts' ? { hold: undefined } : {}),
+        }
         : w)),
       ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId}` }),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  /** The operator can't finish now. The task stays open (in progress) with the reason; the supervisor sees it. */
+  holdWorkOrder(woId: string, reason: HoldReason, note: string, by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    if (wo.status !== 'in_progress') return { ok: false, error: 'Only a task in progress can be put on hold.' };
+    if (reason === 'other' && !note.trim()) return { ok: false, error: 'Say what stopped the work.' };
+    const at = iso();
+    const text = `Can't finish: ${HOLD_LABEL[reason]}${note.trim() ? ` — ${note.trim()}` : ''}`;
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId
+        ? { ...w, hold: { reason, note: note.trim() || undefined, at, by }, notes: [...w.notes, { at, by, text }] }
+        : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${woId} on hold: ${HOLD_LABEL[reason]}` }, at),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  resumeWorkOrder(woId: string, by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo?.hold) return { ok: false, error: 'This task is not on hold.' };
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, hold: undefined } : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} resumed ${woId}` }),
     }));
     return { ok: true, value: undefined };
   },

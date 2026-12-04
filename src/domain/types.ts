@@ -96,6 +96,17 @@ export interface WorkOrder {
   stationOk?: boolean;
   /** Spare parts the operator asked for; the supervisor marks them ready to collect. */
   partRequests?: PartRequest[];
+  /** Started but the operator couldn't finish (parts, access…). Still open; leaves today's to-do until resumed. */
+  hold?: WorkOrderHold;
+}
+
+export type HoldReason = 'parts' | 'no_access' | 'other';
+
+export interface WorkOrderHold {
+  reason: HoldReason;
+  note?: string;
+  at: string;
+  by: string;
 }
 
 export type SparePart = 'housing' | 'lid' | 'sensor' | 'antenna' | 'battery' | 'bait_insert' | 'anchor';

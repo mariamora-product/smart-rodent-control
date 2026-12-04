@@ -5,13 +5,13 @@ import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
 import { isDayOff, nextWorkingStart } from '../../domain/workdays';
 import { downscaleImage } from '../../lib/image';
-import type { Priority, SparePart } from '../../domain/types';
+import type { HoldReason, Priority, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, PART_LABEL, PARTS, partsReady, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, HOLD_LABEL, PART_LABEL, PARTS, partsReady, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconUser, IconWrench, IconX } from '../../ui/icons';
-import { BackBar, Button, buttonClass, Card, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
+import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { Select } from '../../ui/Select';
 import { THRESHOLDS } from '../../domain/rules';
@@ -130,7 +130,7 @@ function FieldMap({ opId }: { opId: string }) {
   const wos = useOps((s) => s.workOrders);
   const views = useStationViews();
   const now = useNow();
-  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w)))
+  const stops = sortOpen(wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.hold))
     .map((w) => ({ w, st: views.find((v) => v.id === w.stationId)! }))
     .filter((x) => x.st);
   const [sel, setSel] = useState<string | undefined>(stops[0]?.st.id);
@@ -336,7 +336,10 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
   const now = useNow();
   const [tab, setTab] = useState<'todo' | 'done'>('todo');
   const mine = wos.filter((w) => w.assignedTo === opId);
-  const open = sortOpen(mine.filter(isOpenWorkOrder));
+  const allOpen = sortOpen(mine.filter(isOpenWorkOrder));
+  // On-hold tasks are still open but can't be worked today: they leave the counts and sit in their own group.
+  const open = allOpen.filter((w) => !w.hold);
+  const held = allOpen.filter((w) => w.hold);
   const today = dayKey(new Date(now).toISOString());
   const doneToday = mine.filter((w) => w.status === 'completed' && w.completedAt && dayKey(w.completedAt) === today);
   const overdue = open.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length;
@@ -345,7 +348,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
   const resumeLabel = new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(nextWorkingStart(now)));
   const nextStation = stations.find((s) => s.id === next?.stationId);
   const totalToday = open.length + doneToday.length;
-  const list = tab === 'todo' ? open : mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+  const list = tab === 'todo' ? [...open, ...held] : mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
 
   return (
     <>
@@ -397,16 +400,18 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           <Segmented touch label="Task list" value={tab} onChange={setTab}
             options={[{ value: 'todo', label: 'To do', count: open.length }, { value: 'done', label: 'Completed' }]} />
         </div>
-        {list.length === 0 ? (
+        {(tab === 'todo' ? open.length === 0 && held.length === 0 : list.length === 0) ? (
           <EmptyState {...(tab === 'todo' ? { illustration: `${import.meta.env.BASE_URL ?? './'}illustrations/all-done.svg`.replace('//illustrations', '/illustrations') } : { icon: <IconClipboard /> })} title={tab === 'todo' ? 'You’re all done' : 'No completed tasks yet'}
             body={tab === 'todo' ? 'New assignments from your supervisor will appear here.' : undefined} />
         ) : (
           <ul className="flex flex-col gap-2">
-            {list.map((w) => {
+            {list.map((w, i) => {
               const st = stations.find((x) => x.id === w.stationId);
+              const firstHeld = tab === 'todo' && w.hold && i === open.length;
               const late = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
               return (
                 <li key={w.id}>
+                  {firstHeld && <p className="mb-2 mt-3 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">On hold · {held.length}</p>}
                   <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken')}>
                     {/* Same card as the console's work-order list: title and status; ID and station; priority and due. */}
                     <div className="min-w-0 flex-1">
@@ -418,6 +423,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                         {w.status !== 'completed' && (
                           <span className="flex shrink-0 flex-col items-end gap-1">
                             <WorkOrderStatusBadge status={w.status} />
+                            {w.hold && <span className="whitespace-nowrap text-[12px] font-medium text-attention">On hold · {HOLD_LABEL[w.hold.reason]}</span>}
                             {partsReady(w) && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
                           </span>
                         )}
@@ -512,19 +518,21 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const st = useStationView(wo?.stationId);
   const now = useNow();
   const all = useOps((s) => s.workOrders);
+  const [holding, setHolding] = useState(false);
   const opId = useOps((s) => s.operators.find((o) => o.name === actor)?.id);
   const mine = all.filter((w) => w.assignedTo === opId);
   if (!wo || !st) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
   const maps = `https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lng}`;
   const checklist = wo.checklist ?? defaultChecklist(alert?.type);
   const left = checklist.filter((c) => !c.done).length;
-  const active = wo.status === 'in_progress';
+  const onHold = !!wo.hold;
+  const active = wo.status === 'in_progress' && !onHold;
   const closed = wo.status === 'completed' || wo.status === 'cancelled';
   const canTick = active || wo.status === 'assigned';
   // Step through the same list the operator came from: today's open tasks, or the completed ones.
   const siblings = closed
     ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
-    : sortOpen(mine.filter(isOpenWorkOrder));
+    : sortOpen(mine.filter(isOpenWorkOrder)).sort((a, b) => +!!a.hold - +!!b.hold);
   const pos = siblings.findIndex((w) => w.id === wo.id);
   const go = (w?: WorkOrder) => w && navigate(`/field/${w.id}${fromMap ? '?from=map' : ''}`);
 
@@ -634,13 +642,26 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           </ul>
         </Card>
 
+        {holding && <CantFinishDialog wo={wo} actor={actor} onClose={() => setHolding(false)} />}
         <PhotoSection wo={wo} actor={actor} editable={active} />
         <ConditionSection wo={wo} actor={actor} editable={active} />
 
         {!closed ? (
           <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:pb-[24px]">
-            <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact
-              completeBlocker={left > 0 ? `Finish the checklist first (${left} step${left > 1 ? 's' : ''} left).` : null} />
+            {onHold ? (
+              <div className="flex flex-col gap-2">
+                <Notice tone="warning">
+                  <p className="font-medium">On hold · {HOLD_LABEL[wo.hold!.reason]}</p>
+                  <p className="mt-0.5 text-ink-2">
+                    {wo.hold!.reason === 'parts' ? 'It comes back to your to-do when your supervisor marks the parts ready.' : 'Your supervisor can see why. Resume it when you can carry on.'}
+                  </p>
+                </Notice>
+                <Button size="touch" className="w-full" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, actor); toast(`${wo.id} resumed`, { undo }); }}>Resume task</Button>
+              </div>
+            ) : (
+              <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact onCantFinish={() => setHolding(true)}
+                completeBlocker={left > 0 ? `${left} step${left > 1 ? 's' : ''} left on the checklist. If you can’t finish today, use Can’t finish.` : null} />
+            )}
           </section>
         ) : (
           <Notice tone="success">
@@ -650,6 +671,42 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
         )}
       </main>
     </>
+  );
+}
+
+/** "Can't finish": the reason (parts pre-selected when a request is waiting) and an optional note. Keeps the task open. */
+function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
+  const [reason, setReason] = useState<HoldReason>(pendingParts(wo) ? 'parts' : 'no_access');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const done = (wo.checklist ?? []).filter((c) => c.done).length;
+  const save = () => {
+    const undo = undoPoint();
+    const r = actions.holdWorkOrder(wo.id, reason, note, actor);
+    if (!r.ok) return setError(r.error);
+    onClose();
+    toast(`${wo.id} on hold`, { undo });
+  };
+  return (
+    <Dialog open onClose={onClose} title="Can’t finish this task?"
+      description={`It stays open with the steps you've done${done ? ` (${done})` : ''}. Your supervisor sees why.`}
+      footer={<><Button onClick={onClose}>Back</Button><Button variant="primary" onClick={save}>Put on hold</Button></>}>
+      <div role="radiogroup" aria-label="Reason" className="flex flex-col gap-2">
+        {(['parts', 'no_access', 'other'] as const).map((r) => (
+          <button key={r} type="button" role="radio" aria-checked={reason === r} onClick={() => { setReason(r); setError(null); }}
+            className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px]', reason === r ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
+            <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full border-2', reason === r ? 'border-navy' : 'border-ink-4')}>
+              {reason === r && <span className="size-2.5 rounded-full bg-navy" />}
+            </span>
+            {HOLD_LABEL[r]}
+            {r === 'parts' && pendingParts(wo) && <span className="ml-auto text-[12px] font-normal text-ink-3">Request sent</span>}
+          </button>
+        ))}
+      </div>
+      <Textarea aria-label="Note for your supervisor" rows={2} className="mt-3" value={note} onChange={(e) => { setNote(e.target.value); setError(null); }}
+        placeholder={reason === 'other' ? 'What stopped the work? (required)' : 'Anything your supervisor should know (optional)'} />
+      {error && <p role="alert" className="mt-2 text-[12.5px] text-critical">{error}</p>}
+    </Dialog>
   );
 }
 

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
-import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { actions, undoPoint, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
+import { fmtDateTime, fromLocalInputValue, toLocalInputValue } from '../../lib/time';
+import { actions, undoPoint, HOLD_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
@@ -19,7 +19,7 @@ export function defaultResolution(alertType?: string): ResolutionAction {
  * Lifecycle controls shared by the supervisor drawer and the field app.
  * Only valid next steps are rendered; the domain layer validates again.
  */
-export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: WorkOrder; actor: string; compact?: boolean; completeBlocker?: string | null }) {
+export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFinish }: { wo: WorkOrder; actor: string; compact?: boolean; completeBlocker?: string | null; onCantFinish?: () => void }) {
   const operators = useOps((s) => s.operators);
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo.alertId));
   const [mode, setMode] = useState<null | 'complete' | 'close' | 'cancel'>(null);
@@ -135,7 +135,14 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to start it from the field app.
         </p>
       )}
-      {!compact && wo.status === 'in_progress' && !fieldDone && (
+      {!compact && wo.status === 'in_progress' && wo.hold && (
+        <Notice tone="warning">
+          <p className="font-medium">On hold · {HOLD_LABEL[wo.hold.reason]}</p>
+          <p className="mt-0.5 text-ink-2">{wo.hold.by} couldn’t finish it ({fmtDateTime(wo.hold.at)}){wo.hold.note ? `: ${wo.hold.note}` : '.'}
+            {wo.hold.reason === 'parts' ? ' Mark the parts ready and it goes back to their to-do.' : ' It stays open until they resume it, or you close it.'}</p>
+        </Notice>
+      )}
+      {!compact && wo.status === 'in_progress' && !fieldDone && !wo.hold && (
         <p className="text-[12.5px] text-ink-3">
           Waiting on {operators.find((o) => o.id === wo.assignedTo)?.name ?? 'the operator'} to finish the checklist
           {wo.checklist?.length ? ` (${wo.checklist.filter((c) => c.done).length}/${wo.checklist.length})` : ''}. It closes from the field app.
@@ -154,6 +161,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
             Complete
           </Button>
         )}
+        {/* Field only: the honest way out when the work can't be finished now (parts, access…). */}
+        {compact && wo.status === 'in_progress' && onCantFinish && (
+          <Button variant="secondary" size="touch" className="flex-1" onClick={onCantFinish}>Can’t finish</Button>
+        )}
         {!compact && wo.status === 'in_progress' && !fieldDone && (
           <Tooltip interactive content="The checklist isn't done in the field. You'll be asked why before it closes; the reason stays in the history."><Button variant="secondary" onClick={() => { setError(null); setMode('close'); }}>Close without evidence</Button></Tooltip>
         )}
@@ -162,7 +173,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
         )}
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
-      {triedComplete && completeBlocker && <p role="alert" className="text-[12.5px] text-critical">{completeBlocker}</p>}
+      {/* Not an error: a plain reminder of what's left (grey, not red). */}
+      {triedComplete && completeBlocker && <p role="status" className="text-[12.5px] text-ink-3">{completeBlocker}</p>}
     </div>
   );
 }
