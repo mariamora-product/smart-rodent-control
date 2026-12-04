@@ -8,7 +8,7 @@ import { downscaleImage } from '../../lib/image';
 import type { BlockReason, HoldReason, PartRequest, Priority, RetryWhen, ReviewReason, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -70,6 +70,7 @@ export function FieldApp() {
               : <TaskList opId={op!.id} opName={op!.name} initials={op!.initials} />}
           </div>
           {tabs && <TabBar active={screen} />}
+          {op && <PushBanner opId={op.id} />}
           {/* Toasts sit just above the bottom bar (tab bar, or the task's action bar), inside the phone on a computer:
               navy on the light content reads clearly, unlike on the navy header at the top. */}
           <Toaster className={clsx('fixed inset-x-3 md:absolute [&>*]:w-full [&>*]:max-w-none', tabs ? 'bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-[96px]' : screen === 'detail' ? 'bottom-[calc(132px+env(safe-area-inset-bottom))] md:bottom-[148px]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]')} />
@@ -95,6 +96,54 @@ function useDeviceScale() {
   const [s, setS] = useState(calc);
   useEffect(() => { const on = () => setS(calc()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   return s;
+}
+
+type Push = { id: number; title: string; body: string; to: string };
+
+/**
+ * Phone-style push notifications for the few things that change the operator's day: a new task, parts ready, a task
+ * sent back. Simulated from the shared state (the console in another tab, or the test events): no inbox, tap to open.
+ */
+function PushBanner({ opId }: { opId: string }) {
+  const wos = useOps((s) => s.workOrders);
+  const stations = useOps((s) => s.stations);
+  const prev = useRef<Map<string, { ready: number; hold: boolean; review: boolean }> | null>(null);
+  const [push, setPush] = useState<Push | null>(null);
+  useEffect(() => {
+    const mine = wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w));
+    const now = new Map(mine.map((w) => [w.id, { ready: (w.partRequests ?? []).filter((r) => r.status === 'ready').length, hold: !!w.hold, review: !!w.review }]));
+    const before = prev.current;
+    prev.current = now;
+    if (!before) return; // first render: nothing is news
+    for (const w of mine) {
+      const b = before.get(w.id);
+      const st = stations.find((x) => x.id === w.stationId)?.name ?? w.stationId;
+      if (!b) { setPush({ id: Date.now(), title: 'New task', body: `${w.title} · ${st}`, to: `/field/${w.id}` }); return; }
+      const now1 = now.get(w.id)!;
+      if (now1.ready > b.ready) {
+        const r = [...(w.partRequests ?? [])].reverse().find((x) => x.status === 'ready');
+        const where = r?.pickup === 'site' ? 'delivered to the station' : r?.pickup === 'van' ? 'in your van tomorrow' : 'ready at the depot';
+        setPush({ id: Date.now(), title: 'Parts ready', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.id}: ${where}.`, to: `/field/${w.id}` });
+        return;
+      }
+      if ((b.review && !now1.review) || (b.hold && !now1.hold && now1.ready === b.ready)) {
+        setPush({ id: Date.now(), title: 'Back in your to-do', body: `${w.id} · ${w.title}`, to: `/field/${w.id}` });
+        return;
+      }
+    }
+  }, [wos, opId, stations]);
+  useEffect(() => { if (!push) return; const t = setTimeout(() => setPush(null), 6000); return () => clearTimeout(t); }, [push]);
+  if (!push) return null;
+  return (
+    <button type="button" onClick={() => { navigate(push.to); setPush(null); }} aria-live="polite"
+      className="fixed inset-x-2 top-[max(8px,env(safe-area-inset-top))] z-[60] flex items-start gap-3 rounded-[18px] bg-white/95 p-3 text-left shadow-[0_10px_30px_rgba(0,0,0,0.25)] ring-1 ring-black/5 backdrop-blur md:absolute md:top-[52px] animate-[pushin_.35s_ease-out]">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-mint"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold text-ink">{push.title}</span><span className="text-[11.5px] text-ink-3">now</span></span>
+        <span className="block text-[13px] leading-snug text-ink-2">{push.body}</span>
+      </span>
+    </button>
+  );
 }
 
 /** Desktop-only phone status bar: time, signal, wifi, battery, around the camera island. */
@@ -904,8 +953,8 @@ function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => voi
       <div className="flex items-center gap-3">
         <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg', ready ? 'bg-healthy-soft text-healthy' : 'bg-[#dbe5f4] text-navy')}><IconWrench size={17} /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14.5px] font-semibold text-ink">{ready ? 'Parts ready to collect' : 'Parts requested'}</p>
-          <p className="text-[12.5px] text-ink-3">{ready ? `Marked ready ${req.readyAt ? fmtTime(req.readyAt) : ''}` : `Sent ${fmtTime(req.at)} · waiting for your supervisor`}</p>
+          <p className="text-[14.5px] font-semibold text-ink">{ready ? 'Parts ready' : 'Parts requested'}</p>
+          <p className="text-[12.5px] text-ink-3">{ready ? `${PICKUP_LABEL[req.pickup ?? 'depot']}${req.readyAt ? ` · ready ${fmtTime(req.readyAt)}` : ''}` : `Sent ${fmtTime(req.at)} · waiting for your supervisor`}</p>
         </div>
       </div>
       <ul className="mt-2.5 flex flex-col gap-1.5 pl-12">
@@ -916,6 +965,15 @@ function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => voi
           </li>
         ))}
       </ul>
+      {ready && (req.pickup ?? 'depot') === 'depot' && (
+        <div className="mt-3 rounded-lg bg-canvas px-3 py-2.5">
+          <p className="text-[13.5px] font-medium text-ink">{DEPOT.name}</p>
+          <p className="text-[12.5px] text-ink-3">Open {DEPOT.hours}</p>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${DEPOT.lat},${DEPOT.lng}`} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'touch', 'mt-2.5 w-full')}>
+            <IconPin size={16} />Navigate to the depot
+          </a>
+        </div>
+      )}
       {/* A real touch button (full width, 44 px), not a text link: it is easy to hit with a thumb and reads as an action. */}
       {onCancel && <Button size="touch" className="mt-3 w-full" onClick={onCancel}>Cancel request</Button>}
     </div>

@@ -47,22 +47,20 @@ export function FieldTestEvents({ opId }: { opId: string }) {
   const close = () => setOpen(false);
   const newTask = () => {
     if (!nextAlert) return toast('No open alert left to turn into a task. Reset the data first.', { tone: 'error' });
-    const undo = undoPoint();
     const r = actions.createWorkOrder({
       stationId: nextAlert.stationId, alertId: nextAlert.id, title: TITLE[nextAlert.type], priority: PRIORITY[nextAlert.severity],
       assignedTo: opId, dueAt: new Date(Date.now() + 4 * 3600_000).toISOString(), note: `Raised from ${nextAlert.id}: ${nextAlert.reason}.`,
     });
     close();
     if (!r.ok) return toast(r.error, { tone: 'error' });
-    toast(`New task from your supervisor: ${r.value}`, { tone: 'info', action: { label: 'Open', href: `#/field/${r.value}` }, undo });
+    // No toast: the phone's push banner announces it, as a real assignment would.
   };
   const partsReady = () => {
     const req = waiting && pendingParts(waiting);
     if (!waiting || !req) return;
-    const undo = undoPoint();
     actions.markPartsReady(waiting.id, req.id);
     close();
-    toast(`Parts ready for ${waiting.id}`, { tone: 'info', action: { label: 'Open', href: `#/field/${waiting.id}` }, undo });
+
   };
 
   const rows = [

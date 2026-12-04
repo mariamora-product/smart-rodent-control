@@ -173,7 +173,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
             until the checklist is done. */}
         {((compact && (wo.status === 'assigned' || wo.status === 'in_progress')) || (!compact && wo.status === 'in_progress' && fieldDone)) && (
           <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} disabled={!!completeBlocker}
-            aria-describedby={completeBlocker ? `blocker-${wo.id}` : undefined} onClick={() => { setError(null); setMode('complete'); }}>
+            aria-describedby={completeBlocker && !compact ? `blocker-${wo.id}` : undefined} title={completeBlocker ?? undefined} onClick={() => { setError(null); setMode('complete'); }}>
             Complete
           </Button>
         )}
@@ -192,9 +192,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
       {/* Under the buttons, centred: what's left (grey), then the way out when something stops the work. */}
-      {completeBlocker && <p id={`blocker-${wo.id}`} className="-mt-1 text-center text-[12.5px] text-ink-3">{completeBlocker}</p>}
+      {/* Field: no 'steps left' line, it competed with the way out below; the checklist above already shows what's left. */}
+      {completeBlocker && !compact && <p id={`blocker-${wo.id}`} className="-mt-1 text-center text-[12.5px] text-ink-3">{completeBlocker}</p>}
       {compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress') && (
-        <button type="button" onClick={onProblem} className="-mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 self-center rounded-lg px-3 text-[14px] font-semibold text-navy active:bg-sunken">
+        <button type="button" onClick={onProblem} className="-mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 self-center rounded-lg px-3 text-[14px] font-semibold text-navy active:bg-sunken">
           <IconAlert size={16} />Can’t complete it?
         </button>
       )}

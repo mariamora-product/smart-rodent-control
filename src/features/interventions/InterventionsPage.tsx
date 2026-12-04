@@ -7,11 +7,11 @@ const SEVERITY_LABEL: Record<Severity, string> = { critical: 'Critical', high: '
 import { PageHeader } from '../../app/AppShell';
 import { ALERT_LABEL } from '../../domain/labels';
 import { isOpenWorkOrder } from '../../domain/rules';
-import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
+import type { PartsPickup, Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
 import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime } from '../../lib/time';
-import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
@@ -417,13 +417,13 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
               </p>
             )}
             {[...(wo.partRequests ?? [])].reverse().map((r) => (
-              <div key={r.id} className="mt-3 flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
+              <div key={r.id} className="mt-3 flex flex-wrap items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
                 <IconWrench size={16} className="mt-0.5 shrink-0 text-ink-3" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{partsSummary(r)}</p>
-                  <p className="text-[12px] text-ink-3">{r.by} · {fmtDateTime(r.at)}{r.status === 'ready' && r.readyAt ? ` · ready ${fmtTime(r.readyAt)}` : ''}</p>
+                  <p className="text-[12px] text-ink-3">{r.by} · {fmtDateTime(r.at)}{r.status === 'ready' && r.readyAt ? ` · ready ${fmtTime(r.readyAt)}${r.pickup ? ` · ${PICKUP_LABEL[r.pickup].toLowerCase()}` : ''}` : ''}</p>
                 </div>
-                {r.status === 'requested' && isOpenWorkOrder(wo) ? <Button size="sm" onClick={() => { const undo = undoPoint(); actions.markPartsReady(wo.id, r.id); toast('Parts marked ready', { undo }); }}>Mark ready</Button>
+                {r.status === 'requested' && isOpenWorkOrder(wo) ? <MarkReady woId={wo.id} reqId={r.id} />
                   : r.status === 'ready' ? <span className="text-[12px] font-medium text-healthy">Ready</span>
                   : r.status === 'cancelled' ? <span className="text-[12px] text-ink-3">Cancelled</span> : null}
               </div>
@@ -479,3 +479,27 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
 }
 
 export type { WorkOrder };
+
+/** Mark ready asks where the operator gets the parts: depot (default, adds a collect step), delivered to the station, or van. */
+function MarkReady({ woId, reqId }: { woId: string; reqId: string }) {
+  const [open, setOpen] = useState(false);
+  const mark = (pickup: PartsPickup) => {
+    const undo = undoPoint();
+    actions.markPartsReady(woId, reqId, undefined, pickup);
+    setOpen(false);
+    toast(`Parts ready · ${PICKUP_LABEL[pickup].toLowerCase()}`, { undo });
+  };
+  if (!open) return <Button size="sm" onClick={() => setOpen(true)}>Mark ready</Button>;
+  return (
+    // Takes the card's full width under the request, so the parts list keeps its room.
+    <div className="flex basis-full flex-col gap-1.5 border-t border-line pt-2.5" role="group" aria-label="Where does the operator get them?">
+      <span className="text-[12px] text-ink-3">Where does the operator get them?</span>
+      <div className="flex flex-wrap gap-1.5">
+        <Button size="sm" variant="primary" onClick={() => mark('depot')}>Depot</Button>
+        <Button size="sm" onClick={() => mark('site')}>At the station</Button>
+        <Button size="sm" onClick={() => mark('van')}>In the van</Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+      </div>
+    </div>
+  );
+}

@@ -5,7 +5,7 @@ import { defaultChecklist } from '../domain/checklists';
 import { isDayOff, nextWorkingStart, SHIFT_END } from '../domain/workdays';
 import { fromLocalInputValue, LOCAL_TZ } from '../lib/time';
 import type {
-  Alert, AlertType, BlockReason, HoldReason, RetryWhen, ReturnBy, ReviewReason, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
+  Alert, AlertType, BlockReason, PartsPickup, HoldReason, RetryWhen, ReturnBy, ReviewReason, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
 } from '../domain/types';
 
 // ── spare parts ────────────────────────────────────────────────────────────
@@ -22,6 +22,15 @@ export const PART_LABEL: Record<SparePart, string> = {
 /** Order the operator sees them in: the station shell first, consumables last. */
 export const PARTS: SparePart[] = ['housing', 'lid', 'sensor', 'antenna', 'battery', 'bait_insert', 'anchor'];
 export const partsSummary = (r: PartRequest) => r.items.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
+/** Simulated depot for the demo (SRC's parts store in the north of Antwerp). */
+export const DEPOT = { name: 'SRC depot · Antwerp North', hours: '07:30–16:00', lat: 51.2465, lng: 4.4205 };
+
+export const PICKUP_LABEL: Record<PartsPickup, string> = {
+  depot: 'Collect at the depot',
+  site: 'Delivered to the station',
+  van: 'In your van tomorrow',
+};
+
 export const HOLD_LABEL: Record<HoldReason, string> = {
   parts: 'Waiting for parts',
   help: 'Needs a second person or equipment',
@@ -350,19 +359,27 @@ export const actions = {
     return { ok: true, value: undefined };
   },
 
-  markPartsReady(woId: string, reqId: string, by = SUPERVISOR): Result {
+  markPartsReady(woId: string, reqId: string, by = SUPERVISOR, pickup: PartsPickup = 'depot'): Result {
     const wo = opsStore.get().workOrders.find((w) => w.id === woId);
     if (!wo) return { ok: false, error: 'Work order not found.' };
     opsStore.set((s) => ({
-      workOrders: s.workOrders.map((w) => (w.id === woId
-        ? {
+      workOrders: s.workOrders.map((w) => {
+        if (w.id !== woId) return w;
+        // Collecting is a step of this task, not a task of its own: it goes first in the checklist.
+        const alertType = s.alerts.find((a) => a.id === w.alertId)?.type as AlertType | undefined;
+        const list = w.checklist ?? defaultChecklist(alertType);
+        const stepId = `collect-${reqId}`;
+        const checklist = pickup === 'depot' && !list.some((c) => c.id === stepId)
+          ? [{ id: stepId, label: `Collect the parts at the depot`, done: false }, ...list] : list;
+        return {
           ...w,
-          partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: iso() } : r)),
+          checklist,
+          partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: iso(), pickup } : r)),
           // On hold only for the parts: they're ready, so the task goes back to the operator's to-do.
           ...(w.hold?.reason === 'parts' ? { hold: undefined } : {}),
-        }
-        : w)),
-      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId}` }),
+        };
+      }),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId} (${PICKUP_LABEL[pickup].toLowerCase()})` }),
     }));
     return { ok: true, value: undefined };
   },

@@ -146,3 +146,6 @@
 
 /* Operator avatars and soft highlights on light surfaces: the light blue tint with navy (13:1), as the count pills. */
 .mint-on-light { background-color: #dbe5f4; color: var(--color-navy); box-shadow: none; }
+
+@keyframes pushin { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { [class*='pushin'] { animation: none !important; } }

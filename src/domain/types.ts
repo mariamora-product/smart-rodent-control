@@ -136,6 +136,8 @@ export interface WorkOrderReview {
   by: string;
 }
 
+export type PartsPickup = 'depot' | 'site' | 'van';
+
 export type SparePart = 'housing' | 'lid' | 'sensor' | 'antenna' | 'battery' | 'bait_insert' | 'anchor';
 
 export interface PartRequest {
@@ -145,6 +147,8 @@ export interface PartRequest {
   items: { part: SparePart; qty: number }[];
   status: 'requested' | 'ready' | 'cancelled';
   readyAt?: string;
+  /** Where the operator gets them, chosen by the supervisor when marking them ready. */
+  pickup?: PartsPickup;
 }
 
 export interface ChecklistItem {
