@@ -629,13 +629,10 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                   onClick={() => {
                     // Ticking a step means the operator is on site: an assigned task starts on the first tick, so the
                     // checklist never looks broken. Start work stays as the explicit way in.
+                    // Silent: the badge turning to In progress is feedback enough; unticking undoes the step itself.
                     if (wo.status === 'assigned') {
-                      const undo = undoPoint();
                       const r = actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor });
                       if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
-                      actions.toggleChecklistItem(wo.id, c.id, actor);
-                      toast(`${wo.id} started`, { undo });
-                      return;
                     }
                     actions.toggleChecklistItem(wo.id, c.id, actor);
                   }}
