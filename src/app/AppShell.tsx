@@ -7,7 +7,7 @@ import {
   IconChart, IconClipboard, IconFlask, IconInfo, IconMap, IconStation,
 } from '../ui/icons';
 import { DemoControls } from './DemoControls';
-import { NavGlow } from '../ui/primitives';
+import { NavGlow, TabGlow } from '../ui/primitives';
 import { AnimatedRat } from '../ui/AnimatedRat';
 
 export function BrandMark({ className }: { className?: string }) {
@@ -121,8 +121,7 @@ function AboutLink() {
 function MobileTabBar({ openWos }: { openWos: number }) {
   const { segments } = useRoute();
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
-      <NavGlow bar />
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 isolate grid grid-cols-4 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
       {/* Only the four working sections; About is reference, reached from the info button in the top bar. */}
       {NAV.filter((n) => n.match !== 'about').map((n) => {
         const active = segments[0] === n.match;
@@ -130,6 +129,7 @@ function MobileTabBar({ openWos }: { openWos: number }) {
         return (
           <Link key={n.to} to={n.to} aria-current={active ? 'page' : undefined}
             className={clsx('relative m-1.5 flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg text-[10.5px] font-medium', active ? 'text-mint' : 'text-white/55')}>
+            <TabGlow on={active} />
             {/* iOS convention: selected tab in the tint colour (mint), outline icon; others muted outlines. */}
             {active && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-mint" />}
             <span className="relative flex items-center justify-center">

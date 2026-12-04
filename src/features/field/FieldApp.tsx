@@ -5,14 +5,15 @@ import { isOpenWorkOrder } from '../../domain/rules';
 import { defaultChecklist } from '../../domain/checklists';
 import { isDayOff, nextWorkingStart } from '../../domain/workdays';
 import { downscaleImage } from '../../lib/image';
-import type { Priority } from '../../domain/types';
+import type { Priority, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, useOps } from '../../state/ops';
+import { actions, PART_LABEL, PARTS, partsReady, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
-import { BackBar, Button, buttonClass, Card, NavGlow, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconUser, IconWrench, IconX } from '../../ui/icons';
+import { BackBar, Button, buttonClass, Card, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
+import { Select } from '../../ui/Select';
 import { THRESHOLDS } from '../../domain/rules';
 import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
@@ -108,11 +109,11 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     // iOS tab bar convention (Apple HIG): the selected tab takes the tint colour on icon and label, same stroke on every tab;
     // the others stay muted outlines. Tint = mint, as in the sidebar.
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
-      <NavGlow bar />
-      <div className="mx-auto flex max-w-[480px] px-1.5">
+      <div className="relative isolate mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
             className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
+            <TabGlow on={active === id} />
             {/* The sidebar's mint marker (3 px thick, a bit longer than in the sidebar so it reads on a horizontal bar), turned to sit on the bar's top edge. */}
             {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-mint" />}
             <Icon size={22} strokeWidth={2.1} />
@@ -296,7 +297,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
                   <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
                     <span className="tabular h-4 text-[11px] text-ink-3">{d.value || ''}</span>
                     <div className="flex h-16 w-full items-end">
-                      <div className={clsx('w-full rounded-t-md', d.isToday ? 'bg-chart-strong' : 'bg-chart')}
+                      <div className={clsx('w-full rounded-t-md bg-gradient-to-b', d.isToday ? 'from-[#2b7176] to-chart-strong' : 'from-[#4a989c] to-chart')}
                         style={{ height: `${Math.max(d.value ? 8 : 4, (d.value / max) * 100)}%` }} />
                     </div>
                     <span className={clsx('text-[11.5px]', d.isToday ? 'font-semibold text-navy' : 'text-ink-3')}>{d.label}</span>
@@ -313,11 +314,7 @@ function Profile({ opId, onSignOut }: { opId: string; onSignOut: () => void }) {
           <p className="mt-3 text-[11.5px] text-ink-3">Only you see these numbers. Mon–Sat; Sundays are days off.</p>
         </Card>
 
-        <button type="button" onClick={onSignOut}
-          className="mt-1 h-12 rounded-xl bg-surface text-[15px] font-medium text-critical shadow-[var(--shadow-card)] active:bg-sunken">
-          {/* iOS convention (Settings, App Store): Sign out is a plain grouped row in red, no icon. */}
-          Sign out
-        </button>
+        <Button variant="primary" size="touch" onClick={onSignOut} className="mt-1 w-full">Sign out</Button>
       </main>
     </>
   );
@@ -408,7 +405,6 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
             {list.map((w) => {
               const st = stations.find((x) => x.id === w.stationId);
               const late = isOpenWorkOrder(w) && w.dueAt && new Date(w.dueAt).getTime() < now;
-              const cl = w.checklist;
               return (
                 <li key={w.id}>
                   <Link to={`/field/${w.id}`} className={clsx('flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-[var(--shadow-card)] active:bg-sunken')}>
@@ -419,19 +415,30 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                           <p className="truncate text-[15px] font-semibold text-ink">{w.title}</p>
                           <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}</p>
                         </div>
-                        {w.status !== 'completed' && <WorkOrderStatusBadge status={w.status} />}
+                        {w.status !== 'completed' && (
+                          <span className="flex shrink-0 flex-col items-end gap-1">
+                            <WorkOrderStatusBadge status={w.status} />
+                            {partsReady(w) && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
                         {/* Completed: priority no longer matters to the operator; a green check says "done" (the tab already says
                             Completed, so no status badge on every card). */}
                         {w.status === 'completed' ? (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-healthy">
-                            <IconCircleCheck size={16} strokeWidth={2} />{w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}` : 'Done'}
-                          </span>
+                          <>
+                            <span className="inline-flex items-center gap-1.5 font-medium text-healthy">
+                              <IconCircleCheck size={16} strokeWidth={2} />{w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}` : 'Done'}
+                            </span>
+                            {(w.photos?.length ?? 0) > 0 && (
+                              <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}>
+                                <IconImage size={14} strokeWidth={2} />{w.photos!.length}
+                              </span>
+                            )}
+                          </>
                         ) : (
                           <>
                             <PriorityBadge priority={w.priority} tip={false} />
-                            {cl && <span className="text-ink-3">{cl.filter((c) => c.done).length}/{cl.length} steps</span>}
                             <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
                               {w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
                             </span>
@@ -498,23 +505,40 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo?.alertId));
   const st = useStationView(wo?.stationId);
   const now = useNow();
+  const all = useOps((s) => s.workOrders);
+  const opId = useOps((s) => s.operators.find((o) => o.name === actor)?.id);
+  const mine = all.filter((w) => w.assignedTo === opId);
   if (!wo || !st) return <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Task not found" action={<Link to="/field" className="font-medium text-brand-strong">Back to my tasks</Link>} />;
   const maps = `https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lng}`;
   const checklist = wo.checklist ?? defaultChecklist(alert?.type);
   const left = checklist.filter((c) => !c.done).length;
   const active = wo.status === 'in_progress';
   const closed = wo.status === 'completed' || wo.status === 'cancelled';
+  // Step through the same list the operator came from: today's open tasks, or the completed ones.
+  const siblings = closed
+    ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+    : sortOpen(mine.filter(isOpenWorkOrder));
+  const pos = siblings.findIndex((w) => w.id === wo.id);
+  const go = (w?: WorkOrder) => w && navigate(`/field/${w.id}${fromMap ? '?from=map' : ''}`);
 
   return (
     <>
       <BackBar persistent label={fromMap ? 'Map' : 'Tasks'} onBack={() => navigate(fromMap ? '/field/map' : '/field')}>
-        <span className="pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>
+        {pos >= 0 && siblings.length > 1 ? (
+          <nav aria-label="Other tasks" className="flex items-center">
+            <button type="button" aria-label="Previous task" disabled={pos === 0} onClick={() => go(siblings[pos - 1])}
+              className="flex size-11 items-center justify-center rounded-lg text-navy active:bg-canvas disabled:text-ink-4"><IconChevronLeft size={20} /></button>
+            <span className="tabular min-w-[44px] text-center text-[12.5px] text-ink-3">{pos + 1} of {siblings.length}</span>
+            <button type="button" aria-label="Next task" disabled={pos === siblings.length - 1} onClick={() => go(siblings[pos + 1])}
+              className="flex size-11 items-center justify-center rounded-lg text-navy active:bg-canvas disabled:text-ink-4"><IconChevronRight size={20} /></button>
+          </nav>
+        ) : <span className="pr-2 font-mono text-[12px] text-ink-3">{wo.id}</span>}
       </BackBar>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
         <Card as="section" className="p-4">
           <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} tip={false} /></div>
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
-          {wo.dueAt && !closed && <p className="mt-1 text-[13px] text-ink-3">Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</p>}
+          <p className="mt-1 text-[13px] text-ink-3"><span className="font-mono">{wo.id}</span>{wo.dueAt && !closed && <> · Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</>}</p>
           {alert && (
             <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5 text-[13px]">
               <SeverityBadge severity={alert.severity} tip={false} />
@@ -566,10 +590,10 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
         <Card as="section" className="p-4">
           <div className="flex items-center justify-between">
             <SectionTitle>Checklist</SectionTitle>
-            <span className={clsx('tabular text-[12.5px] font-medium', left === 0 ? 'text-navy' : 'text-ink-3')}>{checklist.length - left}/{checklist.length}</span>
+            <span className={clsx('tabular text-[12.5px] font-medium', left === 0 ? 'text-healthy' : 'text-ink-3')}>{checklist.length - left}/{checklist.length}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
-            <div className="h-full rounded-full bg-navy transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-healthy-fill transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
           </div>
           {!active && !closed && <p className="mt-3 text-[13px] text-ink-3">Start work to tick off steps on site.</p>}
           <ul className="mt-2 flex flex-col">
@@ -592,9 +616,10 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
         </Card>
 
         <PhotoSection wo={wo} actor={actor} editable={active} />
+        <ConditionSection wo={wo} actor={actor} editable={active} />
 
         {!closed ? (
-          <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:pb-[24px]">
             <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact
               completeBlocker={left > 0 ? `Finish the checklist first (${left} step${left > 1 ? 's' : ''} left).` : null} />
           </section>
@@ -606,6 +631,90 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * Station condition: one question first ("Is the station in good condition?"). Only a "No" opens the spare-parts
+ * picker, so a routine visit stays one tap. The request goes to the supervisor, who marks the parts ready.
+ */
+function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
+  const pending = pendingParts(wo);
+  const ready = [...(wo.partRequests ?? [])].reverse().find((r) => r.status === 'ready');
+  const empty = () => Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<SparePart, number>;
+  const [qty, setQty] = useState(empty);
+  if (!editable && wo.stationOk === undefined && !pending && !ready) return null;
+  const total = Object.values(qty).reduce((a, b) => a + b, 0);
+  const bump = (p: SparePart, d: number) => setQty((q) => ({ ...q, [p]: Math.max(0, Math.min(9, q[p] + d)) }));
+  const send = () => {
+    const r = actions.requestParts(wo.id, PARTS.map((p) => ({ part: p, qty: qty[p] })), actor);
+    if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
+    setQty(empty());
+    toast('Parts requested');
+  };
+  const answer = wo.stationOk === undefined ? '' : wo.stationOk ? 'yes' : 'no';
+  return (
+    <Card as="section" className="p-4">
+      <SectionTitle>Station condition</SectionTitle>
+      <div className="mt-2 flex min-h-12 items-center justify-between gap-3">
+        <span className="text-[14.5px]">Is the station in good condition?</span>
+        {editable && !pending ? (
+          <Select aria-label="Is the station in good condition?" value={answer} className="!h-10 w-[120px] shrink-0 text-[14px]"
+            onChange={(e) => actions.setStationOk(wo.id, e.target.value === 'yes')}>
+            <option value="" disabled>Choose</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </Select>
+        ) : (
+          <span className={clsx('shrink-0 text-[14px]', wo.stationOk === false ? 'font-medium text-attention' : 'text-ink-2')}>
+            {answer === 'yes' ? 'Yes' : answer === 'no' ? 'No' : 'Not checked'}
+          </span>
+        )}
+      </div>
+      {pending ? (
+        <Notice tone="info" className="mt-3">
+          <p className="font-medium">Parts requested · waiting for your supervisor</p>
+          <p className="mt-0.5 text-ink-2">{partsSummary(pending)}</p>
+          {editable && (
+            <button type="button" onClick={() => { actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled'); }}
+              className="mt-1.5 min-h-8 text-[13px] font-medium text-navy underline underline-offset-2">Cancel request</button>
+          )}
+        </Notice>
+      ) : editable && wo.stationOk === false ? (
+        <div className="mt-2 border-t border-line pt-3">
+          {/* Parts already ready stay visible while the operator can still ask for more. */}
+          {ready && (
+            <Notice tone="success" className="mb-3">
+              <p className="font-medium">Parts ready to collect</p>
+              <p className="mt-0.5 text-ink-2">{partsSummary(ready)}</p>
+            </Notice>
+          )}
+          <p className="text-[13px] text-ink-3">{ready ? 'Need anything else?' : 'Which spare parts do you need?'}</p>
+          <ul className="mt-1 flex flex-col divide-y divide-line">
+            {PARTS.map((p) => (
+              <li key={p} className="flex min-h-12 items-center justify-between gap-3">
+                <span className={clsx('text-[14.5px]', qty[p] > 0 ? 'font-medium text-ink' : 'text-ink-2')}>{PART_LABEL[p]}</span>
+                <span className="inline-flex items-center">
+                  <button type="button" aria-label={`One less ${PART_LABEL[p]}`} disabled={qty[p] === 0} onClick={() => bump(p, -1)}
+                    className="flex size-11 items-center justify-center rounded-lg text-[20px] text-ink-2 active:bg-sunken disabled:opacity-30">−</button>
+                  <span className="tabular w-6 text-center text-[15px] font-semibold" aria-live="polite">{qty[p]}</span>
+                  <button type="button" aria-label={`One more ${PART_LABEL[p]}`} onClick={() => bump(p, 1)}
+                    className="flex size-11 items-center justify-center rounded-lg text-[20px] text-ink-2 active:bg-sunken">+</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Button size="touch" className="mt-2 w-full" disabled={total === 0} onClick={send}>
+            <IconWrench size={16} />{total === 0 ? 'Request parts' : `Request ${total} part${total > 1 ? 's' : ''}`}
+          </Button>
+        </div>
+      ) : ready ? (
+        <Notice tone="success" className="mt-3">
+          <p className="font-medium">Parts ready to collect</p>
+          <p className="mt-0.5 text-ink-2">{partsSummary(ready)}</p>
+        </Notice>
+      ) : null}
+    </Card>
   );
 }
 

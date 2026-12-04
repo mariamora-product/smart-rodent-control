@@ -30,7 +30,7 @@ export function TickMark({ className }: { className?: string }) {
 export function TickBox({ done, size = 16 }: { done: boolean; size?: number }) {
   return (
     <span aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }}
-      className={done ? 'relative inline-flex shrink-0 bg-navy text-white' : 'relative inline-flex shrink-0 border-[1.5px] border-ink-4 bg-surface'}>
+      className={done ? 'relative inline-flex shrink-0 bg-healthy text-white' : 'relative inline-flex shrink-0 border-[1.5px] border-ink-4 bg-surface'}>
       {done && <TickMark className="absolute inset-0 size-full" />}
     </span>
   );

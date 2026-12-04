@@ -4,8 +4,29 @@ import { generateSeed } from '../domain/seed';
 import { defaultChecklist } from '../domain/checklists';
 import { isDayOff } from '../domain/workdays';
 import type {
-  Alert, AlertType, MaintenanceEntry, Operator, Priority, Reading, Station, WorkOrder, WorkOrderStatus,
+  Alert, AlertType, MaintenanceEntry, Operator, PartRequest, Priority, Reading, SparePart, Station, WorkOrder, WorkOrderStatus,
 } from '../domain/types';
+
+// ── spare parts ────────────────────────────────────────────────────────────
+
+export const PART_LABEL: Record<SparePart, string> = {
+  housing: 'Station housing',
+  lid: 'Lid and lock',
+  sensor: 'Sensor module',
+  bait_insert: 'Bait insert',
+  battery: 'Battery pack',
+  antenna: 'Antenna',
+  anchor: 'Anchor plate',
+};
+/** Order the operator sees them in: the station shell first, consumables last. */
+export const PARTS: SparePart[] = ['housing', 'lid', 'sensor', 'antenna', 'battery', 'bait_insert', 'anchor'];
+export const partsSummary = (r: PartRequest) => r.items.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
+/** The request still waiting for the supervisor, on an open work order. */
+export const pendingParts = (w: WorkOrder) =>
+  w.status !== 'completed' && w.status !== 'cancelled' ? w.partRequests?.find((r) => r.status === 'requested') : undefined;
+/** Open work order whose latest parts are ready to collect. */
+export const partsReady = (w: WorkOrder) =>
+  w.status !== 'completed' && w.status !== 'cancelled' && !pendingParts(w) && !!w.partRequests?.some((r) => r.status === 'ready');
 
 export type ResolutionAction = 'bait_refill' | 'battery_swap' | 'connectivity' | 'site_inspection' | 'other';
 
@@ -51,7 +72,7 @@ function fresh(now = Date.now()): OpsState {
 
 export const opsStore = createStore<OpsState>(() => fresh(), {
   key: 'src-ops-state',
-  version: 9,
+  version: 11,
   pick: (s) => s,
   // Sensor timestamps are relative to when the network was seeded. After a long
   // break they would all read as hours without a check-in (offline), so a
@@ -259,6 +280,49 @@ export const actions = {
     if ((wo.photos?.length ?? 0) >= 3) return { ok: false, error: 'Up to 3 photos per task.' };
     const photo = { id: `ph-${Date.now()}`, at: iso(), by, dataUrl };
     opsStore.set((s) => ({ workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, photos: [...(w.photos ?? []), photo] } : w)) }));
+    return { ok: true, value: undefined };
+  },
+
+  setStationOk(woId: string, ok: boolean) {
+    opsStore.set((s) => ({ workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, stationOk: ok } : w)) }));
+  },
+
+  requestParts(woId: string, items: { part: SparePart; qty: number }[], by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    const picked = items.filter((i) => i.qty > 0);
+    if (picked.length === 0) return { ok: false, error: 'Pick at least one part.' };
+    if (wo.partRequests?.some((r) => r.status === 'requested')) return { ok: false, error: 'A request is already waiting.' };
+    const req: PartRequest = { id: `PR-${Date.now()}`, at: iso(), by, items: picked, status: 'requested' };
+    const list = picked.map((i) => `${i.qty}× ${PART_LABEL[i.part]}`).join(', ');
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId ? { ...w, partRequests: [...(w.partRequests ?? []), req] } : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} requested parts for ${woId}: ${list}` }),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  cancelPartRequest(woId: string, reqId: string, by: string): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId
+        ? { ...w, partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId && r.status === 'requested' ? { ...r, status: 'cancelled' as const } : r)) }
+        : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} cancelled the parts request for ${woId}` }),
+    }));
+    return { ok: true, value: undefined };
+  },
+
+  markPartsReady(woId: string, reqId: string, by = SUPERVISOR): Result {
+    const wo = opsStore.get().workOrders.find((w) => w.id === woId);
+    if (!wo) return { ok: false, error: 'Work order not found.' };
+    opsStore.set((s) => ({
+      workOrders: s.workOrders.map((w) => (w.id === woId
+        ? { ...w, partRequests: (w.partRequests ?? []).map((r) => (r.id === reqId ? { ...r, status: 'ready' as const, readyAt: iso() } : r)) }
+        : w)),
+      ...log(s, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId}` }),
+    }));
     return { ok: true, value: undefined };
   },
 

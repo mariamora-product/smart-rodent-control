@@ -212,11 +212,16 @@ function Stat({ label, value, foot }: { label: string; value: React.ReactNode; f
   );
 }
 
-// Chart marks take their source's colour, like the source tags: teal = SRC sensors, navy tint = VMM open data.
-// Every bar chart uses the chart colour (dark mint); sources are told apart by their tags, partial periods by stripes.
-const MARK = { simulated: { solid: 'bg-chart', soft: 'bg-chart' }, official: { solid: 'bg-chart', soft: 'bg-chart' } } as const;
+// Every bar uses the chart teal with the same soft top-light gradient as the field app's week chart (lighter at the
+// tip, chart colour at the base); sources are told apart by their tags, partial periods by white stripes on top.
+const MARK = {
+  column: 'bg-gradient-to-b from-[#4a989c] to-chart',
+  partial: '[background-image:repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.5)_3px_5px),linear-gradient(to_bottom,#4a989c,var(--color-chart))]',
+  row: 'bg-gradient-to-r from-chart to-[#4a989c]',
+} as const;
+type Source = 'simulated' | 'official';
 
-function BarColumns({ data, ariaLabel, source = 'simulated' }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: keyof typeof MARK }) {
+function BarColumns({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: Source }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
     <figure className="mt-4 flex flex-1 flex-col" aria-label={ariaLabel}>
@@ -224,7 +229,7 @@ function BarColumns({ data, ariaLabel, source = 'simulated' }: { data: { label: 
         {data.map((d) => (
           <div key={d.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
             <span className="tabular text-[11px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{d.value}</span>
-            <div className={`w-full rounded-t ${d.note ? `${MARK[source].soft} [background-image:repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.5)_3px_5px)]` : MARK[source].solid}`}
+            <div className={`w-full rounded-t ${d.note ? MARK.partial : MARK.column}`}
               style={{ height: `${(d.value / max) * 100}%` }} title={`${d.label}: ${d.value}${d.note ? ` (${d.note})` : ''}`} />
           </div>
         ))}
@@ -235,14 +240,14 @@ function BarColumns({ data, ariaLabel, source = 'simulated' }: { data: { label: 
   );
 }
 
-function BarRows({ data, ariaLabel, source = 'simulated' }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: keyof typeof MARK }) {
+function BarRows({ data, ariaLabel }: { data: { label: string; value: number; note?: string }[]; ariaLabel: string; source?: Source }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
     <ul className="mt-3 flex flex-col gap-1.5" aria-label={ariaLabel}>
       {data.map((d) => (
         <li key={d.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-[13px]">
           <span className="truncate text-ink-2" title={d.label}>{d.label}</span>
-          <span className="h-2 overflow-hidden rounded-full bg-sunken"><span className={`block h-full rounded-full ${MARK[source].solid}`} style={{ width: `${(d.value / max) * 100}%` }} /></span>
+          <span className="h-2 overflow-hidden rounded-full bg-sunken"><span className={`block h-full rounded-full ${MARK.row}`} style={{ width: `${(d.value / max) * 100}%` }} /></span>
           <span className="tabular min-w-8 text-right font-medium">{d.value}{d.note && <span className="ml-1 font-normal text-ink-3">{d.note}</span>}</span>
         </li>
       ))}

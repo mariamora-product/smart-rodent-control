@@ -268,6 +268,9 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
         ...(found ? [{ at: iso(found + 60_000), by: op.name, text: 'Station knocked over, lid cracked and pulled off its anchor plate. Replacing the housing.' }] : []),
       ],
       ...(found ? { photos: [samplePhoto('station-damaged', found, op.name)] } : {}),
+      // She judged the station damaged and asked for a new housing and lid; the supervisor has not marked them ready yet.
+      ...(found ? { stationOk: false } : {}),
+      ...(found ? { partRequests: [{ id: 'PR-seed-1', at: iso(found + 2 * 60_000), by: op.name, items: [{ part: 'housing' as const, qty: 1 }, { part: 'lid' as const, qty: 1 }], status: 'requested' as const }] } : {}),
     });
   }
   // A second stop in another part of her zone, so the field map shows two places, not one cluster.

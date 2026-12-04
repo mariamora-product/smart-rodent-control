@@ -92,6 +92,21 @@ export interface WorkOrder {
   photos?: WorkOrderPhoto[];
   /** Closed from the console before the field checklist was complete; the reason is in the notes. */
   closedWithoutEvidence?: boolean;
+  /** Field answer to "Is the station in good condition?" (undefined = not checked yet). */
+  stationOk?: boolean;
+  /** Spare parts the operator asked for; the supervisor marks them ready to collect. */
+  partRequests?: PartRequest[];
+}
+
+export type SparePart = 'housing' | 'lid' | 'sensor' | 'antenna' | 'battery' | 'bait_insert' | 'anchor';
+
+export interface PartRequest {
+  id: string; // PR-…
+  at: string;
+  by: string;
+  items: { part: SparePart; qty: number }[];
+  status: 'requested' | 'ready' | 'cancelled';
+  readyAt?: string;
 }
 
 export interface ChecklistItem {

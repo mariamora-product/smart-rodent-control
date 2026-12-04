@@ -13,7 +13,7 @@ import { IconAlert, IconCalculator, IconCircleCheck, IconDatabase, IconOctagon, 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const btn: Record<Variant, string> = {
   primary: 'bg-navy text-white hover:bg-navy-hover shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1px_2px_rgb(10_35_66/0.25)]',
-  secondary: 'bg-surface text-ink border border-line-strong hover:bg-sunken',
+  secondary: 'bg-surface text-ink border border-[#aab3c0] shadow-[0_1px_2px_rgb(10_35_66/0.08)] hover:bg-sunken',
   ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
   // The final confirm of a destructive action: filled, so it can't be mistaken for the safe option next to it.
   danger: 'bg-critical text-white hover:brightness-95',
@@ -71,6 +71,13 @@ export function Card({ className, children, as: Tag = 'div', ...rest }: React.HT
   );
 }
 
+/** Soft teal-and-mint light behind the active tab of a navy tab bar (field app and console on phones). Decorative. */
+export function TabGlow({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden="true" className={clsx('pointer-events-none absolute left-1/2 top-1/2 -z-10 h-24 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(199_255_218/0.07),rgb(8_126_139/0.09)_50%,transparent)] transition-opacity duration-200 motion-reduce:transition-none', on ? 'opacity-100' : 'opacity-0')} />
+  );
+}
+
 /** The navy navigation surface's glow (sidebar, mobile tab bars): teal light from the start edge, a faint mint
  *  glow at the far end. Decorative; clipped in its own layer. 'bar' sizes it for a short horizontal bar. */
 export function NavGlow({ bar }: { bar?: boolean }) {
@@ -91,7 +98,15 @@ export function CountPill({ n, quiet, className, ...rest }: { n: ReactNode; quie
 }
 
 /** Inline notice inside a card or panel: one shape, four tones, same padding and size in both apps. */
-const NOTICE = { neutral: 'bg-canvas text-ink-2', info: 'bg-[#dbe5f4] text-navy', success: 'bg-healthy-soft text-healthy', warning: 'bg-attention-soft text-attention', error: 'bg-critical-soft text-critical' } as const;
+// Tinted notices carry a soft edge in their own colour so they hold on grey surfaces too; success text is one step
+// darker (emerald-800) to keep 4.5:1 on its tint.
+const NOTICE = {
+  neutral: 'bg-canvas text-ink-2',
+  info: 'bg-[#dbe5f4] text-navy ring-1 ring-inset ring-current/20',
+  success: 'bg-healthy-soft text-emerald-800 ring-1 ring-inset ring-current/25',
+  warning: 'bg-attention-soft text-attention ring-1 ring-inset ring-current/25',
+  error: 'bg-critical-soft text-critical ring-1 ring-inset ring-current/25',
+} as const;
 export function Notice({ tone = 'neutral', className, children, role }: { tone?: keyof typeof NOTICE; className?: string; children: ReactNode; role?: string }) {
   return <div role={role} className={clsx('rounded-lg px-3 py-2.5 text-[13px] leading-snug', NOTICE[tone], className)}>{children}</div>;
 }
@@ -372,7 +387,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
           {o.label}
           {o.count !== undefined && (
             dark ? <span className="tabular ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/15 px-1.5 text-[11.5px] font-semibold">{o.count}</span>
-              : <CountPill n={o.count} quiet={o.count === 0 || value !== o.value} className="ml-1.5" />
+              : <CountPill n={o.count} quiet={o.count === 0} className={clsx('ml-1.5', o.count !== 0 && '!bg-navy !text-white')} />
           )}
         </button>
       ))}

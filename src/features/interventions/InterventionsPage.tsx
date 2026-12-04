@@ -11,11 +11,11 @@ import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
 import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime } from '../../lib/time';
-import { actions, useOps } from '../../state/ops';
+import { actions, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
-import { IconClock, IconHeadset, IconImage, IconPin, IconSearch, IconX } from '../../ui/icons';
+import { IconClock, IconHeadset, IconImage, IconPin, IconSearch, IconWrench, IconX } from '../../ui/icons';
 import {
   Avatar, BackBar, Button, buttonClass, Notice, Dialog, EmptyState, IconButton, Input, PriorityBadge, SectionTitle, Segmented, SeverityBadge, SourceTag, StatusBadge, Textarea, WO_STATUS_META, WorkOrderStatusBadge,
 } from '../../ui/primitives';
@@ -190,18 +190,20 @@ export function InterventionsPage() {
                     </li>
                   ))}
                 </ul>
-                <table className="hidden w-full min-w-[640px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] @[40rem]:table @[60rem]:min-w-[820px]">
+                <table className="hidden w-full min-w-[640px] table-fixed border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] @[40rem]:table @[60rem]:min-w-[820px]">
+                  {/* Fixed columns: long alert reasons and station names truncate instead of pushing the action off screen. */}
+                  <colgroup><col /><col className="w-[34%]" /><col className="w-[104px]" /><col className="w-[96px]" /><col className="w-[184px]" /></colgroup>
                   <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
                     <tr><th className="!pl-5">Alert</th><th>Station</th><th>Severity</th><th>Raised</th><th className="!pr-5"><span className="sr-only">Actions</span></th></tr>
                   </thead>
                   <tbody>
                     {toDispatch.map(({ alert, station }) => (
                       <tr key={alert.id} className="bg-surface [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5">
-                        <td className="!pl-5">
+                        <td className="!pl-5 truncate" title={alert.reason}>
                           <Link to={`/overview?station=${station.id}`} className="font-medium text-ink hover:underline">{ALERT_LABEL[alert.type]}</Link>
-                          <div className="text-[12px] text-ink-3">{alert.reason}</div>
+                          <div className="truncate text-[12px] text-ink-3">{alert.reason}</div>
                         </td>
-                        <td className="text-ink-2">{station.name}<div className="text-[11.5px] text-ink-3"><span className="font-mono">{station.id}</span> · {station.area === station.district ? station.district : `${station.area}, ${station.district}`}</div></td>
+                        <td className="truncate text-ink-2">{station.name}<div className="truncate text-[11.5px] text-ink-3"><span className="font-mono">{station.id}</span> · {station.area === station.district ? station.district : `${station.area}, ${station.district}`}</div></td>
                         <td><SeverityBadge severity={alert.severity} /></td>
                         <td className="text-ink-2">{fmtRelative(alert.createdAt, now)}</td>
                         <td className="!pr-5 text-right">
@@ -240,7 +242,10 @@ export function InterventionsPage() {
                             <div className="truncate text-[14px] font-medium text-ink">{w.title}</div>
                             <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
                           </div>
-                          <WorkOrderStatusBadge status={w.status} />
+                          <span className="flex shrink-0 flex-col items-end gap-1">
+                            <WorkOrderStatusBadge status={w.status} />
+                            {pendingParts(w) && <span className="flex items-center gap-1 text-[11.5px] text-ink-3"><IconWrench size={12} />Waiting for parts</span>}
+                          </span>
                         </div>
                         <div className="mt-2 flex items-center gap-3 text-[12.5px] text-ink-2">
                           <PriorityBadge priority={w.priority} />
@@ -254,7 +259,8 @@ export function InterventionsPage() {
                   );
                 })}
               </ul>
-              <table className="hidden w-full min-w-[640px] border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] @[40rem]:table @[60rem]:min-w-[820px]">
+              <table className="hidden w-full min-w-[640px] table-fixed border-separate border-spacing-0 whitespace-nowrap text-left text-[13px] @[40rem]:table @[60rem]:min-w-[820px]">
+                <colgroup><col /><col className="w-[24%]" /><col className="w-[100px]" /><col className="w-[136px]" /><col className="w-[64px] @[60rem]:w-[176px]" /><col className="hidden w-[150px] @[60rem]:table-column" /></colgroup>
                 <thead className="sticky top-0 z-10 bg-canvas text-[12px] text-ink-3 [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium">
                   <tr><th className="!pl-5">Work order</th><th>Station</th><th>Priority</th><th>Status</th><th>Assignee</th><th className="!pr-5 hidden @[60rem]:table-cell">{onlyOpen ? 'Due' : 'Updated'}</th></tr>
                 </thead>
@@ -265,13 +271,13 @@ export function InterventionsPage() {
                     return (
                       <tr key={w.id} onClick={() => navigate(w.id === selected ? '/interventions?tab=orders' : `/interventions/${w.id}`)} aria-selected={w.id === selected}
                         className={clsx('cursor-pointer [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5', w.id === selected ? 'bg-[#eef2f7] shadow-[inset_3px_0_0_var(--color-navy)]' : 'bg-surface hover:bg-canvas')}>
-                        <td className="!pl-5">
+                        <td className="!pl-5 truncate" title={w.title}>
                           {/* Clicking the open work order again closes its detail, like the row. */}<a href={w.id === selected ? '#/interventions?tab=orders' : `#/interventions/${w.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink">{w.title}</a>
                           <div className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className="font-mono">{w.id}{w.alertId && ` · from ${w.alertId}`}</span>{(w.photos?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
                         </td>
-                        <td className="text-ink-2">{st?.name}<div className="font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
+                        <td className="truncate text-ink-2">{st?.name}<div className="truncate font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
                         <td><PriorityBadge priority={w.priority} /></td>
-                        <td><WorkOrderStatusBadge status={w.status} />{overdue && <span className="mt-0.5 block text-[11.5px] font-medium text-critical @[60rem]:hidden">Overdue</span>}</td>
+                        <td><WorkOrderStatusBadge status={w.status} />{pendingParts(w) && <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-ink-3"><IconWrench size={12} />Waiting for parts</span>}{overdue && <span className="mt-0.5 block text-[11.5px] font-medium text-critical @[60rem]:hidden">Overdue</span>}</td>
                         <td>{op(w.assignedTo) ? <span className="inline-flex items-center gap-2" title={op(w.assignedTo)!.name}><Avatar initials={op(w.assignedTo)!.initials} />{/* With the detail open the pane narrows: initials only (full name on hover) and no time column; overdue moves under the status. */}<span className="hidden whitespace-nowrap @[60rem]:inline">{op(w.assignedTo)!.name}</span></span> : <span className="text-attention">Unassigned</span>}</td>
                         <td className={clsx('!pr-5 hidden @[60rem]:table-cell', overdue ? 'font-medium text-critical' : 'text-ink-2')}>
                           {onlyOpen ? (w.dueAt ? `${overdue ? 'Overdue · ' : ''}${fmtRelative(w.dueAt, now)}` : '—') : fmtRelative(w.completedAt ?? w.createdAt, now)}
@@ -392,6 +398,29 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                 ))}
               </ul>
             )}
+          </section>
+        )}
+        {(wo.stationOk !== undefined || (wo.partRequests?.length ?? 0) > 0) && (
+          <section className="border-t border-line px-5 py-4">
+            <SectionTitle>Condition and parts</SectionTitle>
+            {wo.stationOk !== undefined && (
+              <p className="mt-2 text-[13px]">
+                <span className="text-ink-3">Station in good condition: </span>
+                <span className={wo.stationOk ? 'text-ink-2' : 'font-medium text-attention'}>{wo.stationOk ? 'Yes' : 'No, needs parts'}</span>
+              </p>
+            )}
+            {[...(wo.partRequests ?? [])].reverse().map((r) => (
+              <div key={r.id} className="mt-3 flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
+                <IconWrench size={16} className="mt-0.5 shrink-0 text-ink-3" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{partsSummary(r)}</p>
+                  <p className="text-[12px] text-ink-3">{r.by} · {fmtDateTime(r.at)}{r.status === 'ready' && r.readyAt ? ` · ready ${fmtTime(r.readyAt)}` : ''}</p>
+                </div>
+                {r.status === 'requested' && isOpenWorkOrder(wo) ? <Button size="sm" onClick={() => actions.markPartsReady(wo.id, r.id)}>Mark ready</Button>
+                  : r.status === 'ready' ? <span className="text-[12px] font-medium text-healthy">Ready</span>
+                  : r.status === 'cancelled' ? <span className="text-[12px] text-ink-3">Cancelled</span> : null}
+              </div>
+            ))}
           </section>
         )}
         <Dialog open={photo !== null && !!wo.photos?.[photo]} onClose={() => setPhoto(null)} width={720}
