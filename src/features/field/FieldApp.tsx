@@ -927,7 +927,9 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                         {nextOpen ? 'Next task' : 'Back to tasks'}{nextOpen && <IconChevronRight size={16} />}
                       </Button>
                     )}
-                    <button type="button" onClick={resume} className="min-h-11 rounded-lg text-[14px] font-medium text-navy active:bg-sunken">I have the parts now</button>
+                    {/* No "I have the parts now": the hold ends on its own (Collected on the pickup, or the supervisor
+                        marking them ready at the station or in the van). If the parts turn out not to be needed, Cancel
+                        request in Station condition ends it too. */}
                   </>
                 ) : (
                   <div className="flex gap-2">
