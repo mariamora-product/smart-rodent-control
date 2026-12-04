@@ -244,8 +244,8 @@ export function InterventionsPage() {
                             <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className="font-mono">{w.id}</span> · {st?.name}{(w.photos?.length ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px font-sans text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}><IconImage size={14} strokeWidth={2} />{w.photos!.length}</span>}</div>
                           </div>
                           <span className="flex shrink-0 flex-col items-end gap-1">
-                            <WorkOrderStatusBadge status={w.status} />
-                            {w.hold ? <span className="whitespace-nowrap text-[11.5px] font-medium text-attention">On hold · {HOLD_LABEL[w.hold.reason]}</span>
+                            <WorkOrderStatusBadge status={w.status} hold={!!w.hold} />
+                            {w.hold ? <span className="whitespace-nowrap text-[11.5px] font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
                               : pendingParts(w) && <span className="flex items-center gap-1 text-[11.5px] text-ink-3"><IconWrench size={12} />Waiting for parts</span>}
                           </span>
                         </div>
@@ -279,7 +279,7 @@ export function InterventionsPage() {
                         </td>
                         <td className="truncate text-ink-2">{st?.name}<div className="truncate font-mono text-[11.5px] text-ink-3">{w.stationId}</div></td>
                         <td><PriorityBadge priority={w.priority} /></td>
-                        <td><WorkOrderStatusBadge status={w.status} />{w.hold ? <span className="mt-0.5 block text-[11.5px] font-medium text-attention">On hold · {HOLD_LABEL[w.hold.reason]}</span>
+                        <td><WorkOrderStatusBadge status={w.status} hold={!!w.hold} />{w.hold ? <span className="mt-0.5 block text-[11.5px] font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
                           : pendingParts(w) && <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-ink-3"><IconWrench size={12} />Waiting for parts</span>}{overdue && <span className="mt-0.5 block text-[11.5px] font-medium text-critical @[60rem]:hidden">Overdue</span>}</td>
                         <td>{op(w.assignedTo) ? <span className="inline-flex items-center gap-2" title={op(w.assignedTo)!.name}><Avatar initials={op(w.assignedTo)!.initials} />{/* With the detail open the pane narrows: initials only (full name on hover) and no time column; overdue moves under the status. */}<span className="hidden whitespace-nowrap @[60rem]:inline">{op(w.assignedTo)!.name}</span></span> : <span className="text-attention">Unassigned</span>}</td>
                         <td className={clsx('!pr-5 hidden @[60rem]:table-cell', overdue ? 'font-medium text-critical' : 'text-ink-2')}>
@@ -325,7 +325,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
       <div className="border-b border-line bg-surface px-5 py-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} /></div>
+            <div className="flex flex-wrap items-center gap-2"><WorkOrderStatusBadge status={wo.status} hold={!!wo.hold} /><PriorityBadge priority={wo.priority} /></div>
             <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.015em]">{wo.title}</h2>
             <p className="mt-0.5 font-mono text-[12px] text-ink-3">{wo.id}</p>
           </div>

@@ -164,7 +164,7 @@ function FieldMap({ opId }: { opId: string }) {
                   <p className="truncate text-[15px] font-semibold text-ink">{current.w.title}</p>
                   <p className="truncate text-[12.5px] text-ink-3"><span className="font-mono">{current.w.id}</span> · {current.st.name}</p>
                 </div>
-                <WorkOrderStatusBadge status={current.w.status} />
+                <WorkOrderStatusBadge status={current.w.status} hold={!!current.w.hold} />
               </div>
               <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
                 <PriorityBadge priority={current.w.priority} tip={false} />
@@ -422,8 +422,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                         </div>
                         {w.status !== 'completed' && (
                           <span className="flex shrink-0 flex-col items-end gap-1">
-                            <WorkOrderStatusBadge status={w.status} />
-                            {w.hold && <span className="whitespace-nowrap text-[12px] font-medium text-attention">On hold · {HOLD_LABEL[w.hold.reason]}</span>}
+                            <WorkOrderStatusBadge status={w.status} hold={!!w.hold} />
                             {partsReady(w) && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
                           </span>
                         )}
@@ -451,9 +450,14 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                                 <IconImage size={14} strokeWidth={2} />{w.photos!.length}
                               </span>
                             )}
-                            <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
-                              {w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
-                            </span>
+                            {/* On hold, the due time means nothing (the work can't be done yet): the reason takes its place. */}
+                            {w.hold ? (
+                              <span className="ml-auto shrink-0 font-medium text-attention">{HOLD_LABEL[w.hold.reason]}</span>
+                            ) : (
+                              <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
+                                {w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
+                              </span>
+                            )}
                           </>
                         )}
                       </div>
@@ -552,7 +556,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
       </BackBar>
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
         <Card as="section" className="p-4">
-          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} /><PriorityBadge priority={wo.priority} tip={false} /></div>
+          <div className="flex items-center gap-2"><WorkOrderStatusBadge status={wo.status} hold={!!wo.hold} /><PriorityBadge priority={wo.priority} tip={false} /></div>
           <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.015em]">{wo.title}</h1>
           <p className="mt-1 text-[13px] text-ink-3"><span className="font-mono">{wo.id}</span>{wo.dueAt && !closed && <> · Due {fmtDateTime(wo.dueAt)} · {fmtRelative(wo.dueAt, now)}</>}</p>
           {alert && (

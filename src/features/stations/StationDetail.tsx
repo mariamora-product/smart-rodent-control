@@ -115,7 +115,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                       {wo ? (
                         <Link to={`/interventions/${wo.id}`} className="group inline-flex items-center gap-1.5 font-medium text-brand-strong">
                           {/* Only the id underlines on hover; the status badge is not link text. */}
-                          <span className="underline-offset-2 group-hover:underline">{wo.id}</span> <WorkOrderStatusBadge status={wo.status} />
+                          <span className="underline-offset-2 group-hover:underline">{wo.id}</span> <WorkOrderStatusBadge status={wo.status} hold={!!wo.hold} />
                         </Link>
                       ) : (
                         <>
@@ -226,7 +226,7 @@ export function StationDetail({ stationId, onClose }: { stationId: string; onClo
                       <span className="text-[12px] text-ink-3">{w.id} · <PriorityBadge priority={w.priority} /></span>
                     </span>
                     {op(w.assignedTo) && <Avatar initials={op(w.assignedTo)!.initials} />}
-                    <WorkOrderStatusBadge status={w.status} />
+                    <WorkOrderStatusBadge status={w.status} hold={!!w.hold} />
                     <IconChevronRight className="text-ink-4" />
                   </Link>
                 </li>
