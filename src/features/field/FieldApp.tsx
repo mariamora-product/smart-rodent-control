@@ -514,6 +514,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const left = checklist.filter((c) => !c.done).length;
   const active = wo.status === 'in_progress';
   const closed = wo.status === 'completed' || wo.status === 'cancelled';
+  const canTick = active || wo.status === 'assigned';
   // Step through the same list the operator came from: today's open tasks, or the completed ones.
   const siblings = closed
     ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
@@ -595,16 +596,25 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
             <div className="h-full rounded-full bg-healthy-fill transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
           </div>
-          {!active && !closed && <p className="mt-3 text-[13px] text-ink-3">Start work to tick off steps on site.</p>}
+          {!active && !closed && <p className="mt-3 text-[13px] text-ink-3">Ticking the first step starts the work.</p>}
           <ul className="mt-2 flex flex-col">
             {checklist.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
-                  disabled={!active}
+                  disabled={!canTick}
                   aria-pressed={c.done}
-                  onClick={() => actions.toggleChecklistItem(wo.id, c.id, actor)}
-                  className={clsx('flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-2 text-left text-[14.5px]', active && 'active:bg-sunken', !active && !c.done && 'text-ink-3')}
+                  onClick={() => {
+                    // Ticking a step means the operator is on site: an assigned task starts on the first tick, so the
+                    // checklist never looks broken. Start work stays as the explicit way in.
+                    if (wo.status === 'assigned') {
+                      const r = actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor });
+                      if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
+                      toast(`${wo.id} started`);
+                    }
+                    actions.toggleChecklistItem(wo.id, c.id, actor);
+                  }}
+                  className={clsx('flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-2 text-left text-[14.5px]', canTick && 'active:bg-sunken', !active && !c.done && 'text-ink-2')}
                 >
                   <TickBox done={c.done} size={22} />
                   <span className={clsx('flex-1', c.done && 'text-ink-2')}>{c.label}</span>
