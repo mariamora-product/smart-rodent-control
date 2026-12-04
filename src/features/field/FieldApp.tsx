@@ -737,11 +737,8 @@ function PartsStatus({ req, onCancel }: { req: PartRequest; onCancel?: () => voi
           </li>
         ))}
       </ul>
-      {onCancel && (
-        <div className="mt-2 pl-12">
-          <button type="button" onClick={onCancel} className="-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-[13.5px] font-medium text-ink-2 active:bg-sunken">Cancel request</button>
-        </div>
-      )}
+      {/* A real touch button (full width, 44 px), not a text link: it is easy to hit with a thumb and reads as an action. */}
+      {onCancel && <Button size="touch" className="mt-3 w-full" onClick={onCancel}>Cancel request</Button>}
     </div>
   );
 }
@@ -792,9 +789,7 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
         // Parts are ready: show what to collect; asking for more is one tap away instead of the whole picker.
         <>
           <PartsStatus req={ready} />
-          <div className="mt-1 pl-12">
-            <button type="button" onClick={() => setMore(true)} className="-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-[13.5px] font-medium text-navy active:bg-sunken">Request more parts</button>
-          </div>
+          <Button size="touch" className="mt-3 w-full" onClick={() => setMore(true)}><IconWrench size={16} />Request more parts</Button>
         </>
       ) : editable && wo.stationOk === false ? (
         <div className="mt-2 border-t border-line pt-3">
