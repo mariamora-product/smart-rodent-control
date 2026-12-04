@@ -46,17 +46,23 @@ export function FieldApp() {
   const sub = segments[1];
 
   const deviceScale = useDeviceScale();
+  // Every screen opens at its top (the scroll area is shared between screens, so it would keep the last position).
+  const scroller = useRef<HTMLDivElement>(null);
   const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub ? 'detail' : 'tasks';
   const tabs = screen === 'tasks' || screen === 'map' || screen === 'profile';
+  useEffect(() => { scroller.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [screen, sub]);
 
   return (
     <div className="flow-root min-h-dvh bg-canvas md:flex md:h-dvh md:items-center md:justify-center md:overflow-hidden md:bg-[#061527]">
       {/* On a computer the app runs inside an iPhone-sized device (always 390 × 844, scaled down to fit short
           windows), so it reads as the installed app it is. On a phone there is no frame: the app is the screen. */}
-      <div style={deviceScale < 1 ? { zoom: deviceScale } : undefined} className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
+      {/* Scaled with a transform inside a box of the scaled size, not CSS zoom: some browsers (Safari) mis-place sticky
+          headers inside zoomed content, which pushed the header over the first card. */}
+      <div style={deviceScale < 1 ? { width: 412 * deviceScale, height: 866 * deviceScale } : undefined}>
+      <div style={deviceScale < 1 ? { transform: `scale(${deviceScale})`, transformOrigin: 'top left' } : undefined} className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
         <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[844px] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
           <StatusBar dark={screen === 'signin' || screen === 'tasks'} />
-          <div className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-[82px]')}>
+          <div ref={scroller} className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-[82px]')}>
             {screen === 'signin' ? <SignIn onSignIn={signIn} />
               : screen === 'profile' ? <Profile opId={op!.id} onSignOut={signOut} />
               : screen === 'map' ? <FieldMap opId={op!.id} />
@@ -69,6 +75,7 @@ export function FieldApp() {
           <Toaster className={clsx('fixed inset-x-3 md:absolute [&>*]:w-full [&>*]:max-w-none', tabs ? 'bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-[96px]' : screen === 'detail' ? 'bottom-[calc(132px+env(safe-area-inset-bottom))] md:bottom-[148px]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]')} />
           <span aria-hidden className={clsx("pointer-events-none absolute bottom-2 left-1/2 z-30 hidden h-[5px] w-[134px] -translate-x-1/2 rounded-full md:block", tabs ? "bg-white/70" : "bg-ink/80")} />
         </div>
+      </div>
       </div>
       {/* Demo navigation, outside the app itself: only on a computer, in the top corners. On a phone the app fills the
           screen like the real thing; the logo on the task list still leads back to the demo start. */}

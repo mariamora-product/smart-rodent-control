@@ -191,18 +191,12 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
         )}
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
-      {/* Complete stays disabled until the checklist is done; this line says why, always visible (grey, not an error). */}
-      {/* One line under the buttons: what's left (grey) and, on the right, the way out when something stops the work.
-          Icon + bold navy give it weight without making it a third button. */}
-      {(completeBlocker || (compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress'))) && (
-        <div className="-mt-1 flex min-h-11 items-center justify-between gap-3">
-          {completeBlocker ? <p id={`blocker-${wo.id}`} className="text-[12.5px] text-ink-3">{completeBlocker}</p> : <span />}
-          {compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress') && (
-            <button type="button" onClick={onProblem} className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[14px] font-semibold text-navy active:bg-sunken">
-              <IconAlert size={16} />Can’t complete it?
-            </button>
-          )}
-        </div>
+      {/* Under the buttons, centred: what's left (grey), then the way out when something stops the work. */}
+      {completeBlocker && <p id={`blocker-${wo.id}`} className="-mt-1 text-center text-[12.5px] text-ink-3">{completeBlocker}</p>}
+      {compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress') && (
+        <button type="button" onClick={onProblem} className="-mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 self-center rounded-lg px-3 text-[14px] font-semibold text-navy active:bg-sunken">
+          <IconAlert size={16} />Can’t complete it?
+        </button>
       )}
     </div>
   );
