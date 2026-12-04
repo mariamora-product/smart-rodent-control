@@ -139,7 +139,10 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
         <Notice tone="warning">
           <p className="font-medium">On hold · {HOLD_LABEL[wo.hold.reason]}</p>
           <p className="mt-0.5 text-ink-2">{wo.hold.by} couldn’t finish it ({fmtDateTime(wo.hold.at)}){wo.hold.note ? `: ${wo.hold.note}` : '.'}
-            {wo.hold.reason === 'parts' ? ' Mark the parts ready and it goes back to their to-do.' : ' It stays open until they resume it, or you close it.'}</p>
+            {wo.hold.reason === 'parts' ? ' Mark the parts ready and it goes back to their to-do.' : ' It stays open until it goes back to their to-do, or you close it.'}</p>
+          {wo.hold.reason !== 'parts' && (
+            <Button size="sm" className="mt-2" onClick={() => { const undo = undoPoint(); actions.resumeWorkOrder(wo.id, 'Supervisor'); toast(`${wo.id} sent back to the operator`, { undo }); }}>Send back to their to-do</Button>
+          )}
         </Notice>
       )}
       {!compact && wo.status === 'in_progress' && !fieldDone && !wo.hold && (

@@ -65,6 +65,7 @@ export function OverviewPage() {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const scopedWos = wos.filter((w) => isOpenWorkOrder(w) && visibleIds.has(w.stationId));
   const unassigned = scopedWos.filter((w) => !w.assignedTo).length;
+  const onHold = scopedWos.filter((w) => w.hold).length;
   const overdue = scopedWos.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length;
   const untriaged = scopedQueue.filter((q) => !q.workOrder).length;
 
@@ -114,7 +115,7 @@ export function OverviewPage() {
         <Kpi to="/interventions?tab=dispatch" icon={<IconAlert size={17} />} accent="amber" label="Open alerts" source="simulated" value={scopedQueue.length} tone={untriaged ? 'warn' : undefined}
           foot={untriaged ? `${untriaged} without a work order` : 'All alerts have a work order'} />
         <Kpi to="/interventions?tab=open" icon={<IconClipboard size={17} />} accent="navy" label="Open work orders" source="derived" value={scopedWos.length}
-          foot={[unassigned && `${unassigned} unassigned`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ') || 'All assigned and on time'} tone={overdue ? 'warn' : undefined} />
+          foot={[unassigned && `${unassigned} unassigned`, overdue && `${overdue} overdue`, onHold && `${onHold} on hold`].filter(Boolean).join(' · ') || 'All assigned and on time'} tone={overdue ? 'warn' : undefined} />
         <Kpi to="/analytics" icon={<IconDatabase size={17} />} accent="mint" label="Public records" source="official" value={vmm.state === 'ready' ? records.length : null}
           foot={vmm.state === 'ready'
             ? <>{district === 'all' ? '' : 'Citywide · '}{records[0]?.date.slice(0, 4)}–{records.at(-1)?.date.slice(0, 4)}{district === 'all' ? ' · mostly watercourses' : ''}</>

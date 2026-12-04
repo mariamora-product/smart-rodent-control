@@ -610,7 +610,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
             <div className="h-full rounded-full bg-healthy-fill transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
           </div>
-          {!active && !closed && <p className="mt-3 text-[13px] text-ink-3">Ticking the first step starts the work.</p>}
+          {wo.status === 'assigned' && <p className="mt-3 text-[13px] text-ink-3">Ticking the first step starts the work.</p>}
           <ul className="mt-2 flex flex-col">
             {checklist.map((c) => (
               <li key={c.id}>
@@ -643,8 +643,9 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
         </Card>
 
         {holding && <CantFinishDialog wo={wo} actor={actor} onClose={() => setHolding(false)} />}
+        {/* Assess, then document: condition (and any parts request) right after the checklist, photos last. */}
+        <ConditionSection wo={wo} actor={actor} editable={active} onCantFinish={() => setHolding(true)} />
         <PhotoSection wo={wo} actor={actor} editable={active} />
-        <ConditionSection wo={wo} actor={actor} editable={active} />
 
         {!closed ? (
           <section className="sticky bottom-0 -mx-3 border-t border-line bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:pb-[24px]">
@@ -676,7 +677,8 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
 /** "Can't finish": the reason (parts pre-selected when a request is waiting) and an optional note. Keeps the task open. */
 function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string; onClose: () => void }) {
-  const [reason, setReason] = useState<HoldReason>(pendingParts(wo) ? 'parts' : 'no_access');
+  const requested = !!pendingParts(wo);
+  const [reason, setReason] = useState<HoldReason>(requested ? 'parts' : 'no_access');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const done = (wo.checklist ?? []).filter((c) => c.done).length;
@@ -693,13 +695,15 @@ function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string
       footer={<><Button onClick={onClose}>Back</Button><Button variant="primary" onClick={save}>Put on hold</Button></>}>
       <div role="radiogroup" aria-label="Reason" className="flex flex-col gap-2">
         {(['parts', 'no_access', 'other'] as const).map((r) => (
-          <button key={r} type="button" role="radio" aria-checked={reason === r} onClick={() => { setReason(r); setError(null); }}
-            className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px]', reason === r ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
+          // Waiting for parts only makes sense once they're requested: otherwise nobody would ever mark them ready.
+          <button key={r} type="button" role="radio" aria-checked={reason === r} disabled={r === 'parts' && !requested}
+            onClick={() => { setReason(r); setError(null); }}
+            className={clsx('flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[14.5px] disabled:cursor-not-allowed disabled:text-ink-3', reason === r ? 'border-navy bg-[#eef2f7] font-medium text-navy' : 'border-line-strong text-ink')}>
             <span className={clsx('flex size-5 shrink-0 items-center justify-center rounded-full border-2', reason === r ? 'border-navy' : 'border-ink-4')}>
               {reason === r && <span className="size-2.5 rounded-full bg-navy" />}
             </span>
             {HOLD_LABEL[r]}
-            {r === 'parts' && pendingParts(wo) && <span className="ml-auto text-[12px] font-normal text-ink-3">Request sent</span>}
+            {r === 'parts' && <span className="ml-auto text-[12px] font-normal text-ink-3">{requested ? 'Request sent' : 'Request parts first'}</span>}
           </button>
         ))}
       </div>
@@ -714,7 +718,7 @@ function CantFinishDialog({ wo, actor, onClose }: { wo: WorkOrder; actor: string
  * Station condition: one question first ("Is the station in good condition?"). Only a "No" opens the spare-parts
  * picker, so a routine visit stays one tap. The request goes to the supervisor, who marks the parts ready.
  */
-function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
+function ConditionSection({ wo, actor, editable, onCantFinish }: { wo: WorkOrder; actor: string; editable: boolean; onCantFinish: () => void }) {
   const pending = pendingParts(wo);
   const ready = [...(wo.partRequests ?? [])].reverse().find((r) => r.status === 'ready');
   const empty = () => Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<SparePart, number>;
@@ -753,8 +757,12 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
           <p className="font-medium">Parts requested · waiting for your supervisor</p>
           <p className="mt-0.5 text-ink-2">{partsSummary(pending)}</p>
           {editable && (
-            <button type="button" onClick={() => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); }}
-              className="mt-1.5 min-h-8 text-[13px] font-medium text-navy underline underline-offset-2">Cancel request</button>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4">
+              {/* The usual next step: without the parts the work can't be finished, so offer the hold right here. */}
+              <button type="button" onClick={onCantFinish} className="min-h-8 text-[13px] font-medium text-navy underline underline-offset-2">Can’t finish without them?</button>
+              <button type="button" onClick={() => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); }}
+                className="min-h-8 text-[13px] font-medium text-ink-2 underline underline-offset-2">Cancel request</button>
+            </div>
           )}
         </Notice>
       ) : editable && wo.stationOk === false ? (
