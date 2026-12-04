@@ -117,7 +117,7 @@ export function OverviewPage() {
           foot={[unassigned && `${unassigned} unassigned`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ') || 'All assigned and on time'} tone={overdue ? 'warn' : undefined} />
         <Kpi to="/analytics" icon={<IconDatabase size={17} />} accent="mint" label="Public records" source="official" value={vmm.state === 'ready' ? records.length : null}
           foot={vmm.state === 'ready'
-            ? <>All of Antwerp, {records[0]?.date.slice(0, 4)}–{records.at(-1)?.date.slice(0, 4)} · mostly watercourses</>
+            ? <>{district === 'all' ? '' : 'Citywide · '}{records[0]?.date.slice(0, 4)}–{records.at(-1)?.date.slice(0, 4)}{district === 'all' ? ' · mostly watercourses' : ''}</>
             : <span className="inline-flex items-center gap-1"><IconDatabase size={12} />{vmm.state === 'loading' ? 'Loading VMM snapshot…' : 'Couldn’t load VMM snapshot'}</span>} />
       </div>
 
