@@ -50,8 +50,8 @@ export function FieldApp() {
   const deviceScale = useDeviceScale();
   // Every screen opens at its top (the scroll area is shared between screens, so it would keep the last position).
   const scroller = useRef<HTMLDivElement>(null);
-  const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub ? 'detail' : 'tasks';
-  const tabs = screen === 'tasks' || screen === 'map' || screen === 'profile';
+  const screen = !op ? 'signin' : sub === 'profile' ? 'profile' : sub === 'map' ? 'map' : sub === 'updates' ? 'updates' : sub ? 'detail' : 'tasks';
+  const tabs = screen === 'tasks' || screen === 'map' || screen === 'updates' || screen === 'profile';
   useEffect(() => { scroller.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [screen, sub]);
 
   return (
@@ -68,8 +68,9 @@ export function FieldApp() {
             {screen === 'signin' ? <SignIn onSignIn={signIn} />
               : screen === 'profile' ? <Profile opId={op!.id} onSignOut={signOut} />
               : screen === 'map' ? <FieldMap opId={op!.id} />
+              : screen === 'updates' ? <UpdatesScreen />
               : screen === 'detail' ? <TaskDetail id={sub!} actor={op!.name} />
-              : <TaskList opId={op!.id} opName={op!.name} initials={op!.initials} />}
+              : <TaskList opId={op!.id} opName={op!.name} />}
           </div>
           {tabs && <TabBar active={screen} />}
           {op && <PushBanner opId={op.id} />}
@@ -192,44 +193,57 @@ function PushBanner({ opId }: { opId: string }) {
   );
 }
 
-/** Bell with the unread count; opens the recent updates (today and yesterday). Opening marks them read. */
-function UpdatesBell() {
+/** The operator's recent updates (today and yesterday) whose task still exists. */
+function useRecentUpdates() {
   const items = useStore(updatesStore, (s) => s.items);
   const wos = useOps((s) => s.workOrders);
-  const [open, setOpen] = useState(false);
   const cutoff = Date.now() - 2 * 24 * 3_600_000;
   const recent = items.filter((u) => u.at >= cutoff && wos.some((w) => u.to.endsWith(`/${w.id}`)));
-  const unread = recent.filter((u) => !u.read).length;
-  const openList = () => { setOpen(true); updatesStore.set((s) => ({ items: s.items.map((u) => ({ ...u, read: true })) })); };
+  return { recent, unread: recent.filter((u) => !u.read).length };
+}
+
+/**
+ * Updates tab: what the supervisor sent (new tasks, parts ready, tasks sent back), today and yesterday. A tab, not a
+ * bell in the header: it sits in thumb reach and the count shows on the tab, as in native apps. Opening it marks all read.
+ */
+function UpdatesScreen() {
+  const { recent } = useRecentUpdates();
+  // Mark read on open, but keep this visit's "new" dots so the operator still sees what was new.
+  const [fresh] = useState(() => new Set(recent.filter((u) => !u.read).map((u) => u.id)));
+  // Runs on every render while the tab is open, so a push that arrives here is read at once; it only writes when needed.
+  useEffect(() => { if (updatesStore.get().items.some((u) => !u.read)) updatesStore.set((s) => ({ items: s.items.map((u) => (u.read ? u : { ...u, read: true })) })); });
   const today = new Date().toDateString();
   return (
     <>
-      <button type="button" onClick={openList} aria-label={unread ? `Updates, ${unread} new` : 'Updates'}
-        className="relative flex size-11 items-center justify-center rounded-xl text-[#c8cdd4] active:bg-white/10">
-        <IconBell size={20} />
-        {unread > 0 && <span className="tabular absolute right-1 top-1 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy">{unread}</span>}
-      </button>
-      {open && (
-        <Dialog open onClose={() => setOpen(false)} title="Updates" description="From your supervisor, today and yesterday.">
-          {recent.length === 0 ? (
-            <p className="py-6 text-center text-[13.5px] text-ink-3">Nothing new. New tasks and parts ready show up here.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-line">
-              {recent.map((u) => (
-                <li key={u.id}>
-                  <button type="button" onClick={() => { setOpen(false); navigate(u.to); }} className="flex min-h-14 w-full items-start gap-3 py-2.5 text-left active:bg-sunken">
-                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><IconBell size={15} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-2"><span className="text-[14px] font-medium text-ink">{u.title}</span>
-                        <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span></span>
-                      <span className="block text-[13px] leading-snug text-ink-2">{u.body}</span>
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 px-4 pb-3 pt-2 backdrop-blur">
+        <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">Updates</h1>
+        <p className="text-[13px] text-ink-3">From your supervisor, today and yesterday</p>
+      </header>
+      {recent.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-8 py-16 text-center">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-[#eef2f7] text-navy"><IconBell size={22} /></span>
+          <p className="mt-3 text-[15px] font-medium text-ink">Nothing new</p>
+          <p className="mt-1 text-[13.5px] text-ink-3">New tasks and parts ready show up here.</p>
+        </div>
+      ) : (
+        <ul className="mx-4 mt-3 flex flex-col divide-y divide-line rounded-xl bg-surface px-3 shadow-[0_1px_2px_rgba(10,35,66,0.06)] ring-1 ring-line">
+          {recent.map((u) => (
+            <li key={u.id}>
+              <Link to={u.to} className="flex min-h-16 w-full items-start gap-3 py-3 text-left active:bg-sunken">
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><IconBell size={16} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[14.5px] font-medium text-ink">
+                      {fresh.has(u.id) && <span aria-label="New" className="size-2 shrink-0 rounded-full bg-[#2f6fd6]" />}{u.title}
                     </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Dialog>
+                    <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span>
+                  </span>
+                  <span className="block text-[13px] leading-snug text-ink-2">{u.body}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );
@@ -252,10 +266,12 @@ function StatusBar({ dark }: { dark: boolean }) {
 }
 
 /** The app's main sections, as an iOS-style tab bar. */
-function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
+function TabBar({ active }: { active: 'tasks' | 'map' | 'updates' | 'profile' }) {
+  const { unread } = useRecentUpdates();
   const items = [
     { id: 'tasks', to: '/field', label: 'Tasks', Icon: IconClipboard },
     { id: 'map', to: '/field/map', label: 'Map', Icon: IconMap },
+    { id: 'updates', to: '/field/updates', label: 'Updates', Icon: IconBell },
     { id: 'profile', to: '/field/profile', label: 'Profile', Icon: IconUser },
   ] as const;
   return (
@@ -264,13 +280,19 @@ function TabBar({ active }: { active: 'tasks' | 'map' | 'profile' }) {
     <nav aria-label="Field app" className="fixed inset-x-0 bottom-0 z-20 overflow-hidden border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] md:absolute md:pb-[22px]">
       <div className="relative isolate mx-auto flex max-w-[480px] px-1.5">
         {items.map(({ id, to, label, Icon }) => (
-          <Link key={id} to={to} aria-current={active === id ? 'page' : undefined}
+          <Link key={id} to={to} aria-current={active === id ? 'page' : undefined} aria-label={id === 'updates' && unread ? `Updates, ${unread} new` : undefined}
             className={clsx('relative mx-1.5 my-1.5 flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors', active === id ? 'text-mint' : 'text-white/55 active:text-white/80')}>
             <TabGlow on={active === id} />
             {/* The sidebar's mint marker (3 px thick, a bit longer than in the sidebar so it reads on a horizontal bar), turned to sit on the bar's top edge. */}
             {active === id && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-mint" />}
             {/* Solid colour, not white at 55 % alpha: with alpha, strokes that overlap (map folds, joins) show darker seams. */}
-            <Icon size={22} strokeWidth={2.1} className={active === id ? undefined : 'text-[#919caa]'} />
+            <span className="relative">
+              <Icon size={22} strokeWidth={2.1} className={active === id ? undefined : 'text-[#919caa]'} />
+              {/* Unread count as an iOS tab badge: red with white text, on the icon's top-right corner. */}
+              {id === 'updates' && unread > 0 && active !== id && (
+                <span aria-hidden className="tabular absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-[#e5372f] px-1 text-center text-[11px] font-semibold leading-[18px] text-white ring-2 ring-navy">{unread}</span>
+              )}
+            </span>
             {label}
           </Link>
         ))}
@@ -483,7 +505,7 @@ function sortOpen(list: WorkOrder[]) {
     (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
 }
 
-function TaskList({ opId, opName, initials }: { opId: string; opName: string; initials: string }) {
+function TaskList({ opId, opName }: { opId: string; opName: string }) {
   const wos = useOps((s) => s.workOrders);
   const stations = useOps((s) => s.stations);
   const now = useNow();
@@ -520,9 +542,6 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </div>
           {/* Demo only: the console's test-events flask, for trying the field side on its own. */}
           <FieldTestEvents opId={opId} />
-          <UpdatesBell />
-          <Link to="/field/profile" aria-label="Your profile"
-            className="flex size-11 items-center justify-center rounded-full bg-mint text-[13px] font-semibold text-navy ring-2 ring-mint/25 active:opacity-80">{initials}</Link>
         </div>
 
         {/* Today: one ring for progress (the only mint), the two counts beside it, and a line saying what's next. */}
