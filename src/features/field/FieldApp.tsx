@@ -188,7 +188,7 @@ function PushBanner({ opId }: { opId: string }) {
           filling the tile so the rat reads at this size. */}
       <span className="flex size-[38px] shrink-0 items-center justify-center rounded-[9px] bg-navy"><img src="./brand/symbol-mint.png" alt="" className="w-[76%]" /></span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold text-ink">{push.title}</span><span className="text-[11.5px] text-ink-3">now</span></span>
+        <span className="mb-[3px] flex items-baseline justify-between gap-3"><span className="text-[13px] font-semibold text-ink">{push.title}</span><span className="shrink-0 text-[11.5px] text-ink-3">now</span></span>
         <span className="block text-[13px] leading-snug text-ink-2">{push.body}</span>
       </span>
     </button>
