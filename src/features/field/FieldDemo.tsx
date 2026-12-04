@@ -66,7 +66,7 @@ export function FieldTestEvents({ opId }: { opId: string }) {
 
   const rows = [
     { id: 'task', Icon: IconClipboard, title: 'New task from your supervisor', body: nextAlert ? `${TITLE[nextAlert.type]} at ${stations.find((s) => s.id === nextAlert.stationId)?.name ?? nextAlert.stationId}.` : 'No open alert left.', run: newTask, disabled: !nextAlert },
-    { id: 'parts', Icon: IconWrench, title: 'Supervisor marks parts ready', body: waiting ? `For ${waiting.id}, at the depot: adds a pickup task to your list.` : 'No parts request waiting.', run: partsReady, disabled: !waiting },
+    { id: 'parts', Icon: IconWrench, title: 'Supervisor marks parts ready', body: waiting ? `For ${waiting.id}, at the depot: adds a pickup task to your list.` : 'Request parts from the depot in a task first (Station condition → No).', run: partsReady, disabled: !waiting },
   ];
 
   return (
