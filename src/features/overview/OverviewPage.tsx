@@ -193,7 +193,7 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex-col border-line bg-surface lg:flex lg:border-l', selected ? 'fixed inset-0 z-40 flex lg:static lg:z-auto lg:w-[440px]' : clsx('md:flex md:border-t lg:w-[380px] lg:border-t-0', pane === 'list' ? 'flex' : 'hidden'))}>
+        <aside aria-label={selected ? 'Station details' : 'Attention queue'} className={clsx('flex-col border-line bg-surface lg:flex lg:w-[440px] lg:shrink-0 lg:border-l', selected ? 'fixed inset-0 z-40 flex lg:static lg:z-auto' : clsx('md:flex md:border-t lg:border-t-0', pane === 'list' ? 'flex' : 'hidden'))}>
           {selected ? (
             <>
               <BackBar label={pane === 'map' ? 'Map' : 'Needs attention'} onBack={() => select()}>
