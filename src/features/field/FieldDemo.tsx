@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AlertType, Priority, Severity } from '../../domain/types';
 import { isOpenWorkOrder } from '../../domain/rules';
 import { navigate } from '../../lib/router';
-import { actions, pendingParts, undoPoint, useOps } from '../../state/ops';
+import { actions, opsStore, pendingParts, undoPoint, useOps } from '../../state/ops';
 import { IconClipboard, IconFlask, IconWrench } from '../../ui/icons';
 import { DemoFooter } from '../../app/DemoFooter';
 import { clearUpdates } from './updates';
@@ -44,6 +44,10 @@ export function FieldTestEvents({ opId }: { opId: string }) {
   const inZone = free.find((a) => { const d = stations.find((s) => s.id === a.stationId)?.district; return !!d && !!operator?.zone.includes(d); });
   const nextAlert = inZone ?? free[0];
   const waiting = wos.find((w) => w.assignedTo === opId && pendingParts(w));
+  // With no request waiting, the event plays the whole scenario on one of her open station tasks: it needed a part
+  // the van doesn't carry, she asked the depot, and the depot has it ready. Simulated demo data, like the new task.
+  const candidate = waiting ? undefined : wos.find((w) => w.assignedTo === opId && isOpenWorkOrder(w) && !w.kind && !w.hold && !w.review
+    && !(w.checklist?.length && w.checklist.every((c) => c.done)));
 
   const close = () => setOpen(false);
   const newTask = () => {
@@ -57,16 +61,23 @@ export function FieldTestEvents({ opId }: { opId: string }) {
     // No toast: the phone's push banner announces it, as a real assignment would.
   };
   const partsReady = () => {
-    const req = waiting && pendingParts(waiting);
-    if (!waiting || !req) return;
-    actions.markPartsReady(waiting.id, req.id);
+    if (waiting) {
+      const req = pendingParts(waiting);
+      if (req) actions.markPartsReady(waiting.id, req.id);
+    } else if (candidate && operator) {
+      const r = actions.requestParts(candidate.id, [{ part: 'sensor', qty: 1 }], operator.name);
+      if (!r.ok) { close(); return toast(r.error, { tone: 'error' }); }
+      const fresh = opsStore.get().workOrders.find((w) => w.id === candidate.id);
+      const pr = fresh && pendingParts(fresh);
+      if (pr) actions.markPartsReady(candidate.id, pr.id);
+    }
     close();
-
+    // No toast: the push banner announces the pickup.
   };
 
   const rows = [
     { id: 'task', Icon: IconClipboard, title: 'New task from your supervisor', body: nextAlert ? `${TITLE[nextAlert.type]} at ${stations.find((s) => s.id === nextAlert.stationId)?.name ?? nextAlert.stationId}.` : 'No open alert left.', run: newTask, disabled: !nextAlert },
-    { id: 'parts', Icon: IconWrench, title: 'Supervisor marks parts ready', body: waiting ? `For ${waiting.id}, at the depot: adds a pickup task to your list.` : 'Request parts from the depot in a task first (Station condition → No).', run: partsReady, disabled: !waiting },
+    { id: 'parts', Icon: IconWrench, title: 'Parts ready at the depot', body: waiting ? `For ${waiting.id}: adds a pickup task to your list.` : candidate ? `${candidate.id} needed a sensor module from the depot; it's ready to collect.` : 'No open task left to use. Reset the data first.', run: partsReady, disabled: !waiting && !candidate },
   ];
 
   return (
