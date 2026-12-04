@@ -558,7 +558,6 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
                         {w.status !== 'completed' && (
                           <span className="flex shrink-0 flex-col items-end gap-1">
                             <WorkOrderStatusBadge status={w.status} hold={!!w.hold} review={!!w.review} />
-                            {partsReady(w) && !w.hold && <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-healthy"><IconWrench size={13} />Parts ready</span>}
                           </span>
                         )}
                       </div>
@@ -583,6 +582,13 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
                             {(w.photos?.length ?? 0) > 0 && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-[#dbe5f4] px-2 py-px text-[11.5px] font-semibold text-navy" aria-label={`${w.photos!.length} field photo${w.photos!.length > 1 ? 's' : ''}`}>
                                 <IconImage size={14} strokeWidth={2} />{w.photos!.length}
+                              </span>
+                            )}
+                            {/* Parts back from the depot: a chip in the meta row, like the photo count, instead of a third line
+                                squeezed under the status badge. */}
+                            {partsReady(w) && !w.hold && (
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-healthy-soft px-2 py-px text-[11.5px] font-semibold text-healthy">
+                                <IconWrench size={13} strokeWidth={2} />Parts collected
                               </span>
                             )}
                             {/* On hold, the due time means nothing (the work can't be done yet): the reason takes its place. */}
@@ -1075,13 +1081,14 @@ function fmtRelativeDay(iso: string) {
 function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; onCancel?: () => void; pickupLink?: boolean }) {
   const ready = req.status === 'ready';
   const pickupTask = useOps((s) => s.workOrders.find((w) => w.kind === 'pickup' && w.partsRequestId === req.id));
+  const collected = pickupTask?.status === 'completed';
   return (
     <div className="mt-2 border-t border-line pt-3">
       <div className="flex items-center gap-3">
         <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg', ready ? 'bg-healthy-soft text-healthy' : 'bg-[#dbe5f4] text-navy')}><IconWrench size={17} /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14.5px] font-semibold text-ink">{ready ? 'Ready at the depot' : 'Requested from the depot'}</p>
-          <p className="text-[12.5px] text-ink-3">{ready ? `Collect them ${pickupTask?.dueAt ? fmtRelativeDay(pickupTask.dueAt) : 'at the depot'}` : `Sent ${fmtTime(req.at)} · being prepared`}</p>
+          <p className="text-[14.5px] font-semibold text-ink">{collected ? 'Collected from the depot' : ready ? 'Ready at the depot' : 'Requested from the depot'}</p>
+          <p className="text-[12.5px] text-ink-3">{collected ? `Collected ${fmtTime(pickupTask!.completedAt ?? req.at)} · fit them to finish the task` : ready ? `Collect them ${pickupTask?.dueAt ? fmtRelativeDay(pickupTask.dueAt) : 'at the depot'}` : `Sent ${fmtTime(req.at)} · being prepared`}</p>
         </div>
       </div>
       <ul className="mt-2.5 flex flex-col gap-1.5 pl-12">
@@ -1092,7 +1099,7 @@ function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; o
           </li>
         ))}
       </ul>
-      {ready && (req.pickup ?? 'depot') === 'depot' && (
+      {ready && !collected && (req.pickup ?? 'depot') === 'depot' && (
         <div className="mt-3 rounded-lg bg-canvas px-3 py-2.5">
           <p className="text-[13.5px] font-medium text-ink">{DEPOT.name}</p>
           <p className="text-[12.5px] text-ink-3">Open {DEPOT.hours}</p>

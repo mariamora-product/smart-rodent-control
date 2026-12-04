@@ -378,7 +378,8 @@ export const actions = {
       // Asking for parts means the task can't be finished without them: it waits (on hold) from now on. The visit has
       // happened, so an assigned task starts. The rest of the checklist and photos stay open in the meantime.
       workOrders: s.workOrders.map((w) => (w.id === woId ? {
-        ...w, partRequests: [...(w.partRequests ?? []), req],
+        // Needing parts means the station isn't in good condition.
+        ...w, partRequests: [...(w.partRequests ?? []), req], stationOk: false,
         status: w.status === 'assigned' ? 'in_progress' as const : w.status, startedAt: w.startedAt ?? req.at,
         // Not in the van: the depot prepares them and the operator collects them first thing next working day, so the
         // task moves to the end of that day.
