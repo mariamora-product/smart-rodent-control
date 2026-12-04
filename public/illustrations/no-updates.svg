@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 210 210" fill="none" stroke="#0A2342" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft blob behind (same as the other illustrations) -->
+  <path d="M34 112C28 80 52 52 86 50c24-2 40 8 50 22l18 14c20 10 32 28 26 50c-6 18-24 24-44 22H86c-32 2-48-14-52-46z" fill="#E3F6EE" stroke="none"/>
+  <!-- a quiet bell: nothing new from the supervisor -->
+  <path d="M104 52c-20 0-34 15-34 35v24c0 8-4 14-10 20h88c-6-6-10-12-10-20V87c0-20-14-35-34-35z" fill="#DDF3EA" stroke="none"/>
+  <path d="M80 92c0-14 10-25 24-25" stroke="#fff" stroke-width="2.4" opacity=".85"/>
+  <path d="M104 52c-20 0-34 15-34 35v24c0 8-4 14-10 20h88c-6-6-10-12-10-20V87c0-20-14-35-34-35z"/>
+  <path d="M104 52v-7"/>
+  <path d="M92 138c2 7 7 11 12 11s10-4 12-11" fill="#A9DFCB"/>
+  <!-- all read: a teal tick badge -->
+  <circle cx="142" cy="60" r="15" fill="#0E9A9A" stroke="none"/>
+  <path d="M135 60l5 5 9-10" stroke="#fff" stroke-width="3"/>
+</svg>

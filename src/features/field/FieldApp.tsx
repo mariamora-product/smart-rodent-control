@@ -220,10 +220,10 @@ function UpdatesScreen() {
         <p className="text-[13px] text-ink-3">From your supervisor, today and yesterday</p>
       </header>
       {recent.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-8 py-16 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-[#eef2f7] text-navy"><IconBell size={22} /></span>
-          <p className="mt-3 text-[15px] font-medium text-ink">Nothing new</p>
-          <p className="mt-1 text-[13.5px] text-ink-3">New tasks and parts ready show up here.</p>
+        // Same empty state as the other tabs (illustration, title, one line), not a pale icon tile that disappears on the canvas.
+        <div className="flex flex-1 flex-col justify-center">
+          <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/no-updates.svg`.replace('//illustrations', '/illustrations')}
+            title="Nothing new" body="New tasks and parts ready show up here." />
         </div>
       ) : (
         <ul className="mx-4 mt-3 flex flex-col divide-y divide-line rounded-xl bg-surface px-3 shadow-[0_1px_2px_rgba(10,35,66,0.06)] ring-1 ring-line">
