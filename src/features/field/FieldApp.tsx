@@ -19,6 +19,7 @@ import { toast } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
 import type { WorkOrder } from '../../domain/types';
 import { WorkOrderActions } from '../interventions/WorkOrderActions';
+import { FieldTestEvents } from './FieldDemo';
 
 const MapView = lazy(() => import('../../map/MapView').then((m) => ({ default: m.MapView })));
 
@@ -361,6 +362,8 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
             <p className="text-[15px] font-semibold">Hi, {opName.split(' ')[0]}</p>
             <p className="text-[12px] text-white/60">{todayLabel()}{dayOff && ' · Day off'}</p>
           </div>
+          {/* Demo only: the console's test-events flask, for trying the field side on its own. */}
+          <FieldTestEvents opId={opId} />
           <Link to="/field/profile" aria-label="Your profile"
             className="flex size-11 items-center justify-center rounded-full bg-mint text-[13px] font-semibold text-navy ring-2 ring-mint/25 active:opacity-80">{initials}</Link>
         </div>
@@ -833,9 +836,42 @@ function NoteComposer({ woId, actor }: { woId: string; actor: string }) {
   );
 }
 
+/** Full-screen photo viewer: black backdrop, photo fitted to the screen, close and previous/next (also swipe). */
+function PhotoViewer({ photos, index, onIndex, onClose }: { photos: NonNullable<WorkOrder['photos']>; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+  const startX = useRef<number | null>(null);
+  const p = photos[index];
+  const go = (d: number) => onIndex((index + d + photos.length) % photos.length);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Photo ${index + 1} of ${photos.length}`} className="fixed inset-0 z-50 flex flex-col bg-black text-white"
+      onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => { if (startX.current === null || photos.length < 2) return; const dx = e.changedTouches[0].clientX - startX.current; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); startX.current = null; }}>
+      <div className="flex items-center justify-between px-2 pt-[max(8px,env(safe-area-inset-top))]">
+        <span className="px-2 text-[13px] text-[#c8cdd4]">{p.by} · {fmtTime(p.at)}{photos.length > 1 ? ` · ${index + 1} of ${photos.length}` : ''}</span>
+        <button type="button" onClick={onClose} aria-label="Close photo" className="flex size-11 items-center justify-center rounded-full active:bg-white/10"><IconX size={22} /></button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+        <img src={p.dataUrl} alt={`Photo taken ${fmtTime(p.at)}`} className="max-h-full max-w-full object-contain" />
+        {photos.length > 1 && (
+          <>
+            <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 active:bg-white/10"><IconChevronLeft size={22} /></button>
+            <button type="button" onClick={() => go(1)} aria-label="Next photo" className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 active:bg-white/10"><IconChevronRight size={22} /></button>
+          </>
+        )}
+      </div>
+      <div className="pb-[max(16px,env(safe-area-inset-bottom))]" />
+    </div>
+  );
+}
+
 function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<number | null>(null);
   const photos = wo.photos ?? [];
   if (!editable && photos.length === 0) return null;
 
@@ -865,12 +901,18 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
       </div>
       {editable && <p className="mt-0.5 text-[12.5px] text-ink-3">Add a photo of the station after the work, as evidence.</p>}
       <div className="mt-3 grid grid-cols-3 gap-2">
-        {photos.map((p) => (
+        {photos.map((p, i) => (
           <figure key={p.id} className="relative aspect-square overflow-hidden rounded-lg bg-sunken">
-            <img src={p.dataUrl} alt={`Photo taken ${fmtTime(p.at)}`} className="size-full object-cover" />
+            {/* Tap to see it full screen. */}
+            <button type="button" onClick={() => setView(i)} aria-label={`Open photo ${i + 1} of ${photos.length}`} className="block size-full active:opacity-90">
+              <img src={p.dataUrl} alt={`Photo taken ${fmtTime(p.at)}`} className="size-full object-cover" />
+            </button>
             {editable && (
+              // 44 px touch target around a 28 px visual dot.
               <button type="button" aria-label="Remove photo" onClick={() => { const undo = undoPoint(); actions.removePhoto(wo.id, p.id); toast('Photo removed', { undo }); }}
-                className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-navy/80 text-white"><IconX size={14} /></button>
+                className="absolute right-0 top-0 flex size-11 items-start justify-end p-1">
+                <span className="flex size-7 items-center justify-center rounded-full bg-navy/80 text-white"><IconX size={14} /></span>
+              </button>
             )}
           </figure>
         ))}
@@ -884,6 +926,7 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
         )}
       </div>
       <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onFile} />
+      {view !== null && photos[view] && <PhotoViewer photos={photos} index={view} onIndex={setView} onClose={() => setView(null)} />}
     </Card>
   );
 }
