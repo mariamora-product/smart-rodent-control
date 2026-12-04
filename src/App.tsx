@@ -15,7 +15,7 @@ export function App() {
   const page = segments[0] ?? 'start';
 
   if (page === 'start' && !IS_FIELD_APP) return <DemoStart />;
-  if (page === 'field' || IS_FIELD_APP) return (<><FieldApp /><Toaster placement="top" /></>);
+  if (page === 'field' || IS_FIELD_APP) return <FieldApp />;
 
   return (
     <>

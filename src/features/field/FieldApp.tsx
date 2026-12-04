@@ -15,7 +15,7 @@ import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric
 import { TickBox } from '../../ui/Checkbox';
 import { Select } from '../../ui/Select';
 import { THRESHOLDS } from '../../domain/rules';
-import { toast } from '../../ui/toast';
+import { toast, Toaster } from '../../ui/toast';
 import { AnimatedRat } from '../../ui/AnimatedRat';
 import type { WorkOrder } from '../../domain/types';
 import { WorkOrderActions } from '../interventions/WorkOrderActions';
@@ -64,6 +64,9 @@ export function FieldApp() {
               : <TaskList opId={op!.id} opName={op!.name} initials={op!.initials} />}
           </div>
           {tabs && <TabBar active={screen} />}
+          {/* Toasts sit just above the bottom bar (tab bar, or the task's action bar), inside the phone on a computer:
+              navy on the light content reads clearly, unlike on the navy header at the top. */}
+          <Toaster className={clsx('fixed inset-x-3 md:absolute [&>*]:w-full [&>*]:max-w-none', tabs ? 'bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-[96px]' : screen === 'detail' ? 'bottom-[calc(132px+env(safe-area-inset-bottom))] md:bottom-[148px]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]')} />
           <span aria-hidden className={clsx("pointer-events-none absolute bottom-2 left-1/2 z-30 hidden h-[5px] w-[134px] -translate-x-1/2 rounded-full md:block", tabs ? "bg-white/70" : "bg-ink/80")} />
         </div>
       </div>
