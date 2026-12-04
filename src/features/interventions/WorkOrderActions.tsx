@@ -6,6 +6,7 @@ import { actions, undoPoint, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, RESOLUTION_L
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
+import { IconAlert } from '../../ui/icons';
 
 /** Suggest the field action that matches the originating alert. */
 export function defaultResolution(alertType?: string): ResolutionAction {
@@ -191,10 +192,17 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
       {/* Complete stays disabled until the checklist is done; this line says why, always visible (grey, not an error). */}
-      {completeBlocker && <p id={`blocker-${wo.id}`} className="text-[12.5px] text-ink-3">{completeBlocker}</p>}
-      {/* Something actually stops the work: a quiet link, kept apart from the two everyday choices above. */}
-      {compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress') && (
-        <button type="button" onClick={onProblem} className="min-h-11 self-center rounded-lg px-3 text-[14px] font-medium text-navy underline underline-offset-2 active:bg-sunken">Can’t complete it?</button>
+      {/* One line under the buttons: what's left (grey) and, on the right, the way out when something stops the work.
+          Icon + bold navy give it weight without making it a third button. */}
+      {(completeBlocker || (compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress'))) && (
+        <div className="-mt-1 flex min-h-11 items-center justify-between gap-3">
+          {completeBlocker ? <p id={`blocker-${wo.id}`} className="text-[12.5px] text-ink-3">{completeBlocker}</p> : <span />}
+          {compact && onProblem && (wo.status === 'assigned' || wo.status === 'in_progress') && (
+            <button type="button" onClick={onProblem} className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[14px] font-semibold text-navy active:bg-sunken">
+              <IconAlert size={16} />Can’t complete it?
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

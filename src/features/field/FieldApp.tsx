@@ -705,7 +705,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               </div>
             ) : (
               <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact onLater={() => navigate('/field')} onProblem={() => setHolding(true)}
-                completeBlocker={left > 0 ? `Complete unlocks when the checklist is done (${left} step${left > 1 ? 's' : ''} left).` : null} />
+                completeBlocker={left > 0 ? `${left} step${left > 1 ? 's' : ''} left to complete` : null} />
             )}
           </section>
         ) : (
@@ -1054,10 +1054,9 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
     setBusy(true);
     try {
       const url = await downscaleImage(f);
-      const undo = undoPoint();
       const r = actions.addPhoto(wo.id, url, actor);
+      // No toast: the new photo appearing is the confirmation. (Removing still offers Undo.)
       if (!r.ok) toast(r.error, { tone: 'error' });
-      else toast('Photo added', { undo });
     } catch (err) {
       toast((err as Error).message, { tone: 'error' });
     } finally {
