@@ -10,7 +10,7 @@ import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconChevronRight, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconMap, IconPin, IconPlus, IconUser, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, NavGlow, EmptyState, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { THRESHOLDS } from '../../domain/rules';
@@ -422,12 +422,21 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
                         {w.status !== 'completed' && <WorkOrderStatusBadge status={w.status} />}
                       </div>
                       <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
-                        <PriorityBadge priority={w.priority} tip={false} />
-                        {cl && w.status !== 'completed' && <span className="text-ink-3">{cl.filter((c) => c.done).length}/{cl.length} steps</span>}
-                        <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
-                          {w.status === 'completed' && w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}`
-                            : w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
-                        </span>
+                        {/* Completed: priority no longer matters to the operator; a green check says "done" (the tab already says
+                            Completed, so no status badge on every card). */}
+                        {w.status === 'completed' ? (
+                          <span className="inline-flex items-center gap-1.5 font-medium text-healthy">
+                            <IconCircleCheck size={16} strokeWidth={2} />{w.completedAt ? `Done ${fmtRelative(w.completedAt, now)}` : 'Done'}
+                          </span>
+                        ) : (
+                          <>
+                            <PriorityBadge priority={w.priority} tip={false} />
+                            {cl && <span className="text-ink-3">{cl.filter((c) => c.done).length}/{cl.length} steps</span>}
+                            <span className={clsx('ml-auto shrink-0', late ? 'font-medium text-critical' : 'text-ink-3')}>
+                              {w.dueAt ? `${late ? 'Overdue · ' : 'Due '}${fmtRelative(w.dueAt, now)}` : 'No due date'}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </Link>
