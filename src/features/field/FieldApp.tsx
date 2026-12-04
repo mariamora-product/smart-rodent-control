@@ -735,7 +735,9 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
   const working = active || (wo.status === 'in_progress' && partsWait && !inReview);
   const pickup = partsWait ? openPickupFor(wo, all) : undefined;
   const closed = wo.status === 'completed' || wo.status === 'cancelled';
-  const canTick = working || (wo.status === 'assigned' && !inReview);
+  // The checklist pauses while the task waits for depot parts: the work can't be finished without them, so it can't
+  // be ticked through either. Photos and condition stay open (working).
+  const canTick = active || (wo.status === 'assigned' && !inReview);
   // Step through the same list the operator came from: today's open tasks, or the completed ones.
   const siblings = closed
     ? mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
@@ -820,6 +822,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
             <div className="h-full rounded-full bg-healthy-fill transition-[width]" style={{ width: `${((checklist.length - left) / checklist.length) * 100}%` }} />
           </div>
           {wo.status === 'assigned' && <p className="mt-3 text-[13px] text-ink-3">Ticking the first step starts the work.</p>}
+          {partsWait && left > 0 && <p className="mt-3 text-[13px] text-ink-3">Paused until you’ve collected the parts. You’ll finish the remaining steps then.</p>}
           <ul className="mt-2 flex flex-col">
             {checklist.map((c) => (
               <li key={c.id}>
@@ -850,7 +853,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
 
         {holding && <ProblemSheet wo={wo} actor={actor} onClose={() => setHolding(false)} />}
         {/* Assess, then document: condition (and any parts request) right after the checklist, photos last. */}
-        <ConditionSection wo={wo} actor={actor} editable={working} />
+        <ConditionSection wo={wo} actor={actor} editable={working} checklistDone={left === 0} />
         <PhotoSection wo={wo} actor={actor} editable={working} />
 
         {!closed ? (
@@ -1110,7 +1113,7 @@ function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; o
  * task carries on. Only parts the van doesn't carry are requested from the depot: the task then waits, and the
  * operator collects them first thing next working day.
  */
-function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; editable: boolean }) {
+function ConditionSection({ wo, actor, editable, checklistDone }: { wo: WorkOrder; actor: string; editable: boolean; checklistDone: boolean }) {
   const pending = pendingParts(wo);
   const ready = [...(wo.partRequests ?? [])].reverse().find((r) => r.status === 'ready');
   const used = wo.partsUsed ?? [];
@@ -1201,7 +1204,9 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
           <Button variant="primary" size="touch" className="mt-2 w-full" disabled={total === 0} onClick={fitted}>
             {total === 0 ? 'Fitted from my van' : `Fitted ${total} from my van`}
           </Button>
-          <Button size="touch" className="mt-2 w-full" disabled={total === 0} onClick={request}>Not in the van · request from depot</Button>
+          {/* Every step ticked means the work is done: there's nothing left to wait for, so no depot request. */}
+          <Button size="touch" className="mt-2 w-full" disabled={total === 0 || checklistDone} onClick={request}>Not in the van · request from depot</Button>
+          {checklistDone && <p className="mt-1.5 text-[12.5px] text-ink-3">All steps are done, so the parts came from your van. To wait for depot parts, untick the steps still to do.</p>}
           {recorded && <button type="button" onClick={() => { setMore(false); setQty(empty()); }} className="mt-1 min-h-11 w-full rounded-lg text-[14px] font-medium text-navy active:bg-sunken">Cancel</button>}
         </div>
       ) : editable && wo.stationOk === false && !pending && recorded ? (
