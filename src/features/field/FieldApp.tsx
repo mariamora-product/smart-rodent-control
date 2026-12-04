@@ -27,8 +27,11 @@ const SESSION_KEY = 'src-field-session';
 /** The field app is personal: one signed-in operator. No real auth in the MVP. */
 const FIELD_OPERATOR_ID = 'op-1';
 
+// The demo opens already signed in (like an installed app with a saved session); the sign-in screen only shows
+// after Sign out, until the next sign-in.
+const SIGNED_OUT = 'signed-out';
 function readSession(): string | null {
-  try { return localStorage.getItem(SESSION_KEY); } catch { return null; }
+  try { const v = localStorage.getItem(SESSION_KEY); return v === SIGNED_OUT ? null : v ?? FIELD_OPERATOR_ID; } catch { return FIELD_OPERATOR_ID; }
 }
 
 /** Mobile-first operator view. Lives outside the desktop shell on purpose. */
@@ -37,7 +40,7 @@ export function FieldApp() {
   const operators = useOps((s) => s.operators);
   const [session, setSession] = useState<string | null>(readSession);
   const signIn = () => { try { localStorage.setItem(SESSION_KEY, FIELD_OPERATOR_ID); } catch { /* in-memory only */ } setSession(FIELD_OPERATOR_ID); navigate('/field'); };
-  const signOut = () => { try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ } setSession(null); navigate('/field'); };
+  const signOut = () => { try { localStorage.setItem(SESSION_KEY, SIGNED_OUT); } catch { /* ignore */ } setSession(null); navigate('/field'); };
   const op = operators.find((o) => o.id === session);
   const sub = segments[1];
 
@@ -53,7 +56,7 @@ export function FieldApp() {
         <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[844px] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
           <StatusBar dark={screen === 'signin' || screen === 'tasks'} />
           <div className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-[82px]')}>
-            {screen === 'signin' ? <SignIn onSignIn={signIn} name={operators.find((o) => o.id === FIELD_OPERATOR_ID)?.name ?? ''} />
+            {screen === 'signin' ? <SignIn onSignIn={signIn} />
               : screen === 'profile' ? <Profile opId={op!.id} onSignOut={signOut} />
               : screen === 'map' ? <FieldMap opId={op!.id} />
               : screen === 'detail' ? <TaskDetail id={sub!} actor={op!.name} />
@@ -179,7 +182,7 @@ function FieldMap({ opId }: { opId: string }) {
 
 const DEMO_LINK = 'pointer-events-auto inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[13px] font-medium text-white/75 ring-1 ring-white/15 hover:bg-white/10 hover:text-white';
 
-function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
+function SignIn({ onSignIn }: { onSignIn: () => void }) {
   return (
     <div className="flex flex-1 flex-col bg-navy px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-16 text-white">
       <div className="flex flex-1 flex-col items-center justify-center text-center">
@@ -187,16 +190,8 @@ function SignIn({ onSignIn, name }: { onSignIn: () => void; name: string }) {
         <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.02em]">SRC Field</h1>
         <p className="mt-1.5 max-w-[260px] text-[14px] text-white/60">Your stations, tasks and checklists for today.</p>
       </div>
+      {/* One way in: company single sign-on. No account card next to it (two buttons doing the same thing). */}
       <div className="flex flex-col gap-3">
-        <button type="button" onClick={onSignIn}
-          className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3.5 text-left ring-1 ring-white/10 active:bg-white/10">
-          <span className="flex size-11 items-center justify-center rounded-full bg-mint text-[14px] font-semibold text-navy">{name.split(' ').map((p) => p[0]).join('')}</span>
-          <span className="flex-1 leading-tight">
-            <span className="block text-[15px] font-medium">{name}</span>
-            <span className="text-[12.5px] text-white/55">Field operator · Antwerpen</span>
-          </span>
-          <IconChevronRight className="text-white/40" size={18} />
-        </button>
         <button type="button" onClick={onSignIn} className={buttonClass('primary', 'touch', 'w-full !bg-mint !text-navy !shadow-none font-semibold active:!bg-mint/90')}>
           Sign in with work account
         </button>
