@@ -2,14 +2,16 @@ import clsx from 'clsx';
 import { createStore, useStore } from '../lib/store';
 import { IconCheck, IconX } from './icons';
 
-interface Toast { id: number; text: string; tone: 'success' | 'info' | 'error'; action?: { label: string; href: string } }
+interface Toast { id: number; text: string; tone: 'success' | 'info' | 'error'; action?: { label: string; href: string }; undo?: () => void }
 const store = createStore<{ items: Toast[] }>(() => ({ items: [] }));
 let seq = 1;
 
-export function toast(text: string, opts: { tone?: Toast['tone']; action?: Toast['action'] } = {}) {
-  const t: Toast = { id: seq++, text, tone: opts.tone ?? 'success', action: opts.action };
+/** Every toast that reports a change can carry Undo: it puts the data back as it was just before that change. */
+export function toast(text: string, opts: { tone?: Toast['tone']; action?: Toast['action']; undo?: () => void } = {}) {
+  const t: Toast = { id: seq++, text, tone: opts.tone ?? 'success', action: opts.action, undo: opts.undo };
   store.set((s) => ({ items: [...s.items, t].slice(-3) }));
-  setTimeout(() => dismiss(t.id), 5000);
+  // A little longer when there is something to undo, so there is time to reach the button.
+  setTimeout(() => dismiss(t.id), opts.undo ? 8000 : 5000);
 }
 const dismiss = (id: number) => store.set((s) => ({ items: s.items.filter((x) => x.id !== id) }));
 
@@ -25,6 +27,10 @@ export function Toaster({ placement = 'bottom' }: { placement?: 'bottom' | 'top'
             {t.tone === 'error' ? <IconX size={12} /> : <IconCheck size={12} />}
           </span>
           <span className="flex-1">{t.text}</span>
+          {t.undo && (
+            <button type="button" onClick={() => { t.undo!(); dismiss(t.id); toast('Undone', { tone: 'info' }); }}
+              className="-my-1 min-h-8 rounded-md px-1.5 font-medium text-mint hover:text-white">Undo</button>
+          )}
           {t.action && (
             <a href={t.action.href} onClick={() => dismiss(t.id)} className="font-medium text-mint hover:text-white">{t.action.label}</a>
           )}

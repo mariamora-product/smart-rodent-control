@@ -11,7 +11,7 @@ import type { Priority, WorkOrder, WorkOrderStatus } from '../../domain/types';
 import { FilterMenu } from '../../ui/FilterMenu';
 import { Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime } from '../../lib/time';
-import { actions, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useAttentionQueue, useNow } from '../../state/selectors';
 import { CreateInterventionDialog, type CreateTarget } from './CreateInterventionDialog';
 import { LOCAL_TZ } from '../../lib/time';
@@ -22,6 +22,7 @@ import {
 import { useStationView } from '../../state/selectors';
 import { WorkOrderActions } from './WorkOrderActions';
 import { TickBox } from '../../ui/Checkbox';
+import { toast } from '../../ui/toast';
 
 type View = 'dispatch' | 'orders';
 const STATUS_ORDER_WO: WorkOrderStatus[] = ['new', 'assigned', 'in_progress', 'completed', 'cancelled'];
@@ -416,7 +417,7 @@ export function WorkOrderDetail({ id, onClose }: { id: string; onClose: () => vo
                   <p className="font-medium">{partsSummary(r)}</p>
                   <p className="text-[12px] text-ink-3">{r.by} · {fmtDateTime(r.at)}{r.status === 'ready' && r.readyAt ? ` · ready ${fmtTime(r.readyAt)}` : ''}</p>
                 </div>
-                {r.status === 'requested' && isOpenWorkOrder(wo) ? <Button size="sm" onClick={() => actions.markPartsReady(wo.id, r.id)}>Mark ready</Button>
+                {r.status === 'requested' && isOpenWorkOrder(wo) ? <Button size="sm" onClick={() => { const undo = undoPoint(); actions.markPartsReady(wo.id, r.id); toast('Parts marked ready', { undo }); }}>Mark ready</Button>
                   : r.status === 'ready' ? <span className="text-[12px] font-medium text-healthy">Ready</span>
                   : r.status === 'cancelled' ? <span className="text-[12px] text-ink-3">Cancelled</span> : null}
               </div>

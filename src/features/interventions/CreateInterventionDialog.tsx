@@ -4,7 +4,7 @@ import { isOpenWorkOrder, suggestedPriority } from '../../domain/rules';
 import type { Priority } from '../../domain/types';
 import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
 import { isDayOff, workingDue } from '../../domain/workdays';
-import { actions, useOps } from '../../state/ops';
+import { actions, undoPoint, useOps } from '../../state/ops';
 import { Button, DateTimeField, Dialog, Field, Input, Select, SeverityBadge, SourceTag, Textarea, Notice } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 
@@ -58,12 +58,13 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
       document.getElementById(errs.title ? 'create-wo-title' : 'create-wo-due')?.focus();
       return;
     }
+    const undo = undoPoint();
     const r = actions.createWorkOrder({
       stationId: station.id, alertId: alert?.id, title: title.trim(), priority, assignedTo: assignee || undefined,
       dueAt: due ? fromLocalInputValue(due) : undefined, note,
     });
     if (!r.ok) return setError(r.error);
-    toast(`${r.value} created${assignee ? ' and assigned' : ''}`, { action: { label: 'Open', href: `#/interventions/${r.value}` } });
+    toast(`${r.value} created${assignee ? ' and assigned' : ''}`, { action: { label: 'Open', href: `#/interventions/${r.value}` }, undo });
     onCreated?.(r.value);
     onClose();
   };

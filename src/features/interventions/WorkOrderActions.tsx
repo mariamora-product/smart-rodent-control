@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { actions, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
+import { actions, undoPoint, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
@@ -35,12 +35,13 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
 
   const needNote = (msg: string) => (!note.trim() ? (setError(msg), false) : true);
   const run = (to: Parameters<typeof actions.transitionWorkOrder>[1], extra: Parameters<typeof actions.transitionWorkOrder>[2] = {}, msg: string) => {
+    const undo = undoPoint();
     const r = actions.transitionWorkOrder(wo.id, to, { by: actor, ...extra });
     if (!r.ok) return setError(r.error);
     setError(null);
     setMode(null);
     setNote('');
-    toast(msg);
+    toast(msg, { undo });
   };
 
   if (wo.status === 'completed' || wo.status === 'cancelled') return null;
@@ -115,10 +116,11 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker }: { wo: 
               variant="primary"
               onClick={() => {
                 const dueChanged = !!due && (!wo.dueAt || due !== toLocalInputValue(wo.dueAt));
+                const undo = undoPoint();
                 const r = actions.updateWorkOrder(wo.id, { assignedTo: assignee || undefined, dueAt: dueChanged ? fromLocalInputValue(due) : undefined });
                 if (!r.ok) return setSaveError(r.error);
                 setSaveError(null);
-                toast(`${wo.id} updated`);
+                toast(`${wo.id} updated`, { undo });
               }}
             >
               Save changes

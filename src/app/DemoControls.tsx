@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
-import { actions } from '../state/ops';
+import { actions, undoPoint } from '../state/ops';
 import { navigate } from '../lib/router';
 import { Button } from '../ui/primitives';
 import { IconActivity, IconChevronLeft, IconChevronRight, IconDroplet, IconSignalOff } from '../ui/icons';
@@ -50,10 +50,11 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
             <button
               className="group flex w-full gap-3 rounded-lg px-2 py-2 text-left hover:bg-[#eef2f7]"
               onClick={() => {
+                const undo = undoPoint();
                 const id = s.run();
                 onClose();
                 if (!id) return toast('No healthy station available for this event. Reset the data first.', { tone: 'error' });
-                toast(`Test event: ${s.label} at ${id}`, { tone: 'info', action: { label: 'View', href: `#/overview?station=${id}` } });
+                toast(`Test event: ${s.label} at ${id}`, { tone: 'info', action: { label: 'View', href: `#/overview?station=${id}` }, undo });
                 navigate(`/overview?station=${id}`);
               }}
             >
@@ -72,7 +73,7 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
             <span className="text-[12.5px] text-ink-2">Discard all changes and restore the initial data?</span>
             <div className="flex justify-end gap-2">
             <Button size="sm" variant="secondary" onClick={() => setConfirmReset(false)}>Cancel</Button>
-            <Button size="sm" variant="danger" onClick={() => { actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info' }); navigate('/overview'); }}>Reset data</Button>
+            <Button size="sm" variant="danger" onClick={() => { const undo = undoPoint(); actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info', undo }); navigate('/overview'); }}>Reset data</Button>
             </div>
           </div>
         ) : (

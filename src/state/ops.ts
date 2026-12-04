@@ -82,6 +82,12 @@ export const opsStore = createStore<OpsState>(() => fresh(), {
 
 export const useOps = <U,>(sel: (s: OpsState) => U) => useStore(opsStore, sel);
 
+/** Call before a change; the returned function puts the whole demo state back as it was (for a toast's Undo). */
+export function undoPoint() {
+  const before = opsStore.get();
+  return () => opsStore.replace(before);
+}
+
 // ── helpers ────────────────────────────────────────────────────────────────
 
 function log(s: OpsState, e: Omit<ActivityEvent, 'id' | 'at'>, at = iso()): Pick<OpsState, 'activity' | 'seq'> {

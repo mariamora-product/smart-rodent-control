@@ -8,7 +8,7 @@ import { downscaleImage } from '../../lib/image';
 import type { Priority, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
-import { actions, PART_LABEL, PARTS, partsReady, partsSummary, pendingParts, useOps } from '../../state/ops';
+import { actions, undoPoint, PART_LABEL, PARTS, partsReady, partsSummary, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
 import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconUser, IconWrench, IconX } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
@@ -608,9 +608,12 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                     // Ticking a step means the operator is on site: an assigned task starts on the first tick, so the
                     // checklist never looks broken. Start work stays as the explicit way in.
                     if (wo.status === 'assigned') {
+                      const undo = undoPoint();
                       const r = actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor });
                       if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
-                      toast(`${wo.id} started`);
+                      actions.toggleChecklistItem(wo.id, c.id, actor);
+                      toast(`${wo.id} started`, { undo });
+                      return;
                     }
                     actions.toggleChecklistItem(wo.id, c.id, actor);
                   }}
@@ -657,10 +660,11 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
   const total = Object.values(qty).reduce((a, b) => a + b, 0);
   const bump = (p: SparePart, d: number) => setQty((q) => ({ ...q, [p]: Math.max(0, Math.min(9, q[p] + d)) }));
   const send = () => {
+    const undo = undoPoint();
     const r = actions.requestParts(wo.id, PARTS.map((p) => ({ part: p, qty: qty[p] })), actor);
     if (!r.ok) { toast(r.error, { tone: 'error' }); return; }
     setQty(empty());
-    toast('Parts requested');
+    toast('Parts requested', { undo });
   };
   const answer = wo.stationOk === undefined ? '' : wo.stationOk ? 'yes' : 'no';
   return (
@@ -686,7 +690,7 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
           <p className="font-medium">Parts requested · waiting for your supervisor</p>
           <p className="mt-0.5 text-ink-2">{partsSummary(pending)}</p>
           {editable && (
-            <button type="button" onClick={() => { actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled'); }}
+            <button type="button" onClick={() => { const undo = undoPoint(); actions.cancelPartRequest(wo.id, pending.id, actor); toast('Parts request cancelled', { undo }); }}
               className="mt-1.5 min-h-8 text-[13px] font-medium text-navy underline underline-offset-2">Cancel request</button>
           )}
         </Notice>
@@ -730,7 +734,7 @@ function ConditionSection({ wo, actor, editable }: { wo: WorkOrder; actor: strin
 
 function NoteComposer({ woId, actor }: { woId: string; actor: string }) {
   const [text, setText] = useState('');
-  const send = (form?: HTMLFormElement) => { if (actions.addNote(woId, text, actor).ok) { setText(''); const t = form?.querySelector('textarea'); if (t) t.style.height = ''; toast('Note sent to your supervisor'); } };
+  const send = (form?: HTMLFormElement) => { const undo = undoPoint(); const sent = text; if (actions.addNote(woId, text, actor).ok) { setText(''); const t = form?.querySelector('textarea'); if (t) t.style.height = ''; toast('Note sent to your supervisor', { undo: () => { undo(); setText(sent); } }); } };
   // Same pattern as the console's notes: a full-width field, then a labelled send button under it.
   // It's a work note, not a chat, and the full width leaves room to write; secondary so it never
   // competes with the task's own primary action (Start / Complete) pinned at the bottom.
@@ -758,8 +762,10 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
     setBusy(true);
     try {
       const url = await downscaleImage(f);
+      const undo = undoPoint();
       const r = actions.addPhoto(wo.id, url, actor);
       if (!r.ok) toast(r.error, { tone: 'error' });
+      else toast('Photo added', { undo });
     } catch (err) {
       toast((err as Error).message, { tone: 'error' });
     } finally {
@@ -779,7 +785,7 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
           <figure key={p.id} className="relative aspect-square overflow-hidden rounded-lg bg-sunken">
             <img src={p.dataUrl} alt={`Photo taken ${fmtTime(p.at)}`} className="size-full object-cover" />
             {editable && (
-              <button type="button" aria-label="Remove photo" onClick={() => actions.removePhoto(wo.id, p.id)}
+              <button type="button" aria-label="Remove photo" onClick={() => { const undo = undoPoint(); actions.removePhoto(wo.id, p.id); toast('Photo removed', { undo }); }}
                 className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-navy/80 text-white"><IconX size={14} /></button>
             )}
           </figure>
