@@ -101,10 +101,15 @@ describe('work-order transitions', () => {
     assert.ok(validateTransition(wo(), 'completed', { note: 'x' }));
   });
 
-  it('requires a note to complete', () => {
+  it('completes on a finished checklist without a note', () => {
     const w = wo({ status: 'in_progress', assignedTo: 'op-1', checklist: [{ id: 'c1', label: 'Open', done: true }] });
-    assert.ok(validateTransition(w, 'completed'));
+    assert.equal(validateTransition(w, 'completed'), null);
     assert.equal(validateTransition(w, 'completed', { note: 'Refilled' }), null);
+  });
+
+  it('requires a reason to close without field evidence', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    assert.ok(validateTransition(w, 'completed', { withoutEvidence: true }));
   });
 
   it('cannot complete without the field checklist', () => {

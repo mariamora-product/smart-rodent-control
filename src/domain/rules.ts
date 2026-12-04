@@ -125,8 +125,8 @@ export function validateTransition(
   if (to === 'in_progress' && !wo.assignedTo) return 'Assign an operator before starting work.';
   if (to === 'completed' && !opts.withoutEvidence && !checklistDone(wo))
     return 'Finish the field checklist first, or close without field evidence and give a reason.';
-  if (to === 'completed' && !opts.note?.trim())
-    return opts.withoutEvidence ? 'Say why this is closed without field evidence.' : 'Add a completion note describing what was done.';
+  // A finished checklist is the evidence, so a normal completion needs no note; closing without it needs a reason.
+  if (to === 'completed' && opts.withoutEvidence && !opts.note?.trim()) return 'Say why this is closed without field evidence.';
   if (to === 'cancelled' && !opts.note?.trim()) return 'Add a reason for cancelling.';
   return null;
 }

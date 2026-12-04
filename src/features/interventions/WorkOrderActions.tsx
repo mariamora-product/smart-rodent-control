@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { WorkOrder } from '../../domain/types';
 import { checklistDone } from '../../domain/rules';
 import { fmtDateTime, fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { actions, undoPoint, BLOCK_LABEL, holdLabel, openPickupFor, REVIEW_LABEL, RESOLUTION_LABEL, useOps, type ResolutionAction } from '../../state/ops';
+import { actions, undoPoint, BLOCK_LABEL, holdLabel, openPickupFor, REVIEW_LABEL, useOps, type ResolutionAction } from '../../state/ops';
 import { Button, DateTimeField, Field, Notice, Select, Textarea } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 import { Tooltip } from '../../ui/Tooltip';
@@ -24,13 +24,15 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
   const operators = useOps((s) => s.operators);
   const allWorkOrders = useOps((s) => s.workOrders);
   const alert = useOps((s) => s.alerts.find((a) => a.id === wo.alertId));
-  const [mode, setMode] = useState<null | 'complete' | 'close' | 'cancel'>(null);
+  const [mode, setMode] = useState<null | 'close' | 'cancel'>(null);
   const [assignee, setAssignee] = useState(wo.assignedTo ?? '');
   const [due, setDue] = useState(wo.dueAt ? toLocalInputValue(wo.dueAt) : '');
   // The console can't stand in for the field: without a finished checklist it can only close with a reason.
   const fieldDone = checklistDone(wo);
   const [note, setNote] = useState('');
-  const [resolution, setResolution] = useState<ResolutionAction>(defaultResolution(alert?.type));
+  // What was done follows from the task itself (its alert) and the ticked checklist is the proof, so Complete is one
+  // tap: no form asking again. Notes are optional and go through the task's note composer.
+  const resolution: ResolutionAction = defaultResolution(alert?.type);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -46,26 +48,6 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
   };
 
   if (wo.status === 'completed' || wo.status === 'cancelled') return null;
-
-  if (mode === 'complete')
-    return (
-      <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (needNote('Say what was done, for the station history.')) run('completed', { note, resolution }, `${wo.id} completed`); }}>
-        <Field label="What was done">
-          {(id) => (
-            <Select id={id} value={resolution} onChange={(e) => setResolution(e.target.value as ResolutionAction)}>
-              {Object.entries(RESOLUTION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </Select>
-          )}
-        </Field>
-        <Field label="Completion note" required error={error} hint="Visible to the supervisor and kept in the station's maintenance history.">
-          {(id, a11y) => <Textarea id={id} {...a11y} value={note} onChange={(e) => { setNote(e.target.value); setError(null); }} placeholder="e.g. Replaced both inserts, no damage to housing." autoFocus />}
-        </Field>
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''}>Mark completed</Button>
-          <Button variant="ghost" onClick={() => { setMode(null); setError(null); }} size={compact ? 'touch' : 'md'}>Back</Button>
-        </div>
-      </form>
-    );
 
   if (mode === 'close')
     return (
@@ -176,7 +158,7 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onLater,
             until the checklist is done. */}
         {((compact && (wo.status === 'assigned' || wo.status === 'in_progress')) || (!compact && wo.status === 'in_progress' && fieldDone)) && (
           <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} disabled={!!completeBlocker}
-            aria-describedby={completeBlocker && !compact ? `blocker-${wo.id}` : undefined} title={completeBlocker ?? undefined} onClick={() => { setError(null); setMode('complete'); }}>
+            aria-describedby={completeBlocker && !compact ? `blocker-${wo.id}` : undefined} title={completeBlocker ?? undefined} onClick={() => run('completed', { resolution }, `${wo.id} completed`)}>
             Complete
           </Button>
         )}

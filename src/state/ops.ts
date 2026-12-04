@@ -273,7 +273,7 @@ export const actions = {
     if (to === 'completed' && opts.withoutEvidence) next.closedWithoutEvidence = true;
     const noteText =
       to === 'completed' && opts.withoutEvidence ? `Closed without field evidence: ${opts.note!.trim()}`
-      : to === 'completed' && opts.resolution ? `${RESOLUTION_LABEL[opts.resolution]} — ${opts.note!.trim()}` : opts.note?.trim();
+      : to === 'completed' && opts.resolution ? (opts.note?.trim() ? `${RESOLUTION_LABEL[opts.resolution]} — ${opts.note.trim()}` : RESOLUTION_LABEL[opts.resolution]) : opts.note?.trim();
     if (noteText) next.notes = [...wo.notes, { at: now, by, text: noteText }];
 
     let stations = s.stations;
@@ -286,7 +286,7 @@ export const actions = {
           opts.resolution === 'bait_refill' ? 'bait_refill'
           : opts.resolution === 'battery_swap' ? 'battery_swap'
           : opts.resolution === 'connectivity' ? 'repair' : 'inspection';
-        const m: MaintenanceEntry = { at: now, kind: entryKind, by, note: `${wo.id}: ${opts.note!.trim()}` };
+        const m: MaintenanceEntry = { at: now, kind: entryKind, by, note: `${wo.id}: ${opts.note?.trim() || (opts.resolution ? RESOLUTION_LABEL[opts.resolution] : wo.title)}` };
         const patch: Partial<Reading> =
           opts.resolution === 'bait_refill' ? { baitPct: 100 }
           : opts.resolution === 'battery_swap' ? { batteryPct: 100 } : {};
