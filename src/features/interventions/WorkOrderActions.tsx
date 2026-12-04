@@ -31,7 +31,6 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
   const [resolution, setResolution] = useState<ResolutionAction>(defaultResolution(alert?.type));
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [triedComplete, setTriedComplete] = useState(false);
 
   const needNote = (msg: string) => (!note.trim() ? (setError(msg), false) : true);
   const run = (to: Parameters<typeof actions.transitionWorkOrder>[1], extra: Parameters<typeof actions.transitionWorkOrder>[2] = {}, msg: string) => {
@@ -160,7 +159,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
           </Button>
         )}
         {wo.status === 'in_progress' && (compact || fieldDone) && (
-          <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} onClick={() => (completeBlocker ? setTriedComplete(true) : (setError(null), setMode('complete')))}>
+          <Button variant="primary" size={compact ? 'touch' : 'md'} className={compact ? 'flex-1' : ''} disabled={!!completeBlocker}
+            aria-describedby={completeBlocker ? `blocker-${wo.id}` : undefined} onClick={() => { setError(null); setMode('complete'); }}>
             Complete
           </Button>
         )}
@@ -176,8 +176,8 @@ export function WorkOrderActions({ wo, actor, compact, completeBlocker, onCantFi
         )}
       </div>
       {error && <p role="alert" className="text-[12.5px] text-critical">{error}</p>}
-      {/* Not an error: a plain reminder of what's left (grey, not red). */}
-      {triedComplete && completeBlocker && <p role="status" className="text-[12.5px] text-ink-3">{completeBlocker}</p>}
+      {/* Complete stays disabled until the checklist is done; this line says why, always visible (grey, not an error). */}
+      {completeBlocker && <p id={`blocker-${wo.id}`} className="text-[12.5px] text-ink-3">{completeBlocker}</p>}
     </div>
   );
 }

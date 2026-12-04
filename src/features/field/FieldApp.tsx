@@ -658,7 +658,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
               </div>
             ) : (
               <WorkOrderActions key={wo.id} wo={wo} actor={actor} compact onCantFinish={() => setHolding(true)}
-                completeBlocker={left > 0 ? `${left} step${left > 1 ? 's' : ''} left on the checklist. If you can’t finish today, use Can’t finish.` : null} />
+                completeBlocker={left > 0 ? `Complete unlocks when the checklist is done (${left} step${left > 1 ? 's' : ''} left).` : null} />
             )}
           </section>
         ) : (
