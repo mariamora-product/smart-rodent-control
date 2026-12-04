@@ -7,10 +7,12 @@ import { isDayOff, nextWorkingStart } from '../../domain/workdays';
 import { downscaleImage } from '../../lib/image';
 import type { BlockReason, HoldReason, PartRequest, Priority, RetryWhen, ReviewReason, SparePart } from '../../domain/types';
 import { IS_FIELD_APP, Link, navigate, useRoute } from '../../lib/router';
+import { useStore } from '../../lib/store';
+import { addUpdate, updatesStore, type Push } from './updates';
 import { fmtDateTime, fmtRelative, fmtTime, LOCAL_TZ } from '../../lib/time';
 import { actions, undoPoint, DEPOT, PICKUP_LABEL, BLOCK_LABEL, HOLD_LABEL, REVIEW_LABEL, PART_LABEL, partsSummary, PARTS, partsReady, pendingParts, useOps } from '../../state/ops';
 import { useNow, useStationView, useStationViews } from '../../state/selectors';
-import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
+import { IconBattery, IconChevronLeft, IconChevronRight, IconCircleCheck, IconClipboard, IconClock, IconDroplet, IconCamera, IconHeadset, IconImage, IconMap, IconPin, IconPlus, IconBan, IconBell, IconCheck, IconLock, IconUser, IconUsers, IconWrench, IconX, IconAlert } from '../../ui/icons';
 import { BackBar, Button, buttonClass, Card, Dialog, EmptyState, TabGlow, Metric, PriorityBadge, SectionTitle, Segmented, SeverityBadge, StatusBadge, Notice, Tag, Textarea, WorkOrderStatusBadge } from '../../ui/primitives';
 import { TickBox } from '../../ui/Checkbox';
 import { Select } from '../../ui/Select';
@@ -98,7 +100,7 @@ function useDeviceScale() {
   return s;
 }
 
-type Push = { id: number; title: string; body: string; to: string };
+
 
 /**
  * Phone-style push notifications for the few things that change the operator's day: a new task, parts ready, a task
@@ -108,7 +110,26 @@ function PushBanner({ opId }: { opId: string }) {
   const wos = useOps((s) => s.workOrders);
   const stations = useOps((s) => s.stations);
   const prev = useRef<Map<string, { ready: number; hold?: string; review: boolean }> | null>(null);
-  const [push, setPush] = useState<Push | null>(null);
+  const [queue, setQueue] = useState<Push[]>([]);
+  const push = queue[0] ?? null;
+  const { segments } = useRoute();
+  const here = `/${segments.join('/')}`;
+  const setPush = (p: Push) => { // eslint-disable-line prefer-const
+    // Already looking at that task: no banner (as apps do), but it still goes in Updates, read.
+    p = { ...p, id: Date.now() + Math.random() };
+    if (p.to === here) { addUpdate(p, true); return; }
+    addUpdate(p);
+    setQueue((q) => [...q, p]); // several at once show one after another, like the OS
+  };
+  const dismiss = () => setQueue((q) => q.slice(1));
+  const startY = useRef<number | null>(null);
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => { startY.current = e.touches[0].clientY; },
+    onTouchEnd: (e: React.TouchEvent) => { if (startY.current !== null && startY.current - e.changedTouches[0].clientY > 30) dismiss(); startY.current = null; },
+  };
+  // Inside the desktop phone frame the banner stands in for the OS notification (iOS look). On a real phone the
+  // OS would draw its own; while the app is open we show the app's own in-app banner instead.
+  const framed = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
   useEffect(() => {
     const mine = wos.filter((w) => w.assignedTo === opId && isOpenWorkOrder(w));
     const now = new Map(mine.map((w) => [w.id, { ready: (w.partRequests ?? []).filter((r) => r.status === 'ready').length, hold: w.hold?.reason, review: !!w.review }]));
@@ -122,31 +143,45 @@ function PushBanner({ opId }: { opId: string }) {
         const parent = wos.find((x) => x.id === w.parentId);
         const r = parent?.partRequests?.find((x) => x.id === w.partsRequestId);
         setPush({ id: Date.now(), title: 'Parts ready to collect', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.parentId}, at the depot.`, to: `/field/${w.id}` });
-        return;
+        continue;
       }
     }
     for (const w of mine) {
       const b = before.get(w.id);
       const st = stations.find((x) => x.id === w.stationId)?.name ?? w.stationId;
-      if (!b) { setPush({ id: Date.now(), title: 'New task', body: `${w.title} · ${st}`, to: `/field/${w.id}` }); return; }
+      if (!b) { if (w.kind !== 'pickup') setPush({ id: Date.now(), title: 'New task', body: `${w.title} · ${st}`, to: `/field/${w.id}` }); continue; }
       const now1 = now.get(w.id)!;
-      if (now1.ready > b.ready) {
+      // At the depot the pickup task's own push says it; delivered or in the van, this one does.
+      if (now1.ready > b.ready && !mine.some((x) => x.kind === 'pickup' && x.parentId === w.id && !before.has(x.id))) {
         const r = [...(w.partRequests ?? [])].reverse().find((x) => x.status === 'ready');
         const where = r?.pickup === 'site' ? 'delivered to the station' : r?.pickup === 'van' ? 'in your van tomorrow' : 'ready at the depot';
         setPush({ id: Date.now(), title: 'Parts ready', body: `${r ? partsSummary(r) : 'Your parts'} for ${w.id}: ${where}.`, to: `/field/${w.id}` });
-        return;
+        continue;
       }
       // Only the supervisor's decisions are news; a parts hold ending follows the operator's own pickup.
       if ((b.review && !now1.review) || (b.hold && b.hold !== 'parts' && !now1.hold)) {
         setPush({ id: Date.now(), title: 'Back in your to-do', body: `${w.id} · ${w.title}`, to: `/field/${w.id}` });
-        return;
+        continue;
       }
     }
   }, [wos, opId, stations]);
-  useEffect(() => { if (!push) return; const t = setTimeout(() => setPush(null), 6000); return () => clearTimeout(t); }, [push]);
+  useEffect(() => { if (!push) return; const t = setTimeout(dismiss, 5000); return () => clearTimeout(t); }, [push]);
   if (!push) return null;
+  if (!framed) {
+    return (
+      <button key={push.id} type="button" onClick={() => { navigate(push.to); dismiss(); }} aria-live="polite" {...swipe}
+        className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-[60] flex items-start gap-3 rounded-xl bg-surface p-3 text-left text-ink shadow-[0_12px_32px_rgba(10,35,66,0.35)] ring-1 ring-line animate-[pushin_.35s_ease-out]">
+        {/* In-app banner: the app's own card (white over the navy header, so it stands out), not an imitation of the OS. */}
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy text-mint"><IconBell size={16} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-semibold text-navy">{push.title}</span>
+          <span className="block text-[13px] leading-snug text-ink-2">{push.body}</span>
+        </span>
+      </button>
+    );
+  }
   return (
-    <button type="button" onClick={() => { navigate(push.to); setPush(null); }} aria-live="polite"
+    <button key={push.id} type="button" onClick={() => { navigate(push.to); dismiss(); }} aria-live="polite" {...swipe}
       className="fixed inset-x-2 top-[max(8px,env(safe-area-inset-top))] z-[60] flex items-start gap-3 rounded-[18px] bg-white/95 p-3 text-left shadow-[0_10px_30px_rgba(0,0,0,0.25)] ring-1 ring-black/5 backdrop-blur md:absolute md:top-[52px] animate-[pushin_.35s_ease-out]">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-mint"><img src="./brand/symbol-navy.png" alt="" className="w-[78%]" /></span>
       <span className="min-w-0 flex-1">
@@ -154,6 +189,49 @@ function PushBanner({ opId }: { opId: string }) {
         <span className="block text-[13px] leading-snug text-ink-2">{push.body}</span>
       </span>
     </button>
+  );
+}
+
+/** Bell with the unread count; opens the recent updates (today and yesterday). Opening marks them read. */
+function UpdatesBell() {
+  const items = useStore(updatesStore, (s) => s.items);
+  const wos = useOps((s) => s.workOrders);
+  const [open, setOpen] = useState(false);
+  const cutoff = Date.now() - 2 * 24 * 3_600_000;
+  const recent = items.filter((u) => u.at >= cutoff && wos.some((w) => u.to.endsWith(`/${w.id}`)));
+  const unread = recent.filter((u) => !u.read).length;
+  const openList = () => { setOpen(true); updatesStore.set((s) => ({ items: s.items.map((u) => ({ ...u, read: true })) })); };
+  const today = new Date().toDateString();
+  return (
+    <>
+      <button type="button" onClick={openList} aria-label={unread ? `Updates, ${unread} new` : 'Updates'}
+        className="relative flex size-11 items-center justify-center rounded-xl text-[#c8cdd4] active:bg-white/10">
+        <IconBell size={20} />
+        {unread > 0 && <span className="tabular absolute right-1 top-1 min-w-[17px] rounded-full bg-mint px-1 text-center text-[10.5px] font-semibold leading-[17px] text-navy ring-2 ring-navy">{unread}</span>}
+      </button>
+      {open && (
+        <Dialog open onClose={() => setOpen(false)} title="Updates" description="From your supervisor, today and yesterday.">
+          {recent.length === 0 ? (
+            <p className="py-6 text-center text-[13.5px] text-ink-3">Nothing new. New tasks and parts ready show up here.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {recent.map((u) => (
+                <li key={u.id}>
+                  <button type="button" onClick={() => { setOpen(false); navigate(u.to); }} className="flex min-h-14 w-full items-start gap-3 py-2.5 text-left active:bg-sunken">
+                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eef2f7] text-navy"><IconBell size={15} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2"><span className="text-[14px] font-medium text-ink">{u.title}</span>
+                        <span className="shrink-0 text-[12px] text-ink-3">{new Date(u.at).toDateString() === today ? fmtTime(new Date(u.at).toISOString()) : 'Yesterday'}</span></span>
+                      <span className="block text-[13px] leading-snug text-ink-2">{u.body}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -442,6 +520,7 @@ function TaskList({ opId, opName, initials }: { opId: string; opName: string; in
           </div>
           {/* Demo only: the console's test-events flask, for trying the field side on its own. */}
           <FieldTestEvents opId={opId} />
+          <UpdatesBell />
           <Link to="/field/profile" aria-label="Your profile"
             className="flex size-11 items-center justify-center rounded-full bg-mint text-[13px] font-semibold text-navy ring-2 ring-mint/25 active:opacity-80">{initials}</Link>
         </div>

@@ -4,6 +4,7 @@ import { actions, undoPoint } from '../state/ops';
 import { navigate } from '../lib/router';
 import { IconActivity, IconDroplet, IconSignalOff } from '../ui/icons';
 import { DemoFooter } from './DemoFooter';
+import { clearUpdates } from '../features/field/updates';
 import { toast } from '../ui/toast';
 
 const SCENARIOS = [
@@ -71,7 +72,7 @@ export function DemoControls({ onClose, className }: { onClose: () => void; clas
           { label: 'Demo start', onClick: () => { onClose(); navigate('/start'); } },
           { label: 'Field app', onClick: () => { onClose(); navigate('/field'); } },
         ]}
-        onReset={() => { const undo = undoPoint(); actions.resetDemo(); onClose(); toast('Data reset', { tone: 'info', undo }); navigate('/overview'); }}
+        onReset={() => { const undo = undoPoint(); actions.resetDemo(); clearUpdates(); onClose(); toast('Data reset', { tone: 'info', undo }); navigate('/overview'); }}
       />
     </div>
   );

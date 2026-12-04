@@ -6,6 +6,7 @@ import { navigate } from '../../lib/router';
 import { actions, pendingParts, undoPoint, useOps } from '../../state/ops';
 import { IconClipboard, IconFlask, IconWrench } from '../../ui/icons';
 import { DemoFooter } from '../../app/DemoFooter';
+import { clearUpdates } from './updates';
 import { toast } from '../../ui/toast';
 
 const TITLE: Record<AlertType, string> = {
@@ -100,7 +101,7 @@ export function FieldTestEvents({ opId }: { opId: string }) {
               { label: 'Demo start', onClick: () => { close(); navigate('/start'); } },
               { label: 'Supervisor console', onClick: () => { close(); navigate('/overview'); } },
             ]}
-            onReset={() => { const undo = undoPoint(); actions.resetDemo(); close(); toast('Data reset', { tone: 'info', undo }); navigate('/field'); }}
+            onReset={() => { const undo = undoPoint(); actions.resetDemo(); clearUpdates(); close(); toast('Data reset', { tone: 'info', undo }); navigate('/field'); }}
           />
         </div>
       )}
