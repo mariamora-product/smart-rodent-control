@@ -96,7 +96,8 @@ function MobileTopBar() {
     <div className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2.5 border-b border-line bg-surface/95 px-3 backdrop-blur pt-[env(safe-area-inset-top)] md:hidden">
       <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="flex min-h-11 items-center gap-2 rounded-lg">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-navy"><AnimatedRat tone="mint" className="w-[74%]" /></span>
-        <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-navy">Smart Rodent Control</span>
+        {/* Short name on the phone bar, so it fits on one line beside the actions; the link keeps the full name. */}
+        <span className="text-[15px] font-semibold tracking-[-0.01em] text-navy">SRC</span>
       </Link>
       <div className="ml-auto flex items-center gap-2">
         <AboutLink />
