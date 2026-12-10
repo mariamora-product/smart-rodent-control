@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Touch-size targets (44 px): phones, any coarse pointer (tablets), and everything inside the field app, including
+   its desktop demo frame. Desktop console controls stay compact. */
+@custom-variant touchy {
+  @media (max-width: 767.98px) { @slot; }
+  @media (pointer: coarse) { @slot; }
+  &:where(.field-app *) { @slot; }
+}
+
 /* ── Design tokens ─────────────────────────────────────────────────────────
    Brand palette: Oxford Blue #0A2342 (anchor, primary actions), Teal #087E8B
    (accent, data, focus), Tea Green #C7FFDA (highlights on dark surfaces).
@@ -149,3 +157,11 @@
 
 @keyframes pushin { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { [class*='pushin'] { animation: none !important; } }
+
+/* Map zoom and attribution controls at touch size, where fingers use them (same rule as the touchy variant). */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+  .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; }
+}
+.field-app .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+.field-app .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; }

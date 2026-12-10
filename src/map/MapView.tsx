@@ -201,19 +201,32 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey, botto
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, selectedId]);
 
-  // Fit to the visible stations when filters change.
-  useEffect(() => {
-    if (!ready || !map.current || !stations.length) return;
+  // Fit to the visible stations when filters change. A map that is hidden (the phone console's Map tab before it's
+  // opened) has no size: fitting then gives a broken camera and a blank map, so the fit waits until it's shown.
+  const pendingFit = useRef(false);
+  const fit = () => {
+    if (!map.current || !stations.length) return;
+    if (!el.current?.clientWidth || !el.current.clientHeight) { pendingFit.current = true; return; }
+    pendingFit.current = false;
     const b = new maplibregl.LngLatBounds();
     stations.forEach((s) => b.extend([s.lng, s.lat]));
     map.current.fitBounds(b, { padding: { top: 60, bottom: bottomInset, left: 60, right: 60 }, maxZoom: 15, duration: 700 });
+  };
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
+  useEffect(() => {
+    if (!ready) return;
+    fit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, fitKey]);
 
-  // Keep the canvas sized when side panels open/close.
+  // Keep the canvas sized when side panels open/close, and run a fit that waited for the map to be shown.
   useEffect(() => {
     if (!el.current || !map.current) return;
-    const ro = new ResizeObserver(() => map.current?.resize());
+    const ro = new ResizeObserver(() => {
+      map.current?.resize();
+      if (pendingFit.current) fitRef.current();
+    });
     ro.observe(el.current);
     return () => ro.disconnect();
   }, [ready]);

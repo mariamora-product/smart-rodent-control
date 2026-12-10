@@ -105,7 +105,7 @@ export function StationsPage() {
             <div className="flex gap-1.5 sm:flex-wrap" role="group" aria-label="Filter by status">
               {STATUS_ORDER.map((s) => (
                 <button key={s} aria-pressed={statuses.has(s)} onClick={() => toggleStatus(s)}
-                  className={clsx('inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors sm:h-8',
+                  className={clsx('inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors sm:h-8 touchy:h-11',
                     statuses.has(s) ? 'border-navy bg-[#e8eef6] text-navy ring-1 ring-inset ring-navy' : 'border-line-strong bg-surface text-ink-2 hover:bg-canvas')}>
                   {/* Selected chips keep the glyph in its status colour, so the shape and colour still match the map. */}
                   <StatusGlyph status={s} />

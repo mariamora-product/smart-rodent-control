@@ -39,6 +39,7 @@ export function Select({ value, onChange, children, className, id, disabled, ...
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
+  const touchList = open && !!btn.current?.closest('.field-app');
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; maxH: number } | null>(null);
   const typed = useRef({ text: '', at: 0 });
@@ -114,6 +115,7 @@ export function Select({ value, onChange, children, className, id, disabled, ...
         type="button"
         id={id}
         disabled={disabled}
+        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -122,7 +124,7 @@ export function Select({ value, onChange, children, className, id, disabled, ...
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
         className={clsx(
-          'flex h-9 items-center gap-2 rounded-lg border bg-surface pl-3 pr-2 text-left text-[13.5px] text-ink transition-colors',
+          'flex h-9 items-center gap-2 rounded-lg border bg-surface pl-3 pr-2 text-left text-[13.5px] text-ink transition-colors touchy:h-11',
           open ? 'border-brand ring-3 ring-brand/15' : 'border-ink-4 hover:border-ink-3',
           'disabled:cursor-not-allowed disabled:opacity-60',
           !/\bw-/.test(className ?? '') && 'w-full', className,
@@ -153,7 +155,9 @@ export function Select({ value, onChange, children, className, id, disabled, ...
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => pick(i)}
               className={clsx(
-                'flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px]',
+                'flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px] touchy:min-h-11',
+                // The list is portalled out of the field app, so it carries the field's touch size itself.
+                touchList && 'min-h-11',
                 o.disabled ? 'cursor-not-allowed text-ink-4' : i === active ? 'bg-sunken text-ink' : 'text-ink',
                 i === current && 'font-medium',
               )}

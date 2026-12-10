@@ -25,7 +25,7 @@ type Size = 'sm' | 'md' | 'touch';
 export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', className?: string) {
   return clsx(
     'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none',
-    size === 'sm' ? 'h-8 px-2.5 text-[13px]' : size === 'touch' ? 'h-11 px-4 text-[15px] gap-2' : 'h-9 px-3.5 text-[13.5px]',
+    size === 'sm' ? 'h-8 px-2.5 text-[13px] touchy:h-11' : size === 'touch' ? 'h-11 px-4 text-[15px] gap-2' : 'h-9 px-3.5 text-[13.5px] touchy:h-11',
     btn[variant],
     className,
   );
@@ -53,7 +53,7 @@ export function IconButton({ label, children, className, ...rest }: ButtonHTMLAt
       type="button"
       aria-label={label}
       title={label}
-      className={clsx('inline-flex size-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink', className)}
+      className={clsx('inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink touchy:size-11', className)}
       {...rest}
     >
       {children}
@@ -369,7 +369,7 @@ export function Field({ label, hint, error, required, children }: {
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={clsx(control, 'h-9', !/\bw-/.test(className ?? '') && 'w-full', p['aria-invalid'] && invalidCls, className)} {...p} />;
+  return <input ref={ref} className={clsx(control, 'h-9 touchy:h-11', !/\bw-/.test(className ?? '') && 'w-full', p['aria-invalid'] && invalidCls, className)} {...p} />;
 });
 export { Select } from './Select';
 export { DateTimeField } from './DateTimeField';
@@ -388,7 +388,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            touch ? 'inline-flex h-11 items-center justify-center rounded-md px-4 text-[14px] font-medium transition-colors' : 'inline-flex h-7 items-center justify-center rounded-md px-2.5 text-[12.5px] font-medium transition-colors',
+            touch ? 'inline-flex h-11 items-center justify-center rounded-md px-4 text-[14px] font-medium transition-colors' : 'inline-flex h-7 items-center justify-center rounded-md px-2.5 text-[12.5px] font-medium transition-colors touchy:h-11',
             value === o.value ? (dark ? 'bg-mint text-navy' : 'bg-surface text-navy shadow-[0_1px_2px_rgba(10,35,66,0.12),0_0_0_1px_rgba(10,35,66,0.08)]') : dark ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink',
           )}
         >
@@ -436,7 +436,7 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
               <h2 id="dlg-title" className="text-[15px] font-semibold">{title}</h2>
               {description && <div className="mt-0.5 text-[13px] text-ink-3">{description}</div>}
             </div>
-            <IconButton label="Close" onClick={onClose} className="-mr-1.5 -mt-1"><IconX /></IconButton>
+            <IconButton label="Close" onClick={onClose} className="-mr-1.5 -mt-1 touchy:-mr-3 touchy:-mt-2.5"><IconX /></IconButton>
           </header>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
           {footer && <footer className="flex gap-2 border-t border-line bg-canvas/60 px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] max-sm:[&>*]:flex-1 sm:justify-end">{footer}</footer>}
@@ -451,7 +451,7 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
 export function BackBar({ label, onBack, children, persistent }: { label: string; onBack: () => void; children?: ReactNode; /** Always shown (the field app has no side panel to fall back to). */ persistent?: boolean }) {
   return (
     <div className={clsx('sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-1.5 pt-[env(safe-area-inset-top)]', !persistent && 'lg:hidden')}>
-      <button type="button" onClick={onBack} className="inline-flex h-10 items-center gap-1 rounded-lg pl-1.5 pr-3 text-[14px] font-medium text-navy active:bg-canvas">
+      <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-1 rounded-lg pl-1.5 pr-3 text-[14px] font-medium text-navy active:bg-canvas">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         {label}
       </button>

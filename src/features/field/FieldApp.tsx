@@ -55,7 +55,7 @@ export function FieldApp() {
   useEffect(() => { scroller.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [screen, sub]);
 
   return (
-    <div className="flow-root min-h-dvh bg-canvas md:flex md:h-dvh md:items-center md:justify-center md:overflow-hidden md:bg-[#061527]">
+    <div className="field-app flow-root min-h-dvh bg-canvas md:flex md:h-dvh md:items-center md:justify-center md:overflow-hidden md:bg-[#061527]">
       {/* On a computer the app runs inside an iPhone-sized device (always 390 × 844, scaled down to fit short
           windows), so it reads as the installed app it is. On a phone there is no frame: the app is the screen. */}
       {/* Scaled with a transform inside a box of the scaled size, not CSS zoom: some browsers (Safari) mis-place sticky
@@ -1032,7 +1032,7 @@ function ProblemSheet({ wo, actor, onClose }: { wo: WorkOrder; actor: string; on
         <Button size="touch" className="mt-3 w-full" onClick={() => photoInput.current?.click()} disabled={photos >= 3}>
           <IconCamera size={16} />{photos ? `Add a photo (${photos} added)` : 'Add a photo (recommended)'}
         </Button>
-        <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onPhoto} />
+        <input ref={photoInput} type="file" accept="image/*" capture="environment" aria-label="Take a photo" className="sr-only" tabIndex={-1} onChange={onPhoto} />
         {err}
       </Dialog>
     );
@@ -1149,7 +1149,7 @@ function ConditionSection({ wo, actor, editable, checklistDone }: { wo: WorkOrde
       <div className="mt-2 flex min-h-12 items-center justify-between gap-3">
         <span className="text-[14.5px]">Is the station in good condition?</span>
         {editable && !pending && !ready && used.length === 0 ? (
-          <Select aria-label="Is the station in good condition?" value={answer} className="!h-10 w-[120px] shrink-0 text-[14px]"
+          <Select aria-label="Is the station in good condition?" value={answer} className="w-[120px] shrink-0 text-[14px]"
             onChange={(e) => actions.setStationOk(wo.id, e.target.value === 'yes')}>
             <option value="yes">Yes</option>
             <option value="no">No</option>
@@ -1321,7 +1321,7 @@ function PhotoSection({ wo, actor, editable }: { wo: WorkOrder; actor: string; e
           </button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onFile} />
+      <input ref={input} type="file" accept="image/*" capture="environment" aria-label="Take a photo" className="sr-only" tabIndex={-1} onChange={onFile} />
       {view !== null && photos[view] && <PhotoViewer photos={photos} index={view} onIndex={setView} onClose={() => setView(null)} />}
     </Card>
   );

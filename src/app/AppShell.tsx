@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 function MobileTopBar() {
   return (
     <div className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2.5 border-b border-line bg-surface/95 px-3 backdrop-blur pt-[env(safe-area-inset-top)] md:hidden">
-      <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="flex items-center gap-2 rounded-lg">
+      <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="flex min-h-11 items-center gap-2 rounded-lg">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-navy"><AnimatedRat tone="mint" className="w-[74%]" /></span>
         <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-navy">Smart Rodent Control</span>
       </Link>
@@ -112,7 +112,7 @@ function AboutLink() {
   const active = segments[0] === 'about';
   return (
     <Link to="/about" aria-label="About: data sources and rules" aria-current={active ? 'page' : undefined}
-      className={clsx('inline-flex size-9 items-center justify-center rounded-lg', active ? 'bg-brand-soft text-navy' : 'text-ink-2 hover:bg-canvas')}>
+      className={clsx('inline-flex size-9 items-center justify-center rounded-lg touchy:size-11', active ? 'bg-brand-soft text-navy' : 'text-ink-2 hover:bg-canvas')}>
       <IconInfo size={20} />
     </Link>
   );
@@ -167,7 +167,7 @@ function TestEvents({ inSidebar, compact }: { inSidebar?: boolean; compact?: boo
         title="Test events"
         className={clsx(
           'inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[13px] font-medium transition-colors',
-          compact && 'size-9 justify-center px-0',
+          compact && 'size-9 justify-center px-0 touchy:size-11',
           inSidebar
             ? clsx('w-full justify-center border-white/25 text-white/75 hover:bg-white/5 hover:text-white', open && 'bg-white/10 text-white')
             : clsx('border-brand/60 text-[#06606a] hover:bg-teal-soft', open && 'border-brand bg-teal-soft'),

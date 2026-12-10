@@ -105,7 +105,7 @@ export function DateTimeField({ id, value, onChange, invalid, describedBy }: {
         aria-describedby={describedBy}
         onClick={() => setOpen((o) => !o)}
         className={clsx(
-          'flex h-9 w-full items-center gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-left text-[13.5px] transition-colors',
+          'flex h-9 w-full items-center gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-left text-[13.5px] transition-colors touchy:h-11',
           invalid ? 'border-critical ring-3 ring-critical/15' : open ? 'border-brand ring-3 ring-brand/15' : 'border-ink-4 hover:border-ink-3',
         )}
       >

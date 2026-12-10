@@ -176,7 +176,8 @@ export function InterventionsPage() {
                     <li key={alert.id} className="px-4 py-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <Link to={`/overview?station=${station.id}`} className="text-[14px] font-medium text-ink">{ALERT_LABEL[alert.type]}</Link>
+                          {/* Plain title on phones: "Show on map" below is the same link at touch size. */}
+                          <p className="text-[14px] font-medium text-ink">{ALERT_LABEL[alert.type]}</p>
                           <div className="truncate text-[12px] text-ink-3">{station.name} · <span className="font-mono">{station.id}</span></div>
                           {/* Where it is: neighbourhood and district, so the supervisor can plan who goes. */}
                           <div className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-ink-2"><IconPin size={13} className="shrink-0 text-ink-3" />{station.area === station.district ? station.district : `${station.area}, ${station.district}`}</div>

@@ -58,7 +58,7 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((o) => !o)}
         className={clsx(
-          'inline-flex h-10 items-center sm:h-8 gap-2 rounded-lg border bg-surface px-3 text-[13px] font-medium transition-colors',
+          'inline-flex h-10 items-center sm:h-8 touchy:h-11 gap-2 rounded-lg border bg-surface px-3 text-[13px] font-medium transition-colors',
           open || highlighted ? 'border-navy text-navy' : 'border-line-strong text-ink-2 hover:border-ink-4',
         )}
       >

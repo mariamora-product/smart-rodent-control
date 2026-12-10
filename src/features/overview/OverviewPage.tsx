@@ -41,6 +41,10 @@ export function OverviewPage() {
   // Phones and small tablets show one pane at a time; the attention queue first, since it is what you act on.
   const [pane, setPane] = useState<'list' | 'map'>('list');
   useEffect(() => { if (pane === 'map') requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); }, [pane]);
+  // Phones: the map is created the first time its tab opens. Created inside a hidden pane it had no size, and
+  // MapLibre never drew it (a blank map). Wider screens show it from the start.
+  const [mapShown, setMapShown] = useState(() => pane === 'map' || window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => { if (pane === 'map') setMapShown(true); }, [pane]);
   const [create, setCreate] = useState<CreateTarget | null>(null);
   // The legend covers part of the map: folded by default on smaller screens.
   const [legendOpen, setLegendOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches);
@@ -140,7 +144,7 @@ export function OverviewPage() {
               ))}
             </Select>
           </label>
-          <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>
+          {mapShown && <Suspense fallback={<div className="h-full w-full animate-pulse bg-sunken" aria-busy="true" aria-label="Loading map" />}><MapView stations={visible} records={showRecords ? records : []} selectedId={selected} onSelect={select} fitKey={`${district}|${[...statuses].sort().join(',')}`} /></Suspense>}
           {/* Legend + status filter in one control */}
           <div className="absolute left-3 top-3 max-w-[calc(100%-64px)] rounded-xl bg-surface/95 sm:bottom-3 sm:top-auto p-2.5 shadow-[var(--shadow-pop)] backdrop-blur" role="group" aria-label="Station status legend and filter">
             <div className={clsx('flex items-center justify-between gap-4 px-1', legendOpen && 'mb-1.5')}>
