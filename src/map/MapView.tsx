@@ -11,16 +11,49 @@ import { SchematicMap } from './SchematicMap';
 
 /**
  * Basemap: OpenFreeMap's Positron style over OpenMapTiles vector tiles of the Antwerp area, shipped with the app
- * (public/map). The artifact viewer blocks requests to other hosts, so a remote basemap never loads there.
- * Override with VITE_MAP_STYLE_URL to use a hosted style instead.
+ * (public/map). The artifact viewer blocks requests to other hosts and only serves known file types, so the tiles
+ * and glyphs live in JSON packs (gzip + base64) that a srcmap:// protocol unpacks: zooms 10-12 in one pack, then
+ * one pack per zoom-13 tile with its four zoom-14 tiles. Override with VITE_MAP_STYLE_URL to use a hosted style.
  */
+const MAP_BASE = () => new URL('./map/', document.baseURI).href;
+const packs = new Map<string, Promise<Record<string, string>>>();
+function loadPack(name: string) {
+  let p = packs.get(name);
+  if (!p) {
+    p = fetch(`${MAP_BASE()}packs/${name}.json`).then((r) => { if (!r.ok) throw new Error(`Map pack ${name}: ${r.status}`); return r.json(); });
+    p.catch(() => packs.delete(name));
+    packs.set(name, p);
+  }
+  return p;
+}
+async function unpack(b64: string | undefined): Promise<ArrayBuffer> {
+  if (!b64) return new ArrayBuffer(0); // nothing there (outside the area, or a glyph range not shipped)
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+let protocolAdded = false;
+function addBasemapProtocol() {
+  if (protocolAdded) return;
+  protocolAdded = true;
+  maplibregl.addProtocol('srcmap', async ({ url }) => {
+    const t = /^srcmap:\/\/tiles\/(\d+)\/(\d+)\/(\d+)/.exec(url);
+    if (t) {
+      const [z, x, y] = t.slice(1).map(Number);
+      const pack = z <= 12 ? 'low' : z === 13 ? `13-${x}-${y}` : `13-${x >> 1}-${y >> 1}`;
+      try { return { data: await unpack((await loadPack(pack))[`${z}/${x}/${y}`]) }; } catch { return { data: new ArrayBuffer(0) }; }
+    }
+    const g = /^srcmap:\/\/fonts\/([^/]+)\/([\d-]+)/.exec(url);
+    if (g) return { data: await unpack((await loadPack('fonts'))[`${decodeURIComponent(g[1])}/${g[2]}`]) };
+    throw new Error(`Unknown map resource: ${url}`);
+  });
+}
 function basemapStyle(): string | maplibregl.StyleSpecification {
   if (import.meta.env.VITE_MAP_STYLE_URL) return import.meta.env.VITE_MAP_STYLE_URL;
-  const base = new URL('./map/', document.baseURI).href;
+  addBasemapProtocol();
   const s = structuredClone(basemapJson) as unknown as maplibregl.StyleSpecification & { sources: Record<string, { tiles?: string[] }> };
-  s.sources.openmaptiles.tiles = [`${base}tiles/{z}/{x}/{y}.pbf`];
-  s.glyphs = `${base}fonts/{fontstack}/{range}.pbf`;
-  s.sprite = `${base}sprites/ofm`;
+  s.sources.openmaptiles.tiles = ['srcmap://tiles/{z}/{x}/{y}'];
+  s.glyphs = 'srcmap://fonts/{fontstack}/{range}';
+  s.sprite = `${MAP_BASE()}sprites/ofm`;
   return s;
 }
 /** The area the shipped tiles cover, with a little room: the map doesn't pan off into blank tiles. */
