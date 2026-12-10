@@ -1,6 +1,7 @@
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import basemapJson from './basemap-style.json';
 import type { VmmRecord } from '../data/vmm';
 import type { StationStatus } from '../domain/types';
 import { fmtDate } from '../lib/time';
@@ -8,8 +9,22 @@ import type { StationView } from '../state/selectors';
 import { STATUS_META } from '../ui/primitives';
 import { SchematicMap } from './SchematicMap';
 
-/** Free, keyless vector basemap (OpenFreeMap / OpenMapTiles / OSM). Override with VITE_MAP_STYLE_URL. */
-const STYLE_URL: string = import.meta.env.VITE_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/positron';
+/**
+ * Basemap: OpenFreeMap's Positron style over OpenMapTiles vector tiles of the Antwerp area, shipped with the app
+ * (public/map). The artifact viewer blocks requests to other hosts, so a remote basemap never loads there.
+ * Override with VITE_MAP_STYLE_URL to use a hosted style instead.
+ */
+function basemapStyle(): string | maplibregl.StyleSpecification {
+  if (import.meta.env.VITE_MAP_STYLE_URL) return import.meta.env.VITE_MAP_STYLE_URL;
+  const base = new URL('./map/', document.baseURI).href;
+  const s = structuredClone(basemapJson) as unknown as maplibregl.StyleSpecification & { sources: Record<string, { tiles?: string[] }> };
+  s.sources.openmaptiles.tiles = [`${base}tiles/{z}/{x}/{y}.pbf`];
+  s.glyphs = `${base}fonts/{fontstack}/{range}.pbf`;
+  s.sprite = `${base}sprites/ofm`;
+  return s;
+}
+/** The area the shipped tiles cover, with a little room: the map doesn't pan off into blank tiles. */
+const BASEMAP_BOUNDS: [[number, number], [number, number]] = [[4.12, 51.1], [4.61, 51.42]];
 const ANTWERP: [number, number] = [4.412, 51.213];
 const STATUS_DRAW_ORDER: Record<StationStatus, number> = { healthy: 0, attention: 1, offline: 2, critical: 3 };
 
@@ -98,7 +113,8 @@ export function MapView({ stations, records, selectedId, onSelect, fitKey, botto
     if (!el.current) return;
     const m = new maplibregl.Map({
       container: el.current,
-      style: STYLE_URL,
+      style: basemapStyle(),
+      maxBounds: BASEMAP_BOUNDS,
       center: ANTWERP,
       zoom: 12.4,
       minZoom: 10,
