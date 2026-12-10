@@ -83,7 +83,7 @@ function drawShape(g: CanvasRenderingContext2D, status: StationStatus, m: number
 
 function glyph(status: StationStatus | 'record', selected = false): ImageData {
   const px = 2; // pixel ratio
-  const size = (selected ? 34 : status === 'healthy' ? 18 : status === 'record' ? 16 : 24) * px;
+  const size = (selected ? 48 : status === 'healthy' ? 18 : status === 'record' ? 16 : 24) * px;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d')!;
@@ -95,8 +95,11 @@ function glyph(status: StationStatus | 'record', selected = false): ImageData {
     return g.getImageData(0, 0, size, size);
   }
   if (selected) {
-    // Selection is an interaction state, not a fifth status: white disc, 2 px navy ring, the shape inside. No halo.
-    g.beginPath(); g.arc(m, m, m - 1.5 * px, 0, Math.PI * 2);
+    // Selection is an interaction state, not a fifth status: translucent navy halo, white disc, 2 px navy ring, the
+    // shape inside. Navy is no status colour, so the halo adds weight without reading as one.
+    g.beginPath(); g.arc(m, m, m, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(12, 35, 64, 0.16)'; g.fill();
+    g.beginPath(); g.arc(m, m, 15.5 * px, 0, Math.PI * 2);
     g.fillStyle = '#ffffff'; g.fill();
     g.lineWidth = 2 * px; g.strokeStyle = '#0c2340'; g.stroke();
     drawShape(g, status, m, status === 'healthy' ? 6 * px : 8.5 * px, px, false);
