@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /* No hover inside the field app's phone screen: it's a phone app, and a phone has no hover (tap feedback is active:).
-   The demo links around the desktop frame keep theirs. Same as Tailwind's own hover otherwise. */
+   The demo links around the desktop frame and the test events (.demo-tool, a desktop demo tool) keep theirs. Same as Tailwind's own hover otherwise. */
 @custom-variant hover {
   @media (hover: hover) {
-    &:hover:where(:not(.field-screen *)) { @slot; }
+    &:hover:where(:not(.field-screen *), .demo-tool *, .demo-tool) { @slot; }
   }
 }
 
@@ -166,13 +166,14 @@
 @keyframes pushin { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { [class*='pushin'] { animation: none !important; } }
 
-/* Map zoom and attribution controls at touch size, where fingers use them (same rule as the touchy variant). */
+/* Map zoom and attribution controls at touch size, where fingers use them (same rule as the touchy variant). The
+   map's own stylesheet loads after this one, hence !important. The info icon stays one centred icon at the new size. */
 @media (max-width: 767.98px), (pointer: coarse) {
   .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
-  .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; }
+  .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; background-repeat: no-repeat !important; background-position: center !important; }
 }
 .field-app .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
-.field-app .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; }
+.field-app .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; background-repeat: no-repeat !important; background-position: center !important; }
 
-/* Field map: the task card floats over the bottom edge, so the map credits sit top-left where they can be tapped. */
-.field-app .maplibregl-ctrl-bottom-right { top: 0; left: 0; right: auto; bottom: auto; }
+/* Field map: the task card floats over the bottom edge, so the map credits sit just above it (they open leftwards). */
+.field-app .maplibregl-ctrl-bottom-right { bottom: 116px !important; }
