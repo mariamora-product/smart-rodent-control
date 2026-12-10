@@ -62,7 +62,7 @@ export function FieldApp() {
           headers inside zoomed content, which pushed the header over the first card. */}
       <div style={deviceScale < 1 ? { width: 412 * deviceScale, height: 866 * deviceScale } : undefined}>
       <div style={deviceScale < 1 ? { transform: `scale(${deviceScale})`, transformOrigin: 'top left' } : undefined} className="md:rounded-[54px] md:bg-[#05080d] md:p-[11px] md:shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:ring-1 md:ring-white/12">
-        <div className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[844px] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
+        <div className="field-screen relative mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas md:h-[844px] md:min-h-0 md:w-[390px] md:overflow-hidden md:rounded-[43px]">
           <StatusBar dark={screen === 'signin' || screen === 'tasks'} />
           <div ref={scroller} className={clsx('flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain', tabs && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-[82px]')}>
             {screen === 'signin' ? <SignIn onSignIn={signIn} />
