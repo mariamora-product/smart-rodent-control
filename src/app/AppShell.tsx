@@ -41,11 +41,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="relative z-30 hidden w-[68px] shrink-0 flex-col bg-navy text-white md:flex lg:w-[240px]">
         {/* Soft brand glow, purely decorative; clipped in its own layer so menus can open past the sidebar edge. */}
         <NavGlow />
-        <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="relative flex h-16 items-center gap-2.5 rounded-lg px-4 outline-offset-[-4px] hover:opacity-90">
+        <Link to="/overview" className="relative flex h-16 items-center gap-2.5 rounded-lg px-4 outline-offset-[-4px] hover:opacity-90">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mint"><AnimatedRat tone="navy" className="w-[76%]" /></span>
-          <div className="hidden leading-tight lg:block">
+          <div className="sr-only leading-tight lg:not-sr-only">
             <div className="whitespace-nowrap text-[13.5px] font-semibold tracking-[-0.01em]">Smart Rodent Control</div>
-            <div className="text-[11px] text-mint/70">Operations · Antwerp</div>
+            <div className="text-[11px] text-mint/70">Operations · Antwerp<span className="sr-only">, go to Overview</span></div>
           </div>
         </Link>
         <nav aria-label="Primary" className="relative flex flex-col items-center gap-1.5 px-3 pt-3 lg:items-stretch lg:gap-0.5">
@@ -94,10 +94,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 function MobileTopBar() {
   return (
     <div className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2.5 border-b border-line bg-surface/95 px-3 backdrop-blur pt-[env(safe-area-inset-top)] md:hidden">
-      <Link to="/overview" aria-label="Smart Rodent Control, go to Overview" className="flex min-h-11 items-center gap-2 rounded-lg">
+      <Link to="/overview" className="flex min-h-11 items-center gap-2 rounded-lg">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-navy"><AnimatedRat tone="mint" className="w-[74%]" /></span>
         {/* Short name on the phone bar, so it fits on one line beside the actions; the link keeps the full name. */}
-        <span className="text-[15px] font-semibold tracking-[-0.01em] text-navy">SRC</span>
+        <span className="text-[15px] font-semibold tracking-[-0.01em] text-navy">SRC<span className="sr-only">, Smart Rodent Control: go to Overview</span></span>
       </Link>
       <div className="ml-auto flex items-center gap-2">
         <AboutLink />

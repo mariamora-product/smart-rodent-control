@@ -98,7 +98,7 @@ export interface WorkOrder {
   partRequests?: PartRequest[];
   /** Spare parts the operator fitted from their van stock (the usual case): recorded for restocking and the client report. */
   partsUsed?: PartsUsed[];
-  /** Finish later: paused for a reason that clears (parts, access…). Still open; leaves today's to-do until resumed. */
+  /** On hold: paused for a reason that clears (parts, access…). Still open; leaves today's to-do until resumed. */
   hold?: WorkOrderHold;
   /** Can't be done at all (station missing, destroyed…): the operator sent it to the supervisor to decide. */
   review?: WorkOrderReview;

@@ -26,15 +26,17 @@ export function UserMenu({ variant }: { variant: 'sidebar' | 'topbar' }) {
   const sidebar = variant === 'sidebar';
   return (
     <div ref={root} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label="AS, Alex Santos, pest control supervisor. Open account menu" onClick={() => setOpen((v) => !v)}
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className={clsx('flex items-center gap-2.5 rounded-lg text-left', sidebar ? 'w-full p-1 hover:bg-white/10 lg:px-1.5' : 'p-0.5 touchy:p-1.5')}>
         <span className={clsx('inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold', sidebar ? 'bg-mint text-navy ring-2 ring-mint/25' : 'bg-navy text-mint')}>AS</span>
         {sidebar && (
-          <span className="hidden leading-tight lg:inline">
+          <span className="sr-only leading-tight lg:not-sr-only">
             <span className="block text-[12.5px] font-medium">Alex Santos</span>
             <span className="text-[11.5px] text-white/65">Pest control supervisor</span>
           </span>
         )}
+        {!sidebar && <span className="sr-only">Alex Santos, pest control supervisor</span>}
+        <span className="sr-only">. Open account menu</span>
       </button>
       {open && (
         <div role="menu" aria-label="Account"

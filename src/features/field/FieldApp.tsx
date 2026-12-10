@@ -838,7 +838,7 @@ function TaskDetail({ id, actor }: { id: string; actor: string }) {
                   aria-pressed={c.done}
                   onClick={() => {
                     // Ticking a step means the operator is on site: an assigned task starts on the first tick, so the
-                    // checklist never looks broken. Start work stays as the explicit way in.
+                    // checklist never looks broken.
                     // Silent: the badge turning to In progress is feedback enough; unticking undoes the step itself.
                     if (wo.status === 'assigned') {
                       const r = actions.transitionWorkOrder(wo.id, 'in_progress', { by: actor });
@@ -1069,7 +1069,7 @@ function fmtRelativeDay(iso: string) {
 
 /**
  * A parts request as a status row inside Station condition: what was asked for, one item per line, and where it
- * stands (waiting / ready to collect). No tinted box or link pair: the hold itself lives in the footer (Can't finish).
+ * stands (waiting / ready to collect). No tinted box or link pair: the hold itself lives in the footer.
  */
 function PartsStatus({ req, onCancel, pickupLink = true }: { req: PartRequest; onCancel?: () => void; pickupLink?: boolean }) {
   const ready = req.status === 'ready';

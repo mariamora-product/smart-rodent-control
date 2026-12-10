@@ -80,7 +80,7 @@ export function FilterMenu({ sections, onReset, resetLabel = 'Reset', label = 'F
             <fieldset key={s.id} className={clsx('px-1.5 pb-1', i > 0 && 'mt-1 border-t border-line pt-1')}>
               <legend className={clsx('px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3', sections.length === 1 && 'sr-only')}>{s.title}</legend>
               {s.options.map((o) => (
-                <label key={o.value} className="flex min-h-10 cursor-pointer sm:min-h-8 items-center gap-2.5 rounded-lg px-2.5 py-1 text-[13px] hover:bg-canvas">
+                <label key={o.value} className="flex min-h-10 cursor-pointer sm:min-h-8 touchy:min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-1 text-[13px] hover:bg-canvas">
                   <Checkbox checked={s.selected.has(o.value)} onChange={() => toggle(s, o.value)} aria-label={o.text} />
                   <span className="min-w-0 flex-1">{o.label}</span>
                   {/* Count as a soft pill, the same counter style as the rest of the product; an empty option reads quieter. */}

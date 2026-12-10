@@ -118,7 +118,8 @@ function fresh(now = Date.now()): OpsState {
   return {
     ...s,
     activity: [{ id: 'EV-1', at: s.seededAt, text: 'Station network synced', kind: 'system' }],
-    seq: { alert: s.alerts.length + 1, wo: 1 + Math.max(1002, ...s.workOrders.map((w) => Number(w.id.slice(3)) || 0)), evt: 2 },
+    // seq.wo is the last work order number used: new ones take the next.
+    seq: { alert: s.alerts.length + 1, wo: Math.max(1002, ...s.workOrders.map((w) => Number(w.id.slice(3)) || 0)), evt: 2 },
   };
 }
 
@@ -141,6 +142,10 @@ export function undoPoint() {
 }
 
 // ── helpers ────────────────────────────────────────────────────────────────
+
+/** The next work order number: after the counter and after every id in use, so two ids can never collide. */
+const nextWo = (s: Pick<OpsState, 'seq' | 'workOrders'>) =>
+  1 + Math.max(s.seq.wo, ...s.workOrders.map((w) => Number(w.id.slice(3)) || 0));
 
 function log(s: OpsState, e: Omit<ActivityEvent, 'id' | 'at'>, at = iso()): Pick<OpsState, 'activity' | 'seq'> {
   const id = `EV-${s.seq.evt}`;
@@ -206,7 +211,7 @@ export const actions = {
       const dup = s.workOrders.find((w) => w.alertId === input.alertId && isOpenWorkOrder(w));
       if (dup) return { ok: false, error: `This alert already has an open work order (${dup.id}).` };
     }
-    const id = `WO-${s.seq.wo + 1}`;
+    const id = `WO-${nextWo(s)}`;
     const now = iso();
     const wo: WorkOrder = {
       id, stationId: input.stationId, alertId: input.alertId, title: input.title.trim(), priority: input.priority,
@@ -217,7 +222,7 @@ export const actions = {
     opsStore.set((st) => ({
       workOrders: [wo, ...st.workOrders],
       alerts: st.alerts.map((a) => (a.id === input.alertId && !a.acknowledgedAt ? { ...a, acknowledgedAt: now } : a)),
-      ...log({ ...st, seq: { ...st.seq, wo: st.seq.wo + 1 } }, {
+      ...log({ ...st, seq: { ...st.seq, wo: nextWo(st) } }, {
         kind: 'work_order', workOrderId: id, stationId: input.stationId,
         text: `${id} created${op ? ` and assigned to ${op.name}` : ''}`,
       }),
@@ -411,7 +416,7 @@ export const actions = {
     opsStore.set((s) => {
       // At the depot: collecting is its own stop, so it becomes a small task of its own for the same operator.
       const pickupTask: WorkOrder | null = pickup === 'depot' && wo.assignedTo ? {
-        id: `WO-${s.seq.wo}`, kind: 'pickup', parentId: woId, partsRequestId: reqId, stationId: wo.stationId,
+        id: `WO-${nextWo(s)}`, kind: 'pickup', parentId: woId, partsRequestId: reqId, stationId: wo.stationId,
         // First stop of the next working day (operators start their day at the depot): a normal-priority errand, not
         // a copy of the station task's urgency.
         title: `Collect parts for ${woId}`, assignedTo: wo.assignedTo, priority: 'normal', status: 'assigned',
@@ -427,7 +432,7 @@ export const actions = {
         : w));
       return {
         workOrders: pickupTask ? [...workOrders, pickupTask] : workOrders,
-        ...log({ ...s, seq: pickupTask ? { ...s.seq, wo: s.seq.wo + 1 } : s.seq }, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId} (${PICKUP_LABEL[pickup].toLowerCase()})${pickupTask ? `: ${pickupTask.id} to collect them` : ''}` }, at),
+        ...log({ ...s, seq: pickupTask ? { ...s.seq, wo: nextWo(s) } : s.seq }, { kind: 'work_order', workOrderId: woId, stationId: wo.stationId, text: `${by} marked parts ready for ${woId} (${PICKUP_LABEL[pickup].toLowerCase()})${pickupTask ? `: ${pickupTask.id} to collect them` : ''}` }, at),
       };
     });
     return { ok: true, value: undefined };
@@ -458,7 +463,7 @@ export const actions = {
     const todayEnd = fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date())}T${SHIFT_END}`);
     const nextEnd = fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(nextWorkingStart()))}T${SHIFT_END}`);
     const dueAt = returnBy === 'later_today' ? (Date.parse(todayEnd) > Date.now() ? todayEnd : nextEnd) : returnBy === 'next_visit' ? nextEnd : wo.dueAt;
-    const text = `Finish later: ${HOLD_LABEL[reason]}${returnBy ? ` · ${RETURN_LABEL[returnBy].toLowerCase()}` : ''}${note.trim() ? ` — ${note.trim()}` : ''}`;
+    const text = `On hold: ${HOLD_LABEL[reason]}${returnBy ? ` · ${RETURN_LABEL[returnBy].toLowerCase()}` : ''}${note.trim() ? ` — ${note.trim()}` : ''}`;
     opsStore.set((s) => ({
       workOrders: s.workOrders.map((w) => (w.id === woId
         ? { ...w, dueAt, blocked: undefined, hold: { reason, returnBy, note: note.trim() || undefined, at, by }, notes: [...w.notes, { at, by, text }] }

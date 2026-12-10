@@ -165,3 +165,6 @@
 }
 .field-app .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
 .field-app .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; }
+
+/* Field map: the task card floats over the bottom edge, so the map credits sit top-left where they can be tapped. */
+.field-app .maplibregl-ctrl-bottom-right { top: 0; left: 0; right: auto; bottom: auto; }
