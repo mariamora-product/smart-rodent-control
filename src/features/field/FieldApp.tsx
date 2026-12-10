@@ -472,13 +472,15 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
   const open = allOpen.filter((w) => !w.hold);
   const held = allOpen.filter((w) => w.hold);
   const today = dayKey(new Date(now).toISOString());
-  const doneToday = mine.filter((w) => w.status === 'completed' && w.completedAt && dayKey(w.completedAt) === today);
+  // Day progress counts station work only, like the week stats: collecting parts is an errand that serves a task, not
+  // a task of its own (it still sits in the list, so the operator sees it).
+  const doneToday = mine.filter((w) => !w.kind && w.status === 'completed' && w.completedAt && dayKey(w.completedAt) === today);
   const overdue = open.filter((w) => w.dueAt && new Date(w.dueAt).getTime() < now).length;
   const next = open[0];
   const dayOff = isDayOff(now);
   const resumeLabel = new Intl.DateTimeFormat('en-GB', { timeZone: LOCAL_TZ, weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(nextWorkingStart(now)));
   const nextStation = next?.kind === 'pickup' ? { name: DEPOT.name } : stations.find((s) => s.id === next?.stationId);
-  const totalToday = open.length + doneToday.length;
+  const totalToday = open.filter((w) => !w.kind).length + doneToday.length;
   const list = tab === 'todo' ? [...open, ...held] : mine.filter((w) => w.status === 'completed').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
 
   return (
