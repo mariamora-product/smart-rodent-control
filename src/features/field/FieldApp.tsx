@@ -195,6 +195,14 @@ function PushBanner({ opId }: { opId: string }) {
 }
 
 /**
+ * "New": a task the supervisor changed that the operator hasn't opened. Brand teal with a soft halo, not red: in this
+ * product red means critical or high priority, and a new task isn't an alarm.
+ */
+function NewDot() {
+  return <span role="img" aria-label="New" className="size-[9px] shrink-0 rounded-full bg-brand shadow-[0_0_0_3px_#d5eef0]" />;
+}
+
+/**
  * Tasks the supervisor changed that the operator hasn't opened since (a push they may have missed): the task list
  * marks them, and opening the task clears it. The list is the inbox; there is no separate notifications screen.
  */
@@ -522,7 +530,7 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
         {next && tab === 'todo' && (
           <Link to={`/field/${next.id}`} className="mb-3 block rounded-xl bg-[#dbe5f4] p-3.5 ring-1 ring-[#b8cae4] active:bg-[#cfdcef]">
             <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-navy/70">{dayOff ? `First up · ${resumeLabel}` : next.status === 'in_progress' ? 'Continue' : 'Next up'}</p>
-            <p className="mt-1 text-[16px] font-semibold leading-snug text-navy">{next.title}</p>
+            <p className="mt-1 flex items-center gap-2 text-[16px] font-semibold leading-snug text-navy">{unseen.has(next.id) && <NewDot />}{next.title}</p>
             <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-2"><IconPin size={13} />{nextStation?.name}</p>
             <span className={buttonClass('primary', 'touch', 'mt-3 w-full')}>
               {next.status === 'in_progress' ? 'Open task' : 'Go to task'}
@@ -552,7 +560,7 @@ function TaskList({ opId, opName }: { opId: string; opName: string }) {
                         <div className="min-w-0">
                           {/* Changed by the supervisor and not opened since: the same red dot as an unread push. */}
                           <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
-                            {unseen.has(w.id) && <span aria-label="New" className="size-2 shrink-0 rounded-full bg-[#e5372f]" />}
+                            {unseen.has(w.id) && <NewDot />}
                             <span className="truncate">{w.title}</span>
                           </p>
                           <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink-3"><span className="font-mono">{w.id}</span> · {w.kind === 'pickup' ? DEPOT.name : st?.name}</p>
