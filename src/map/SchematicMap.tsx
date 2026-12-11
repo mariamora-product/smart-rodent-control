@@ -34,8 +34,9 @@ export function SchematicMap({ stations, records = [], selectedId, onSelect }: {
   // Draw problem stations last so they sit on top.
   const ordered = useMemo(() => {
     const r = { healthy: 0, attention: 1, offline: 2, critical: 3 } as const;
-    return [...stations].sort((a, b) => r[a.status] - r[b.status]);
-  }, [stations]);
+    // The selected station is drawn last so it sits above its neighbours.
+    return [...stations].sort((a, b) => (a.id === selectedId ? 1 : 0) - (b.id === selectedId ? 1 : 0) || r[a.status] - r[b.status]);
+  }, [stations, selectedId]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[radial-gradient(ellipse_at_40%_45%,#f3f8f7,#e3ecee_70%)]">
@@ -66,11 +67,12 @@ export function SchematicMap({ stations, records = [], selectedId, onSelect }: {
           const sel = s.id === selectedId;
           const r = s.status === 'healthy' ? 7 : 10;
           return (
-            <g key={s.id} transform={`translate(${x},${y})`} className="cursor-pointer" role="button" tabIndex={0}
+            <g key={s.id} transform={`translate(${x},${y})`} className="group cursor-pointer outline-none" role="button" tabIndex={0}
               aria-label={`${s.name}, ${STATUS_META[s.status].label}`} aria-pressed={sel}
               onClick={() => onSelect(s.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(s.id))}>
-              {sel && <circle r={r + 16} fill={c} opacity="0.18" />}
-              {sel && <circle r={r + 9} fill="none" stroke="#16181d" strokeWidth="4" />}
+              {/* Selected: white disc with a navy ring around the shape. Keyboard focus gets a round ring, not the browser's square. */}
+              {sel && <circle r={r + 6} fill="white" stroke="#0c2340" strokeWidth="2" />}
+              <circle r={r + 13} fill="none" stroke="#087e8b" strokeWidth="2.5" strokeDasharray="4 3" className="opacity-0 group-focus-visible:opacity-100" />
               {s.status === 'healthy' && <circle r={r} fill={c} stroke="white" strokeWidth="3" />}
               {s.status === 'attention' && <path d={`M0 ${-r - 1} L${r + 1} ${r - 1} L${-r - 1} ${r - 1}Z`} fill={c} stroke="white" strokeWidth="3" strokeLinejoin="round" />}
               {s.status === 'critical' && <path d={`M0 ${-r - 1} L${r + 1} 0 L0 ${r + 1} L${-r - 1} 0Z`} fill={c} stroke="white" strokeWidth="3" strokeLinejoin="round" />}

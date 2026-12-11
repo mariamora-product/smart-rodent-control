@@ -10,7 +10,7 @@ function subscribe(fn: () => void) {
 }
 /** Standalone field app build (field.html) sets window.SRC_APP = 'field'. */
 export const IS_FIELD_APP = typeof window !== 'undefined' && (window as unknown as { SRC_APP?: string }).SRC_APP === 'field';
-const getHash = () => window.location.hash.replace(/^#/, '') || (IS_FIELD_APP ? '/field' : '/overview');
+const getHash = () => window.location.hash.replace(/^#/, '') || (IS_FIELD_APP ? '/field' : '/start');
 
 export function useRoute() {
   const path = useSyncExternalStore(subscribe, getHash);

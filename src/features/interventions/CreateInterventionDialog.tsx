@@ -3,9 +3,9 @@ import { ALERT_DEFAULT_TITLE, ALERT_LABEL, DUE_HOURS, PRIORITY_OPTIONS } from '.
 import { isOpenWorkOrder, suggestedPriority } from '../../domain/rules';
 import type { Priority } from '../../domain/types';
 import { fromLocalInputValue, toLocalInputValue } from '../../lib/time';
-import { workingDue } from '../../domain/workdays';
-import { actions, useOps } from '../../state/ops';
-import { Button, Dialog, Field, Input, Select, SeverityBadge, SourceTag, Textarea } from '../../ui/primitives';
+import { isDayOff, workingDue } from '../../domain/workdays';
+import { actions, undoPoint, useOps } from '../../state/ops';
+import { Button, DateTimeField, Dialog, Field, Input, Select, SeverityBadge, SourceTag, Textarea, Notice } from '../../ui/primitives';
 import { toast } from '../../ui/toast';
 
 export interface CreateTarget { stationId: string; alertId?: string; title?: string; note?: string }
@@ -31,6 +31,9 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
   const [due, setDue] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [touched, setTouched] = useState<{ title?: boolean; due?: boolean }>({});
+  const errs = fieldErrors(title, due);
+  const show = (k: 'title' | 'due') => (touched[k] ? errs[k] : undefined);
 
   useEffect(() => {
     if (!target) return;
@@ -41,6 +44,7 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
     setDue(toLocalInputValue(workingDue(new Date(Date.now() + DUE_HOURS[p] * 3_600_000).toISOString())));
     setNote(target.note ?? (alert ? `Raised from ${alert.id}: ${alert.reason}.` : ''));
     setError(null);
+    setTouched({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.stationId, target?.alertId, target?.title]);
 
@@ -49,12 +53,18 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!station) return;
+    if (errs.title || errs.due) {
+      setTouched({ title: true, due: true });
+      document.getElementById(errs.title ? 'create-wo-title' : 'create-wo-due')?.focus();
+      return;
+    }
+    const undo = undoPoint();
     const r = actions.createWorkOrder({
-      stationId: station.id, alertId: alert?.id, title, priority, assignedTo: assignee || undefined,
+      stationId: station.id, alertId: alert?.id, title: title.trim(), priority, assignedTo: assignee || undefined,
       dueAt: due ? fromLocalInputValue(due) : undefined, note,
     });
     if (!r.ok) return setError(r.error);
-    toast(`${r.value} created${assignee ? ' and assigned' : ''}`, { action: { label: 'Open', href: `#/interventions/${r.value}` } });
+    toast(`${r.value} created${assignee ? ' and assigned' : ''}`, { action: { label: 'Open', href: `#/interventions/${r.value}` }, undo });
     onCreated?.(r.value);
     onClose();
   };
@@ -72,7 +82,7 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
         </>
       }
     >
-      <form id="create-wo" onSubmit={submit} className="flex flex-col gap-4">
+      <form id="create-wo" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {alert && (
           <div className="flex items-start gap-3 rounded-lg border border-line bg-canvas px-3 py-2.5">
             <SeverityBadge severity={alert.severity} />
@@ -83,7 +93,9 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
             <SourceTag source="simulated" />
           </div>
         )}
-        <Field label="Title">{(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={80} />}</Field>
+        <Field label="Title" required error={show('title')} hint="What the operator should do, in a few words.">
+          {(_id, a11y) => <Input id="create-wo-title" {...a11y} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => setTouched((t) => ({ ...t, title: true }))} maxLength={80} placeholder="Refill bait" />}
+        </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Priority" hint={alert ? `Suggested from ${alert.severity} severity` : undefined}>
             {(id) => (
@@ -96,7 +108,9 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
               </Select>
             )}
           </Field>
-          <Field label="Due (Antwerp time)" hint="Mon–Sat. Sundays are days off.">{(id) => <Input id={id} type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />}</Field>
+          <Field label="Due" required error={show('due')} hint="Antwerp time, Monday to Saturday.">
+            {(_id, a11y) => <DateTimeField id="create-wo-due" value={due} onChange={(v) => { setDue(v); setTouched((t) => ({ ...t, due: true })); }} invalid={!!a11y['aria-invalid']} describedBy={a11y['aria-describedby']} />}
+          </Field>
         </div>
         <Field label="Assign to" hint={suggested ? `Suggested: ${suggested.name} — covers ${station?.district}, lightest open load` : undefined}>
           {(id) => (
@@ -109,8 +123,18 @@ export function CreateInterventionDialog({ target, onClose, onCreated }: {
           )}
         </Field>
         <Field label="Note for the operator">{(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />}</Field>
-        {error && <p role="alert" className="rounded-lg bg-critical-soft px-3 py-2 text-[13px] text-critical">{error}</p>}
+        {error && <Notice tone="error" role="alert">{error}</Notice>}
       </form>
     </Dialog>
   );
+}
+
+/** Checked in the dialog before submit; the store applies the same rules again. */
+function fieldErrors(title: string, due: string): { title?: string; due?: string } {
+  const out: { title?: string; due?: string } = {};
+  if (!title.trim()) out.title = 'Add a title so the operator knows what to do.';
+  if (!due) out.due = 'Pick when this should be done.';
+  else if (Date.parse(fromLocalInputValue(due)) <= Date.now()) out.due = 'Pick a time in the future.';
+  else if (isDayOff(fromLocalInputValue(due))) out.due = 'Sunday is a day off. Pick Monday to Saturday.';
+  return out;
 }

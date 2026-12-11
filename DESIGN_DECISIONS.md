@@ -13,7 +13,8 @@ for the case study.
 calculated summaries. Conflating them is the fastest way to lose a municipal buyer's trust.
 **Decision.** Every number and panel carries a provenance tag: `Simulated IoT` (dashed indigo),
 `VMM open data` (solid neutral), `Derived` (dotted teal). Tags sit next to the data, not in a footnote.
-**Why.** The border style differs per source, so tags stay distinguishable without colour.
+**Why.** Each source must stay distinguishable without colour. First done with border styles; since the
+badge unification (decision 26) each tag carries its own icon instead, which does the same job and reads faster.
 **Trade-off.** Slightly busier UI; accepted because trust is the product's core value.
 
 ### 2. Status is computed, never painted
@@ -34,7 +35,7 @@ minimum absolute index.
 **Why.** It avoids duplicate, misleading alerts; the actionable problem is connectivity.
 
 ### 5. Alerts and work orders have separate lifecycles
-**Decision.** Alerts are *events* (open → acknowledged → resolved). Work orders are *tasks*
+**Decision.** Alerts are *events* (open → resolved; there is no separate "acknowledged" step, see decision 29). Work orders are *tasks*
 (new → assigned → in progress → completed / cancelled). Explicit rule: completing a work order resolves
 its linked alert. Nothing is deleted.
 **Why.** This matches how operations teams actually work: one alert may need no task, and one task may
@@ -59,7 +60,8 @@ operator (covers the station's district, lightest open load). The supervisor con
 
 ### 1b. Product presentation: sensors shown as a real source
 In the UI the station data is labelled **"SRC sensors"**, the way a production product would name its own feed. The
-three-source distinction is kept: SRC sensors (dashed teal), VMM open data (solid navy), Derived (dotted grey). That
+three-source distinction is kept: SRC sensors (teal, radio tower), VMM open data (blue, database), Derived (violet,
+calculator). That
 the MVP's station network is simulated is documented in README and DATA_SOURCES.
 
 ## UX
@@ -115,7 +117,8 @@ The thin public data is the argument for a sensor network.
 - These swatches are light. As text on white they fail WCAG AA (amber ≈ 2:1). So they are used as **fills** (map
   markers, bars, icons, severity stripes). Text uses a darker shade of the same hue (`#1B7155`, `#98500F`, `#B42A35`),
   which passes AA. Status never relies on colour alone: shapes and labels stay.
-- Each source tag has its own border style: dashed teal = simulated, solid navy = public, dotted grey = derived.
+- Each source tag has its own tint and icon: teal radio tower = SRC sensors, blue database = VMM open data,
+  violet calculator = derived. The icon, not the colour, is what tells them apart.
 
 ### 18. "Analyze situation": explainable, rule-based, human-approved
 **Context.** Supervisors need the "so what" of a station quickly, but a black-box score would erode trust.
@@ -170,16 +173,14 @@ Enough for a single-user MVP; no backend required.
 ---
 
 ## Open items
-- Replace the schematic preview with MapLibre + OpenFreeMap (blocked: no npm in the build workspace).
 - Rule-based triage insight, then optional LLM triage behind a server route.
 - Vector (SVG) version of the logo; the app currently uses PNGs extracted from the supplied artwork.
-- Inter font files (falls back to system UI font offline).
+- End-to-end and accessibility checks as an automated suite (today they are run by hand during development).
 
 ## Provenance of the concept
 The concept originated in a 2019 hackathon run by Minsait (Indra) on the Onesait Platform within the EU
 Horizon 2020 SELECT for Cities programme (Antwerp and Helsinki). The team was two designers and one
 developer. This build is a ground-up redesign; no screens from the original app are reused.
-Award details are to be confirmed with documentation before publication.
 
 ## 22. State colours as full ramps
 Amber states were drawn with the palette swatch (#F4A261) for fills and a brown (#98500F) for text, which read as muddy. Amber is now a 50–900 ramp built from the swatch at the same hue: 400 = swatch (marks, bars, dots), 100 = soft backgrounds, 700 (#B8440A) = text and icons. 700 is the darkest step that still reads orange rather than brown and passes WCAG AA (5.4:1 on white, 4.6:1 on amber-100). The `attention*` tokens point at the ramp, so every amber component follows.
@@ -188,3 +189,83 @@ Coral (#EF6B73) and Emerald (#36B88E) follow the same model: 400 = swatch, 100 =
 
 ## 23. 44 px touch targets in the field app
 An expert review of the field app on a phone viewport measured every interactive element: 7 of 19 were under the 44 px minimum for one-handed use (task-list tabs at 28 px, the profile avatar, the back link and a 14 px toast dismiss). All now meet 44 px; the console keeps its compact controls. The primary action (Complete) already sat in the bottom thumb zone.
+
+## 24. The console can't close field work without evidence
+The field app blocked completion until the checklist was done, but the supervisor console could still press Complete with nothing from the field. That broke the prove step of the loop. The rule now lives in the domain: a work order completes only with its checklist finished. From the console, a supervisor can close an in-progress order without field evidence only by giving a reason; the order is flagged and the reason stays in its history. Assignee and due date can now be changed in any open state, logged as a change rather than a new status.
+
+## 25. Demo tools stay out of the page header
+
+"Test events" is how a reviewer drives the demo, not a supervisor action. It
+sat next to the page title on every screen, at the same weight as real
+actions. It now lives at the foot of the sidebar (in the header only on
+phones, which have no sidebar), and its toast names the event type.
+
+## 26. One soft style for badges and tags
+
+Icon tiles, source tags and status badges mixed dark fills, light fills and three border styles (dashed, solid,
+dotted). The dashes had a reason: telling the sources apart without colour. But next to everything else they read as
+noise, and "dashed" also hints at "placeholder". Everything now uses one soft style: a light tint of the hue with text
+in the dark tone of the same hue and a hairline in its own colour. Source tags keep the no-colour distinction through
+an icon each. Violet is used only for Derived, because no state in the console uses it.
+
+## 27. The suggested next step moves onto the alert
+
+Decision 18 added an "Analyze situation" panel (later "Explain this station"). In review it mostly repeated what the
+station panel already showed: the alert reason, the readings and the evidence. Its only new piece was the next step,
+and it offered a second "Create intervention" next to the alert's own. It is gone. Each open alert without a work order
+now shows one line, "Suggested: …", from the same rules, and the alert's "Create intervention" opens the dialog with the
+matching title. One place, one action, nothing to open or close; healthy stations show nothing extra. The rule-based
+analysis in `domain/insight.ts` and its tests stay, so it can come back as a report if supervisors ask for it.
+
+## 28. One rule for interaction colours
+
+Hover and keyboard highlight are neutral grey (`sunken`) everywhere. Selected is the primary navy: a navy fill for a
+picked day or quick pick, a navy check in lists, a navy tint with a left bar on table rows, a navy ring on the map. Teal,
+the secondary colour, is kept for focus rings, data marks and the SRC sensors tag, so a teal tint never has to mean both
+"data" and "you're pointing here". Tea Green stays on dark surfaces only (logo tile, sidebar avatar, counters).
+Row and card hover uses `canvas` (the lightest grey), never `sunken`, so soft badges inside a hovered row keep their
+edge. Option highlight in menus stays `sunken`, since menus hold no badges.
+
+## 29. No "Acknowledge"
+
+Acknowledge marked an alert as seen without sending anyone. It sat next to Create intervention on every alert, split the
+queue into "untriaged" and "acknowledged" and added a state the supervisor had to learn, but changed nothing on the
+street: the alert stayed open either way. An open alert now has one action, Create intervention, and the queue orders
+alerts without a work order first. (The data model still records when an alert was first handled, through its work order.)
+
+## 30. Parts: the van first, the depot when it isn't there
+
+Operators carry common parts in the van, so the usual case is "Fitted from my van": the parts are recorded on the
+work order and nothing waits. Only when a part isn't in the van does the operator request it from the depot. The
+task then goes on hold, its checklist pauses and its due date moves to the end of the next working day. The
+supervisor marks the parts ready at the depot, which creates a pickup task. When the operator marks it collected,
+the original task comes back. The operator never has to say "I have the parts now": closing the pickup does it. A
+depot request is not offered once every checklist step is ticked, because the two would contradict each other.
+
+## 31. The task list is the field inbox
+
+The field app had an Updates tab listing every push from the supervisor. Everything an update pointed to was already
+in the task list, so the tab repeated it. The tab is gone. A teal dot with a halo marks the tasks the supervisor
+changed (on the list and on Next up) until the operator opens them. The tab bar is Tasks, Map and Profile. Red was
+ruled out for the dot because red means critical everywhere else in the product.
+
+## 32. The basemap ships with the app
+
+The preview host blocks requests to other domains, so a basemap loaded from a tile server showed an empty grey
+map. The Antwerp area's vector tiles, glyphs and sprites are now part of the app, packed as JSON and read through a
+custom MapLibre protocol. The same build works on Netlify, and `VITE_MAP_STYLE_URL` can point it at a live tile
+server.
+
+## 33. No hover in the field app
+
+The field app is a phone app, and phones have no hover. Hover styles are switched off inside the phone screen,
+including on shared components. The exception is the Test events tool (the flask and its menu): it is a desktop
+tool for whoever is running the demo, not part of the app.
+
+## 34. The selected marker gets a halo
+
+The selected station was a white disc with a navy ring, which could get lost against busy parts of the map. It now
+has a translucent navy halo as well. Filling the disc with the status colour was considered and ruled out: pale
+tints lose contrast on the grey basemap, the shape inside already carries the status, and pale orange and pale red
+are hard to tell apart at that size. Navy is not a status colour, so the halo can't be read as a fifth status.
+

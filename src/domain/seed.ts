@@ -1,8 +1,8 @@
 import { evaluateConditions, severityFor } from './rules';
-import { isDayOff, nextWorkingStart, workingDue } from './workdays';
+import { SHIFT_END, SHIFT_START, isDayOff, nextWorkingStart } from './workdays';
 import { defaultChecklist } from './checklists';
 import { LOCAL_TZ, fromLocalInputValue } from '../lib/time';
-import type { Alert, District, MaintenanceEntry, Operator, Reading, Station, WorkOrder } from './types';
+import type { Alert, District, MaintenanceEntry, Operator, Reading, Station, WorkOrder, WorkOrderPhoto } from './types';
 
 /**
  * Deterministic synthetic network. Positions are sampled around public streets
@@ -212,64 +212,164 @@ export function generateSeed(now: number = Date.now(), seed = SEED): SeedResult 
   }
 
   // A small, plausible backlog so Interventions isn't empty on first load.
-  // On a Sunday nobody is working: tasks wait for Monday and nothing is in progress.
+  // Everything people do happens inside the field shift (Mon–Sat, 08:30–17:00 Antwerp time),
+  // whatever time the demo is opened: outside the shift nothing is in progress yet.
   const dayOff = isDayOff(now);
-  const monday = Date.parse(nextWorkingStart(now));
+  const at = (hhmm: string, day = now) => Date.parse(fromLocalInputValue(`${localDay(day)}T${hhmm}`));
+  const prevWorkingDay = (ms: number) => worked(ms - 24 * HOUR);
+  const onShift = !dayOff && now >= at('09:20') && now <= at(SHIFT_END);
+  // The supervisor dispatches at the start of the shift: today 08:40 if that has passed, else the previous working day's afternoon.
+  const dispatchedAt = !dayOff && now >= at('08:40') ? at('08:40') : at('15:30', prevWorkingDay(now));
+  // The next moment the field can act: later today if the shift hasn't ended, otherwise the next working morning.
+  const nextShiftDay = !dayOff && now < at(SHIFT_END) ? now : Date.parse(nextWorkingStart(now));
+  const operatorFor = (stationId: string) => {
+    const d = stations.find((x) => x.id === stationId)?.district;
+    return OPERATORS.find((o) => d && o.zone.includes(d)) ?? OPERATORS[0];
+  };
   const workOrders: WorkOrder[] = [];
-  const pick = (type: Alert['type']) => alerts.find((a) => a.type === type && !workOrders.some((w) => w.alertId === a.id));
+  // Prefer an alert raised before the dispatch, in Lotte's zone, so the story reads in order.
+  const pick = (type: Alert['type']) => {
+    const free = alerts.filter((a) => a.type === type && !workOrders.some((w) => w.alertId === a.id));
+    const inZone = free.filter((a) => operatorFor(a.stationId).id === 'op-1');
+    const pool = inZone.length ? inZone : free;
+    const before = (a: Alert) => Date.parse(a.createdAt) < dispatchedAt - 15 * 60_000;
+    // An offline alert's time comes from the last check-in, so it can't be moved: if none predates
+    // the dispatch, it is still waiting in Needs dispatch, as it would be.
+    return pool.find(before) ?? free.find(before) ?? (type === 'offline' ? undefined : pool[0]);
+  };
+  const dispatch = (a: Alert) => {
+    // Synthetic alerts that would postdate the dispatch are moved just before it.
+    if (Date.parse(a.createdAt) > dispatchedAt - 15 * 60_000) a.createdAt = iso(dispatchedAt - 25 * 60_000);
+    a.acknowledgedAt = iso(dispatchedAt);
+    return operatorFor(a.stationId);
+  };
+
   const offlineAlert = pick('offline');
   if (offlineAlert) {
-    const created = worked(now - 2 * HOUR);
-    offlineAlert.acknowledgedAt = iso(created);
+    const op = dispatch(offlineAlert);
+    const started = onShift ? Math.max(dispatchedAt + 25 * 60_000, now - 45 * 60_000) : undefined;
+    const steps = defaultChecklist('offline');
+    // On site the operator found why it went quiet: knocked over, lid cracked. First step done, photo sent.
+    const found = started ? started + 12 * 60_000 : undefined;
     workOrders.push({
       id: 'WO-1001',
       stationId: offlineAlert.stationId,
       alertId: offlineAlert.id,
       title: 'Restore connectivity',
-      assignedTo: 'op-1',
+      assignedTo: op.id,
       priority: 'high',
-      status: dayOff ? 'assigned' : 'in_progress',
-      createdAt: iso(created),
-      startedAt: dayOff ? undefined : iso(now - 40 * 60_000),
-      dueAt: dayOff ? iso(monday + 3 * HOUR) : workingDue(iso(now + 6 * HOUR)),
-      notes: [{ at: iso(created), by: 'Supervisor', text: 'Check antenna and battery housing.' }],
+      status: started ? 'in_progress' : 'assigned',
+      createdAt: iso(dispatchedAt),
+      startedAt: started ? iso(started) : undefined,
+      dueAt: iso(at('16:30', nextShiftDay)),
+      checklist: found ? steps.map((c, i) => (i === 0 ? { ...c, done: true, by: op.name, doneAt: iso(found) } : c)) : undefined,
+      notes: [
+        { at: iso(dispatchedAt), by: 'Supervisor', text: 'Check antenna and battery housing.' },
+        ...(found ? [{ at: iso(found + 60_000), by: op.name, text: 'Station knocked over, lid cracked and pulled off its anchor plate. Replacing the housing.' }] : []),
+      ],
+      ...(found ? { photos: [samplePhoto('station-damaged', found, op.name)] } : {}),
+      // She judged the station damaged; a whole housing isn't van stock, so she asked the depot for a housing and lid.
+      // The task waits (on hold) and moves to the end of the next working day, when she'll have collected them.
+      ...(found ? { stationOk: false, dueAt: fromLocalInputValue(`${new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(nextWorkingStart(now)))}T${SHIFT_END}`) } : {}),
+      // For the demo the depot has already prepared them, so the whole flow can be tried: the pickup task is in her
+      // list, and marking it collected brings this task back.
+      ...(found ? { partRequests: [{ id: 'PR-seed-1', at: iso(found + 2 * 60_000), by: op.name, items: [{ part: 'housing' as const, qty: 1 }, { part: 'lid' as const, qty: 1 }], status: 'ready' as const, readyAt: iso(Math.min(now - 5 * 60_000, found + 20 * 60_000)), pickup: 'depot' as const }], hold: { reason: 'parts' as const, at: iso(found + 2 * 60_000), by: op.name } } : {}),
     });
+    if (found) {
+      workOrders.push({
+        id: 'WO-1003', kind: 'pickup', parentId: 'WO-1001', partsRequestId: 'PR-seed-1', stationId: offlineAlert.stationId,
+        title: 'Collect parts for WO-1001', assignedTo: op.id, priority: 'normal', status: 'assigned',
+        createdAt: iso(Math.min(now - 5 * 60_000, found + 20 * 60_000)), dueAt: nextWorkingStart(now), notes: [],
+      });
+    }
   }
-  const baitAlert = pick('bait_low');
+  // A second stop in another part of her zone, so the field map shows two places, not one cluster.
+  const firstArea = stations.find((x) => x.id === offlineAlert?.stationId)?.area;
+  const baitAlert = (() => {
+    const free = alerts.filter((a) => a.type === 'bait_low' && !workOrders.some((w) => w.alertId === a.id) && operatorFor(a.stationId).id === 'op-1');
+    return free.find((a) => stations.find((x) => x.id === a.stationId)?.area !== firstArea) ?? pick('bait_low');
+  })();
   if (baitAlert) {
-    const created = worked(now - 3 * HOUR);
-    baitAlert.acknowledgedAt = iso(created);
+    const op = dispatch(baitAlert);
     workOrders.push({
       id: 'WO-1002',
       stationId: baitAlert.stationId,
       alertId: baitAlert.id,
       title: 'Refill bait inserts',
-      assignedTo: 'op-1',
+      assignedTo: op.id,
       priority: 'normal',
       status: 'assigned',
-      createdAt: iso(created),
-      dueAt: dayOff ? iso(monday + 8 * HOUR) : workingDue(iso(now + 20 * HOUR)),
+      createdAt: iso(dispatchedAt),
+      // Normal priority: by the end of the next working day.
+      dueAt: iso(at('17:00', Date.parse(nextWorkingStart(nextShiftDay)))),
       notes: [],
     });
   }
+
+  // Yesterday's (previous working day's) inspection, planned the day before.
   const done = stations[stations.length - 1];
-  const completed = worked(now - 28 * HOUR);
+  const day = prevWorkingDay(now);
+  const inspector = operatorFor(done.id);
+  const started = at('09:10', day);
+  const completed = at('10:05', day);
+  const steps = defaultChecklist();
   workOrders.push({
     id: 'WO-0998',
     stationId: done.id,
     title: 'Quarterly housing inspection',
-    assignedTo: 'op-5',
+    assignedTo: inspector.id,
     priority: 'low',
     status: 'completed',
-    createdAt: iso(worked(now - 50 * HOUR)),
-    startedAt: iso(completed - 2 * HOUR),
+    createdAt: iso(at('14:20', prevWorkingDay(day))),
+    startedAt: iso(started),
     completedAt: iso(completed),
-    notes: [{ at: iso(completed), by: 'Bram De Smet', text: 'Housing intact, tamper seal replaced.' }],
+    dueAt: iso(at('17:00', day)),
+    checklist: steps.map((c, i) => ({ ...c, done: true, by: inspector.name, doneAt: iso(started + ((i + 1) * (completed - started)) / (steps.length + 1)) })),
+    notes: [{ at: iso(completed), by: inspector.name, text: 'Housing intact, tamper seal replaced.' }],
+    photos: [
+      samplePhoto('station-open-bait', started + 8 * 60_000, inspector.name),
+      samplePhoto('station-in-place', completed - 3 * 60_000, inspector.name),
+    ],
   });
+  done.maintenance.push({ at: iso(completed), kind: 'inspection', by: inspector.name, note: 'WO-0998: Housing intact, tamper seal replaced.' });
 
-  workOrders.push(...workHistory(now, stations, seed));
+  const history = workHistory(now, stations, seed);
+  // The latest activity investigation carries the photo of what was found next to the station.
+  const lastActivity = [...history].reverse().find((w) => w.title === 'Investigate elevated activity');
+  if (lastActivity?.completedAt) {
+    const by = OPERATORS.find((o) => o.id === lastActivity.assignedTo)?.name ?? 'Operator';
+    const begin = Date.parse(lastActivity.startedAt!);
+    lastActivity.photos = [samplePhoto('rodent-in-station', begin + 4 * 60_000, by), samplePhoto('activity-droppings', begin + 7 * 60_000, by), samplePhoto('burrow-near-bins', begin + 14 * 60_000, by)];
+  }
+  // One photo on the latest refill (bait as found) and battery swap (the module opened on site).
+  for (const [title, name, after] of [['Refill bait inserts', 'bait-consumed', 3], ['Replace battery', 'battery-swap', 9]] as const) {
+    const w = [...history].reverse().find((x) => x.title === title);
+    if (w?.startedAt) w.photos = [samplePhoto(name, Date.parse(w.startedAt) + after * 60_000, OPERATORS.find((o) => o.id === w.assignedTo)?.name ?? 'Operator')];
+  }
+  // Lotte (the field-app demo operator) also has photos on her own recent work, so her Completed list shows them.
+  const PHOTO_FOR: Record<string, string> = {
+    'Refill bait inserts': 'bait-consumed', 'Replace battery': 'battery-swap',
+    'Investigate elevated activity': 'activity-droppings', 'Routine station check': 'station-in-place',
+  };
+  const lotte = OPERATORS.find((o) => o.id === 'op-1');
+  if (lotte) {
+    const hers = history.filter((w) => w.assignedTo === lotte.id && w.startedAt && w.completedAt && !w.photos)
+      .sort((x, y) => y.completedAt!.localeCompare(x.completedAt!)).slice(0, 2);
+    hers.forEach((w, i) => {
+      const t0 = Date.parse(w.startedAt!), t1 = Date.parse(w.completedAt!);
+      w.photos = i === 0
+        ? [samplePhoto('station-open-bait', t0 + 4 * 60_000, lotte.name), samplePhoto(PHOTO_FOR[w.title] ?? 'station-in-place', t1 - 3 * 60_000, lotte.name)]
+        : [samplePhoto(PHOTO_FOR[w.title] ?? 'station-in-place', t1 - 3 * 60_000, lotte.name)];
+    });
+  }
+  workOrders.push(...history);
 
   return { stations, alerts, workOrders, operators: OPERATORS, seededAt: iso(now) };
+}
+
+/** Example field photos for the demo. Flagged as samples so they are never read as real evidence. */
+function samplePhoto(name: string, at: number, by: string): WorkOrderPhoto {
+  return { id: `sample-${name}`, at: iso(at), by, dataUrl: `field-photos/${name}.jpg`, sample: true };
 }
 
 // ── Two weeks of completed field work (Mon–Sat), so operator stats and the
@@ -284,6 +384,15 @@ const HISTORY_TASKS: { title: string; type?: Alert['type']; kind: MaintenanceEnt
 ];
 
 const localDay = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: LOCAL_TZ }).format(new Date(ms));
+/** A local clock time (HH:MM, Antwerp) on the same calendar day as `day`. */
+const atLocal = (hhmm: string, day: number) => Date.parse(fromLocalInputValue(`${localDay(day)}T${hhmm}`));
+const hhmm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+/** Keep a person's timestamp inside the shift: after 17:00 it moves to the next working day at noon, before 08:30 to that day's noon. */
+function inShift(ms: number): number {
+  if (isDayOff(ms) || ms > atLocal(SHIFT_END, ms)) return atLocal('12:00', Date.parse(nextWorkingStart(ms)));
+  if (ms < atLocal(SHIFT_START, ms)) return atLocal('12:00', ms);
+  return ms;
+}
 
 function workHistory(now: number, stations: Station[], seed: number): WorkOrder[] {
   const rnd = mulberry32(seed + 7);
@@ -313,7 +422,10 @@ function workHistory(now: number, stations: Station[], seed: number): WorkOrder[
         clock += onSite + 35 + Math.floor(rnd() * 60);
         if (completed > now - 15 * 60_000 || clock > 17 * 60) break; // only work that already happened, within hours
         const late = rnd() < 0.1;
-        const due = late ? completed - (1 + Math.floor(rnd() * 3)) * HOUR : completed + (2 + Math.floor(rnd() * 20)) * HOUR;
+        // Late ones were due earlier the same day; the rest at a shift time after completion.
+        const due = late ? Math.max(atLocal('09:00', started), completed - (1 + Math.floor(rnd() * 3)) * HOUR) : inShift(completed + (2 + Math.floor(rnd() * 20)) * HOUR);
+        // Dispatched by the supervisor during the previous working day's shift.
+        const created = atLocal(hhmm(9 * 60 + Math.floor(rnd() * 7 * 60)), worked(started - 24 * HOUR));
         const steps = defaultChecklist(t.type);
         out.push({
           id: `WO-0${seq++}`,
@@ -322,10 +434,10 @@ function workHistory(now: number, stations: Station[], seed: number): WorkOrder[
           assignedTo: op.id,
           priority: t.type === 'high_activity' || t.type === 'offline' ? 'high' : t.type ? 'normal' : 'low',
           status: 'completed',
-          createdAt: iso(worked(started - (3 + Math.floor(rnd() * 20)) * HOUR)),
+          createdAt: iso(created),
           startedAt: iso(started),
           completedAt: iso(completed),
-          dueAt: workingDue(iso(due)),
+          dueAt: iso(due),
           checklist: steps.map((c, i) => ({ ...c, done: true, by: op.name, doneAt: iso(started + ((i + 1) * (completed - started)) / (steps.length + 1)) })),
           notes: [{ at: iso(completed), by: op.name, text: t.note }],
         });

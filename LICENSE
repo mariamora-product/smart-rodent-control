@@ -1,0 +1,27 @@
+Copyright (c) 2026 María Mora. All rights reserved.
+
+This repository is published for portfolio review only. You may view and
+read its contents and run the prototype locally for that purpose.
+
+No other permission is granted. Without prior written permission from the
+copyright holder, you may not copy, modify, distribute, sublicense, sell,
+or use any part of this repository, including its source code, design,
+text, brand assets and images, in other works.
+
+This notice covers only the content the copyright holder has rights to.
+It does not cover:
+
+- The Inter font, bundled through Fontsource under the SIL Open Font
+  License 1.1.
+- The VMM rat-control records in public/data, published by the Flanders
+  Environment Agency (VMM) and INBO under CC0 1.0.
+- The basemap in public/map and src/map/basemap-style.json: map data
+  © OpenStreetMap contributors (ODbL), tiles © OpenMapTiles, style and
+  sprites from OpenFreeMap, Noto Sans glyphs under the SIL Open Font
+  License 1.1.
+- Open-source libraries installed through package.json, which keep their
+  own licences.
+
+THE CONTENT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM THE USE OF THIS CONTENT.

@@ -38,6 +38,18 @@ export function createStore<T extends object>(
     }
   }
   const subs = new Set<() => void>();
+  // Another tab of the demo (console in one, field app in the other) changed the saved state: take it over live.
+  if (persist && typeof window !== 'undefined') {
+    window.addEventListener('storage', (e) => {
+      if (e.key !== persist.key || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue) as { v: number; data: Partial<T> };
+        if (parsed.v !== persist.version) return;
+        state = { ...state, ...parsed.data };
+        subs.forEach((f) => f());
+      } catch { /* ignore */ }
+    });
+  }
   const save = () => {
     if (!persist) return;
     try {

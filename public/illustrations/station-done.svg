@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 210 210" fill="none" stroke="#0A2342" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round">
+  <!-- soft blob behind, reaching out bottom-right -->
+  <path d="M30 120C24 90 46 64 78 60c26-3 42 6 50 20l22 16c18 8 34 24 30 44c-4 16-20 20-40 18H80c-30 2-46-12-50-38z" fill="#E3F6EE" stroke="none"/>
+  <!-- wide, low bait station -->
+  <rect x="53" y="95" width="89" height="58" rx="11" fill="#DDF3EA" stroke="none"/>
+  <rect x="58" y="100" width="79" height="48" rx="7" stroke="#fff" stroke-width="2" opacity=".8"/>
+  <path d="M80 153v-12a14.5 14.5 0 0 1 29 0v12z" fill="#A9DFCB" stroke="none"/>
+  <path d="M80 153v-12a14.5 14.5 0 0 1 29 0v12"/>
+  <rect x="53" y="95" width="89" height="58" rx="11"/>
+  <circle cx="123" cy="114" r="4.8" fill="#0E9A9A" stroke="none"/>
+  <path d="M77 95V84"/>
+  <path d="M66 80a13 13 0 0 1 22 0"/>
+  <circle cx="137" cy="74" r="28.5" fill="#fff" stroke="none"/>
+  <circle cx="137" cy="74" r="24.7" fill="#0E9A9A" stroke="none"/>
+  <path d="M126.5 74l7.5 7.5 14-14" stroke="#fff" stroke-width="3.8"/>
+  
+</svg>

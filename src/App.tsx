@@ -5,15 +5,17 @@ import { FieldApp } from './features/field/FieldApp';
 import { InterventionsPage } from './features/interventions/InterventionsPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { StationsPage } from './features/stations/StationsPage';
+import { DemoStart } from './features/start/DemoStart';
 import { IS_FIELD_APP, Link, useRoute } from './lib/router';
 import { EmptyState } from './ui/primitives';
 import { Toaster } from './ui/toast';
 
 export function App() {
   const { segments } = useRoute();
-  const page = segments[0] ?? 'overview';
+  const page = segments[0] ?? 'start';
 
-  if (page === 'field' || IS_FIELD_APP) return (<><FieldApp /><Toaster /></>);
+  if (page === 'start' && !IS_FIELD_APP) return <DemoStart />;
+  if (page === 'field' || IS_FIELD_APP) return <FieldApp />;
 
   return (
     <>
@@ -24,7 +26,7 @@ export function App() {
         {page === 'analytics' && <AnalyticsPage />}
         {page === 'about' && <AboutPage />}
         {!['overview', 'stations', 'interventions', 'analytics', 'about'].includes(page) && (
-          <EmptyState title="Page not found" action={<Link to="/overview" className="font-medium text-brand-strong">Go to Overview</Link>} />
+          <EmptyState illustration={`${import.meta.env.BASE_URL ?? './'}illustrations/empty-box.svg`.replace('//illustrations', '/illustrations')} title="Page not found" action={<Link to="/overview" className="font-medium text-brand-strong">Go to Overview</Link>} />
         )}
       </AppShell>
       <Toaster />

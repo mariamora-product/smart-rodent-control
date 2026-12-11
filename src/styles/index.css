@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* No hover inside the field app's phone screen: it's a phone app, and a phone has no hover (tap feedback is active:).
+   The demo links around the desktop frame and the test events (.demo-tool, a desktop demo tool) keep theirs. Same as Tailwind's own hover otherwise. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:where(:not(.field-screen *), .demo-tool *, .demo-tool) { @slot; }
+  }
+}
+
+/* Touch-size targets (44 px): phones, any coarse pointer (tablets), and everything inside the field app, including
+   its desktop demo frame. Desktop console controls stay compact. */
+@custom-variant touchy {
+  @media (max-width: 767.98px) { @slot; }
+  @media (pointer: coarse) { @slot; }
+  &:where(.field-app *) { @slot; }
+}
+
 /* ── Design tokens ─────────────────────────────────────────────────────────
    Brand palette: Oxford Blue #0A2342 (anchor, primary actions), Teal #087E8B
    (accent, data, focus), Tea Green #C7FFDA (highlights on dark surfaces).
@@ -18,12 +34,18 @@
 
   --color-ink: #0b1a2e;
   --color-ink-2: #344256;
-  --color-ink-3: #637084;
-  --color-ink-4: #97a1b0;
+  --color-ink-3: #56637a; /* ≥4.5:1 on white, canvas, selected rows and the light blue tints */
+  --color-ink-4: #7f8a9b; /* icons, field edges, disabled: 3:1 on every light surface (WCAG 1.4.11) */
 
   --color-navy: #0a2342;
   --color-navy-hover: #15355e;
   --color-mint: #c7ffda;
+  /* Deeper mint from the illustrations: mint shapes on light surfaces use it as their fill. */
+  --color-mint-deep: #8fd3c0;
+  /* Chart colour: a muted teal between the brand teal and the mint (4.7:1 on white, 3:1+ on every light
+     surface). One colour for all bar charts in both apps; -strong marks the highlighted bar. */
+  --color-chart: #2f7f84;
+  --color-chart-strong: #1e5c60;
   --color-brand: #087e8b;
   --color-brand-strong: #0a2342;
   --color-brand-soft: #e4f6ef;
@@ -43,7 +65,9 @@
   --color-emerald-700: #277b60;
   --color-emerald-800: #1f5a47;
   --color-emerald-900: #173e31;
-  --color-healthy-fill: var(--color-emerald-400);
+  /* Marks (glyphs, bars, lines) use the first shade that is 3:1 on every light surface the product uses
+     (white, canvas, selected rows, sunken, the map). The lighter 400 swatch stays in the ramp for tints. */
+  --color-healthy-fill: var(--color-emerald-600);
   --color-healthy: var(--color-emerald-700);
   --color-healthy-soft: var(--color-emerald-100);
   /* Amber ramp, built from the palette swatch (#F4A261 = 400), same hue.
@@ -55,11 +79,11 @@
   --color-amber-300: #f8c196;
   --color-amber-400: #f4a261;
   --color-amber-500: #ed8f45;
-  --color-amber-600: #e46c25;
+  --color-amber-600: #dc6318;
   --color-amber-700: #b8440a;
   --color-amber-800: #93380b;
   --color-amber-900: #6e2a0a;
-  --color-attention-fill: var(--color-amber-400);
+  --color-attention-fill: var(--color-amber-600);
   --color-attention: var(--color-amber-700);
   --color-attention-soft: var(--color-amber-100);
   /* Coral ramp from the palette swatch (#EF6B73 = 400). 700: 5.7:1 on white, 4.5:1 on 100. */
@@ -73,11 +97,13 @@
   --color-coral-700: #ca1b26;
   --color-coral-800: #a21a22;
   --color-coral-900: #80181e;
-  --color-critical-fill: var(--color-coral-400);
+  --color-critical-fill: var(--color-coral-500);
   --color-critical: var(--color-coral-700);
   --color-critical-soft: var(--color-coral-100);
   --color-offline: #5b6576;
-  --color-offline-soft: #eceef1;
+  /* Neutral badge tint: one step darker than canvas and sunken, so grey badges (Low, Offline, neutral tags)
+     stay visible inside grey containers and on hovered rows. */
+  --color-offline-soft: #e1e5eb;
 
   --radius-card: 12px;
   --shadow-card: 0 1px 2px rgb(10 35 66 / 0.05), 0 0 0 1px rgb(10 35 66 / 0.05);
@@ -121,3 +147,33 @@
 .src-tip .maplibregl-popup-tip { display: none; }
 .maplibregl-ctrl-group { border-radius: 10px !important; box-shadow: var(--shadow-pop) !important; }
 .maplibregl-ctrl-attrib { font-family: var(--font-sans); font-size: 11px; }
+
+/* Tooltip entrance: a short fade and 2 px rise. Off for reduced motion. */
+@keyframes tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.tip-in { animation: tip-in 120ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .tip-in { animation: none; } }
+
+/* Bottom sheet on phones: slides up from the bottom edge; respects reduced motion. */
+@media (max-width: 639px) {
+  dialog.sheet[open] { animation: sheet-up .24s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+}
+@media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
+
+/* Operator avatars and soft highlights on light surfaces: the light blue tint with navy (13:1), as the count pills. */
+.mint-on-light { background-color: #dbe5f4; color: var(--color-navy); box-shadow: none; }
+
+@keyframes pushin { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { [class*='pushin'] { animation: none !important; } }
+
+/* Map zoom and attribution controls at touch size, where fingers use them (same rule as the touchy variant). The
+   map's own stylesheet loads after this one, hence !important. The info icon stays one centred icon at the new size. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+  .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; background-repeat: no-repeat !important; background-position: center !important; }
+}
+.field-app .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+.field-app .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; background-repeat: no-repeat !important; background-position: center !important; }
+
+/* Field map: the task card floats over the bottom edge, so the map credits sit just above it (they open leftwards). */
+.field-app .maplibregl-ctrl-bottom-right { bottom: 116px !important; }

@@ -101,10 +101,28 @@ describe('work-order transitions', () => {
     assert.ok(validateTransition(wo(), 'completed', { note: 'x' }));
   });
 
-  it('requires a note to complete', () => {
-    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
-    assert.ok(validateTransition(w, 'completed'));
+  it('completes on a finished checklist without a note', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1', checklist: [{ id: 'c1', label: 'Open', done: true }] });
+    assert.equal(validateTransition(w, 'completed'), null);
     assert.equal(validateTransition(w, 'completed', { note: 'Refilled' }), null);
+  });
+
+  it('requires a reason to close without field evidence', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    assert.ok(validateTransition(w, 'completed', { withoutEvidence: true }));
+  });
+
+  it('cannot complete without the field checklist', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    assert.match(validateTransition(w, 'completed', { note: 'Refilled' })!, /checklist/);
+    const half = wo({ status: 'in_progress', assignedTo: 'op-1', checklist: [{ id: 'c1', label: 'Open', done: true }, { id: 'c2', label: 'Refill', done: false }] });
+    assert.match(validateTransition(half, 'completed', { note: 'Refilled' })!, /checklist/);
+  });
+
+  it('closing without field evidence needs a reason', () => {
+    const w = wo({ status: 'in_progress', assignedTo: 'op-1' });
+    assert.match(validateTransition(w, 'completed', { withoutEvidence: true })!, /why/i);
+    assert.equal(validateTransition(w, 'completed', { withoutEvidence: true, note: 'Confirmed by phone' }), null);
   });
 
   it('terminal states are final', () => {
@@ -118,8 +136,8 @@ describe('working calendar', () => {
     assert.equal(isDayOff('2026-11-02T12:00:00Z'), false); // Monday
   });
 
-  it('moves a Sunday due date to Monday 09:00 Antwerp time', () => {
-    assert.equal(workingDue('2026-11-01T18:00:00Z'), '2026-11-02T08:00:00.000Z'); // 09:00 CET
+  it('moves a Sunday due date to Monday 08:30 Antwerp time', () => {
+    assert.equal(workingDue('2026-11-01T18:00:00Z'), '2026-11-02T07:30:00.000Z'); // 08:30 CET
     assert.equal(workingDue('2026-11-03T10:00:00Z'), '2026-11-03T10:00:00Z');
   });
 
@@ -173,5 +191,27 @@ describe('work history', () => {
       assert.equal(isDayOff(w.completedAt!), false, w.id);
       if (NOW - Date.parse(w.completedAt!) < 7 * 86_400_000) assert.match(w.title, /check|Investigate/, w.id);
     }
+  });
+});
+
+describe('operations metrics', () => {
+  it('counts on-time, evidence and dispatch time over the window', async () => {
+    const { operationsMetrics } = await import('./operations');
+    const H = 3_600_000, NOW = Date.parse('2026-12-01T12:00:00Z');
+    const at = (h: number) => new Date(NOW - h * H).toISOString();
+    const base = { stationId: 'T', title: 't', priority: 'normal' as const, notes: [], assignedTo: 'op-1' };
+    const done = [{ id: 'c1', label: 'x', done: true }];
+    const wos: WorkOrder[] = [
+      { ...base, id: 'A', status: 'completed', createdAt: at(10), startedAt: at(6), completedAt: at(5), dueAt: at(4), checklist: done, alertId: 'AL-1' },
+      { ...base, id: 'B', status: 'completed', createdAt: at(10), startedAt: at(6), completedAt: at(3), dueAt: at(4), closedWithoutEvidence: true },
+      { ...base, id: 'C', status: 'completed', createdAt: at(400), startedAt: at(399), completedAt: at(398), checklist: done },
+    ];
+    const alerts = [{ id: 'AL-1', stationId: 'T', type: 'bait_low' as const, severity: 'high' as const, createdAt: at(11), reason: '' }];
+    const m = operationsMetrics(wos, alerts as never, [{ id: 'op-1', name: 'L', initials: 'L', zone: [] }], NOW);
+    assert.equal(m.completed, 2);
+    assert.equal(m.onTimePct, 50);
+    assert.equal(m.withEvidencePct, 50);
+    assert.equal(m.alertToOrder.n, 1);
+    assert.equal(m.alertToOrder.medianMin, 60);
   });
 });

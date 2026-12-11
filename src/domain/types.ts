@@ -8,7 +8,7 @@ export const DISTRICTS: District[] = ['Antwerpen', 'Berchem', 'Borgerhout', 'Deu
 export type StationStatus = 'offline' | 'critical' | 'attention' | 'healthy';
 
 /** Provenance tags rendered verbatim in the UI. */
-export type Provenance = 'simulated_iot' | 'nyc_open_data' | 'derived';
+export type Provenance = 'simulated_iot' | 'public_records' | 'derived';
 
 export interface Reading {
   /** ISO timestamp (UTC). */
@@ -90,6 +90,77 @@ export interface WorkOrder {
   checklist?: ChecklistItem[];
   /** Photo evidence from the field app (downscaled JPEG data URLs). */
   photos?: WorkOrderPhoto[];
+  /** Closed from the console before the field checklist was complete; the reason is in the notes. */
+  closedWithoutEvidence?: boolean;
+  /** Field answer to "Is the station in good condition?" (undefined = not checked yet). */
+  stationOk?: boolean;
+  /** Spare parts the operator asked for; the supervisor marks them ready to collect. */
+  partRequests?: PartRequest[];
+  /** Spare parts the operator fitted from their van stock (the usual case): recorded for restocking and the client report. */
+  partsUsed?: PartsUsed[];
+  /** On hold: paused for a reason that clears (parts, access…). Still open; leaves today's to-do until resumed. */
+  hold?: WorkOrderHold;
+  /** Can't be done at all (station missing, destroyed…): the operator sent it to the supervisor to decide. */
+  review?: WorkOrderReview;
+  /** Blocked today (no access, not safe, out of time): still the operator's, rescheduled by them. */
+  blocked?: WorkOrderBlock;
+  /** 'pickup': collect spare parts at the depot for another task (parentId). Not station work: kept out of work metrics. */
+  kind?: 'pickup';
+  parentId?: string;
+  partsRequestId?: string;
+}
+
+/** Waiting on someone else: parts from the supervisor, or a second person / equipment. Leaves the to-do until resolved. */
+export type HoldReason = 'parts' | 'help' | 'no_access' | 'other';
+
+export type BlockReason = 'no_access' | 'unsafe' | 'out_of_time';
+export type RetryWhen = 'later_today' | 'next_day';
+
+export interface WorkOrderBlock {
+  reason: BlockReason;
+  retry: RetryWhen;
+  note?: string;
+  at: string;
+  by: string;
+}
+export type ReturnBy = 'later_today' | 'next_visit' | 'parts';
+
+export interface WorkOrderHold {
+  reason: HoldReason;
+  returnBy?: ReturnBy;
+  note?: string;
+  at: string;
+  by: string;
+}
+
+export type ReviewReason = 'missing' | 'destroyed' | 'not_needed' | 'other';
+
+export interface WorkOrderReview {
+  reason: ReviewReason;
+  note: string;
+  at: string;
+  by: string;
+}
+
+export type PartsPickup = 'depot' | 'site' | 'van';
+
+export type SparePart = 'housing' | 'lid' | 'sensor' | 'antenna' | 'battery' | 'bait_insert' | 'anchor';
+
+export interface PartsUsed {
+  at: string;
+  by: string;
+  items: { part: SparePart; qty: number }[];
+}
+
+export interface PartRequest {
+  id: string; // PR-…
+  at: string;
+  by: string;
+  items: { part: SparePart; qty: number }[];
+  status: 'requested' | 'ready' | 'cancelled';
+  readyAt?: string;
+  /** Where the operator gets them, chosen by the supervisor when marking them ready. */
+  pickup?: PartsPickup;
 }
 
 export interface ChecklistItem {
@@ -105,6 +176,8 @@ export interface WorkOrderPhoto {
   at: string;
   by: string;
   dataUrl: string;
+  /** Demo seed image, part of the simulated SRC data (see About). Lets a real deployment drop them. */
+  sample?: boolean;
 }
 
 export interface Operator {
