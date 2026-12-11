@@ -38,6 +38,10 @@ Station positions, sensor readings, alerts, work orders, operators and the super
 
 Positions are sampled near public streets; they are **not** real equipment locations.
 
+**Sample field photos** (`public/field-photos/`, 8 images) are AI-generated with ChatGPT (OpenAI). They show what
+field evidence looks like; they are not photos of real stations. The console and the field app label each one
+"Sample".
+
 ## 3. Derived
 
 Counts, ratios and summaries are computed in the browser from 1 and 2 using the rules in `src/domain/rules.ts`.
