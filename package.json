@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "SRC Operations Intelligence — portfolio demo. Public NYC inspection data + explicitly simulated IoT stations.",
+  "description": "Smart Rodent Control: supervisor console and field app for municipal pest control. Portfolio prototype set in Antwerp: public VMM rat-control records plus a simulated smart-station network.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

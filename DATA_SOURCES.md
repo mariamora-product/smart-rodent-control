@@ -43,6 +43,10 @@ Positions are sampled near public streets; they are **not** real equipment locat
 Counts, ratios and summaries are computed in the browser from 1 and 2 using the rules in `src/domain/rules.ts`.
 No predictive scores, accuracy figures or population estimates are produced.
 
-## Basemap (pending)
+## Basemap (bundled)
 
-MapLibre GL JS with OpenFreeMap vector tiles (free, no key; © OpenMapTiles, © OpenStreetMap contributors).
+MapLibre GL JS with the OpenFreeMap Positron style and OpenMapTiles vector tiles for the Antwerp area (zooms 10–14),
+packed into `public/map/` so the map needs no other host at runtime. Details are in `public/map/README.md`.
+
+Map data © OpenStreetMap contributors (ODbL). Tiles © OpenMapTiles. Style, sprites and tile build from OpenFreeMap.
+Glyphs: Noto Sans (SIL Open Font License 1.1).

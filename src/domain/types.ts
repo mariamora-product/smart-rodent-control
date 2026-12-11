@@ -8,7 +8,7 @@ export const DISTRICTS: District[] = ['Antwerpen', 'Berchem', 'Borgerhout', 'Deu
 export type StationStatus = 'offline' | 'critical' | 'attention' | 'healthy';
 
 /** Provenance tags rendered verbatim in the UI. */
-export type Provenance = 'simulated_iot' | 'nyc_open_data' | 'derived';
+export type Provenance = 'simulated_iot' | 'public_records' | 'derived';
 
 export interface Reading {
   /** ISO timestamp (UTC). */

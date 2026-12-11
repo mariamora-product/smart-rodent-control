@@ -173,16 +173,14 @@ Enough for a single-user MVP; no backend required.
 ---
 
 ## Open items
-- Replace the schematic preview with MapLibre + OpenFreeMap (blocked: no npm in the build workspace).
 - Rule-based triage insight, then optional LLM triage behind a server route.
 - Vector (SVG) version of the logo; the app currently uses PNGs extracted from the supplied artwork.
-- Inter font files (falls back to system UI font offline).
+- End-to-end and accessibility checks as an automated suite (today they are run by hand during development).
 
 ## Provenance of the concept
 The concept originated in a 2019 hackathon run by Minsait (Indra) on the Onesait Platform within the EU
 Horizon 2020 SELECT for Cities programme (Antwerp and Helsinki). The team was two designers and one
 developer. This build is a ground-up redesign; no screens from the original app are reused.
-Award details are to be confirmed with documentation before publication.
 
 ## 22. State colours as full ramps
 Amber states were drawn with the palette swatch (#F4A261) for fills and a brown (#98500F) for text, which read as muddy. Amber is now a 50–900 ramp built from the swatch at the same hue: 400 = swatch (marks, bars, dots), 100 = soft backgrounds, 700 (#B8440A) = text and icons. 700 is the darkest step that still reads orange rather than brown and passes WCAG AA (5.4:1 on white, 4.6:1 on amber-100). The `attention*` tokens point at the ramp, so every amber component follows.
@@ -234,3 +232,40 @@ Acknowledge marked an alert as seen without sending anyone. It sat next to Creat
 queue into "untriaged" and "acknowledged" and added a state the supervisor had to learn, but changed nothing on the
 street: the alert stayed open either way. An open alert now has one action, Create intervention, and the queue orders
 alerts without a work order first. (The data model still records when an alert was first handled, through its work order.)
+
+## 30. Parts: the van first, the depot when it isn't there
+
+Operators carry common parts in the van, so the usual case is "Fitted from my van": the parts are recorded on the
+work order and nothing waits. Only when a part isn't in the van does the operator request it from the depot. The
+task then goes on hold, its checklist pauses and its due date moves to the end of the next working day. The
+supervisor marks the parts ready at the depot, which creates a pickup task. When the operator marks it collected,
+the original task comes back. The operator never has to say "I have the parts now": closing the pickup does it. A
+depot request is not offered once every checklist step is ticked, because the two would contradict each other.
+
+## 31. The task list is the field inbox
+
+The field app had an Updates tab listing every push from the supervisor. Everything an update pointed to was already
+in the task list, so the tab repeated it. The tab is gone. A teal dot with a halo marks the tasks the supervisor
+changed (on the list and on Next up) until the operator opens them. The tab bar is Tasks, Map and Profile. Red was
+ruled out for the dot because red means critical everywhere else in the product.
+
+## 32. The basemap ships with the app
+
+The preview host blocks requests to other domains, so a basemap loaded from a tile server showed an empty grey
+map. The Antwerp area's vector tiles, glyphs and sprites are now part of the app, packed as JSON and read through a
+custom MapLibre protocol. The same build works on Netlify, and `VITE_MAP_STYLE_URL` can point it at a live tile
+server.
+
+## 33. No hover in the field app
+
+The field app is a phone app, and phones have no hover. Hover styles are switched off inside the phone screen,
+including on shared components. The exception is the Test events tool (the flask and its menu): it is a desktop
+tool for whoever is running the demo, not part of the app.
+
+## 34. The selected marker gets a halo
+
+The selected station was a white disc with a navy ring, which could get lost against busy parts of the map. It now
+has a translucent navy halo as well. Filling the disc with the status colour was considered and ruled out: pale
+tints lose contrast on the grey basemap, the shape inside already carries the status, and pale orange and pale red
+are hard to tell apart at that size. Navy is not a status colour, so the halo can't be read as a fifth status.
+
